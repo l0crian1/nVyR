@@ -5,6 +5,7 @@ definitions and snapshots installed files; one host call applies that result.
 """
 
 from copy import deepcopy
+from graphlib import CycleError, TopologicalSorter
 from hashlib import sha256
 import ipaddress
 import json
@@ -159,6 +160,29 @@ def verify(configuration, context):
     bridge_names = {config.bridge_name(name) for name in networks}
     pods = lookup(configuration, ('pod',), {})
     containers = lookup(configuration, ('name',), {})
+    providers = TopologicalSorter()
+    for name, section in containers.items():
+        if 'network-container' in section:
+            parent = section['network-container']
+            # Only a configured container has a Quadlet that can supply its namespace.
+            if parent not in containers:
+                raise ValidationError(f'container name {name}: network-container {parent} is not configured')
+            # Podman rejects dependencies across pod membership boundaries.
+            if 'pod' in containers[parent]:
+                raise ValidationError(f'container name {name}: {parent} belongs to a pod; '
+                                      f'configure pod {containers[parent]["pod"]} to share its network')
+            # Namespace ownership excludes separate attachments, resolver options and port mappings.
+            conflicts = {'network', 'pod', 'port', 'allow-host-networking', 'name-server', 'disable-dns'} & section.keys()
+            if conflicts:
+                raise ValidationError(f'container name {name}: network-container conflicts with {", ".join(sorted(conflicts))}')
+            providers.add(name, parent)
+
+    # Each consumer must ultimately reach a real namespace, including when several consumers are chained.
+    try:
+        providers.prepare()
+    except CycleError as error:
+        raise ValidationError('Container network-container cycle: ' + ' -> '.join(error.args[1])) from None
+
     # Pods and containers share native names and the pd-<name>-<id> interface namespace.
     if pods.keys() & containers.keys():
         raise ValidationError('Pod and container names must be distinct: ' + ', '.join(sorted(pods.keys() & containers.keys())))
@@ -392,6 +416,7 @@ def generate(configuration, context):
             if not (stat.S_ISCHR(metadata.st_mode) or stat.S_ISBLK(metadata.st_mode)):
                 raise RouterError(f'Container device is not a character or block device: {device}')
 
+    changed['name'] = config.with_network_dependents(changed['name'], previous, configuration)
     forward = {'registry': registry_text(configuration), 'networks': {}, 'pods': {}, 'containers': {}}
     for name in changed['network']:
         if name in lookup(configuration, ('network',), {}):
@@ -401,6 +426,7 @@ def generate(configuration, context):
         section = lookup(configuration, ('pod', name), None)
         if section is not None and 'disable' not in section:
             forward['pods'][name] = render('containers/pod.pod.j2', {'name': name, 'configuration': section})
+    unavailable = set()
     for name in changed['name']:
         section = lookup(configuration, ('name', name), None)
         if section is not None and config.enabled(section, configuration):
@@ -415,7 +441,13 @@ def generate(configuration, context):
             except RouterError as error:
                 if not recovery:
                     raise
+                unavailable.add(name)
                 context.report(f'Container unavailable: {name}: {error}')
+
+    if unavailable:
+        for name in config.with_network_dependents(unavailable, configuration):
+            if forward['containers'].pop(name, None) is not None:
+                context.report(f'Container unavailable: {name}: its network provider is unavailable')
 
     record = inventory(configuration)
     record['inputs'] = inputs
@@ -525,6 +557,22 @@ def configure_registry(text):
     write(REGISTRIES, text)
 
 
+def remove_remaining_containers(names):
+    """After a lost Quadlet, only Podman knows which old namespace each workload uses."""
+    remaining = [name for name in names if owned('container', name)]
+    if not remaining:
+        return
+
+    records = json.loads(cmd(['podman', 'container', 'inspect', *remaining]))
+    identifiers = {record['Id'] for record in records}
+    dependencies = TopologicalSorter()
+    for record in records:
+        parents = identifiers.intersection(record.get('Dependencies') or ())
+        dependencies.add(record['Id'], *parents)
+    for identifier in reversed(list(dependencies.static_order())):
+        cmd(['podman', 'container', 'rm', '--force', identifier], timeout=45)
+
+
 def remove_quadlets(changed, *, recovery=False):
     """Stop known units in systemd dependency order, then remove their definitions."""
     definitions = []
@@ -546,10 +594,10 @@ def remove_quadlets(changed, *, recovery=False):
 
     # Runtime Quadlets disappear across boot; remove any interrupted native objects.
     if recovery:
-        for kind, native_kind in (('name', 'container'), ('pod', 'pod')):
-            for name in changed[kind]:
-                if owned(native_kind, name):
-                    cmd(['podman', native_kind, 'rm', '--force', name], timeout=45)
+        remove_remaining_containers(changed['name'])
+        for name in changed['pod']:
+            if owned('pod', name):
+                cmd(['podman', 'pod', 'rm', '--force', name], timeout=45)
     for name in changed['name']:
         Path(config.environment_path(name)).unlink(missing_ok=True)
 
@@ -589,6 +637,7 @@ def execute_change(prepared, changed, *, recovery=False, report=print):
         unit = config.pod_unit_name(name)
         write(QUADLETS / (unit + '.pod'), text)
         units.append(unit + '.service')
+    missing_definition = False
     for name, settings in prepared['containers'].items():
         try:
             prepare(name, settings)
@@ -596,16 +645,21 @@ def execute_change(prepared, changed, *, recovery=False, report=print):
         except (OSError, RouterError) as error:
             if not recovery:
                 raise
+            missing_definition = True
             report(f'Container unavailable: {name}: {error}')
     cmd(['systemctl', 'daemon-reload'])
     if units:
         rc_cmd(['systemctl', 'reset-failed', *units])
-        try:
-            cmd(['systemctl', 'start', *units], timeout=180)
-        except RouterError as error:
-            if not recovery:
-                raise
-            report(f'Container unavailable: {error}')
+        # A missing provider can prevent Quadlet from generating its children at boot.
+        # systemctl rejects the whole transaction if any requested unit is missing.
+        batches = [[unit] for unit in units] if missing_definition else [units]
+        for batch in batches:
+            try:
+                cmd(['systemctl', 'start', *batch], timeout=180)
+            except RouterError as error:
+                if not recovery:
+                    raise
+                report(f'Container unavailable: {error}')
 
 
 def check_mount_sources(prepared):

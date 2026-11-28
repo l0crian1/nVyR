@@ -175,6 +175,7 @@ def container_records(runtime, name=None):
             'cpu_period': host.get('CpuPeriod'), 'process_limit': host.get('PidsLimit'),
             'hostname': native_config.get('Hostname'),
             'pod': section.get('pod') or item.get('Pod') or None,
+            'network_container': section.get('network-container'),
         })
     return records
 
@@ -287,6 +288,8 @@ def detail_output(record):
             ('Memory limit', 'Unlimited' if record['memory_limit'] == 0 else size(record['memory_limit'])),
             ('CPU limit', cpus),
             ('Process limit', 'Unlimited' if record['process_limit'] in (0, -1) else record['process_limit'])]
+    if record.get('network_container'):
+        rows.append(('Network container', record['network_container']))
     output = tabulate([(key, '—' if value is None or value == '' else value) for key, value in rows],
                       tablefmt='presto', disable_numparse=True) + '\n'
     if record['networks']:

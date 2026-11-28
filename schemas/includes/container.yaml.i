@@ -130,6 +130,7 @@ container:
     name:
       kind: tag_node
       anchor: true
+      dependency: container-name
       description: Managed container
       validators:
         container-name: {}
@@ -159,6 +160,17 @@ container:
             text: Container description; quote spaces
           validators:
             text: {}
+
+        network-container:
+          kind: leaf_node
+          description: Share the network namespace of another managed container
+          depends: container-name
+          hints:
+            name: Container providing the network namespace
+          validators:
+            container-name: {}
+          suggestors:
+            config-path: {path: 'container name'}
 
         image:
           kind: leaf_node

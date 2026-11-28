@@ -38,10 +38,35 @@ def network_unit_name(name):
     return 'nvyr-network-' + name.encode().hex()
 
 
+def network_chain(container, configuration):
+    """Walk a verified container's namespace providers, including its pod if present."""
+    yield container
+    while 'network-container' in container:
+        container = configuration['name'][container['network-container']]
+        yield container
+    if 'pod' in container:
+        yield configuration['pod'][container['pod']]
+
+
 def enabled(container, configuration):
-    """A disabled pod suppresses its members without changing their own settings."""
-    pod = configuration.get('pod', {}).get(container.get('pod'), {})
-    return 'disable' not in container and 'disable' not in pod
+    return all('disable' not in section for section in network_chain(container, configuration))
+
+
+def with_network_dependents(names, *configurations):
+    """Include consumers of a replaced namespace in either side of a configuration change."""
+    children = {}
+    for configuration in configurations:
+        for name, section in configuration.get('name', {}).items():
+            if 'network-container' in section:
+                children.setdefault(section['network-container'], set()).add(name)
+
+    affected = set(names)
+    pending = list(affected)
+    while pending:
+        added = children.get(pending.pop(), set()) - affected
+        affected.update(added)
+        pending.extend(added)
+    return sorted(affected)
 
 
 def volume_source(source):

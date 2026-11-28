@@ -8,7 +8,9 @@ DNS=none
 DNS={{ address }}
 {% endfor -%}
 {# An omitted attachment is isolated, never attached to Podman's default bridge. -#}
-{% if 'allow-host-networking' in configuration -%}
+{% if 'network-container' in configuration -%}
+Network={{ container_unit_name(configuration['network-container']) }}.container
+{% elif 'allow-host-networking' in configuration -%}
 Network=host
 {% elif not configuration.get('network') -%}
 Network=none

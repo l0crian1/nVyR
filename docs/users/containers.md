@@ -174,6 +174,32 @@ Netavark accepting or publishing traffic does not override a drop in nVyR's chai
 Configure the applicable input/output/forward policy, including translated addresses
 where relevant. Host-networked applications share the router's sockets and ports.
 
+### Share another container's network
+
+Use `network-container` when an application needs the network stack of another
+managed container. For example, a downloader can use the routes established by
+a VPN client. With both workload images and the VPN client's settings configured:
+
+```text
+set container name vpnclient network SERVICES
+set container name downloader network-container vpnclient
+```
+
+Both workloads share interfaces, routes, listening ports and loopback. Configure
+network attachments and published ports on the provider. The application keeps
+its own process, filesystem and capabilities. Only the VPN client needs the
+device and capabilities required by its VPN software.
+
+If the provider belongs to a pod, join that pod with `pod <name>` to share
+its network. Podman requires both containers to belong to the same pod in that case.
+
+Restarting or recreating the provider recreates its enabled dependents in the
+replacement namespace. Restarting a child leaves its provider and siblings
+running. Committing `disable` on the provider stops its dependents; removing
+it starts those that are enabled. To block ordinary WAN traffic while the VPN
+connects or reconnects, configure the VPN client's kill switch. A running
+provider container can have a disconnected tunnel.
+
 ## Persistence and resource limits
 
 Relative bind sources resolve beneath `/config/containers/`. Absolute sources can

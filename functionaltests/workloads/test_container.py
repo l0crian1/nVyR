@@ -206,6 +206,7 @@ def test_restart_container(config):
         config.set(f'set container name CTRESTART image {tag}')
         config.commit()
         previous = assert_container_running('CTRESTART')
+        child = assert_container_running('CTNETCHILD')
         configuration = config.get_config()
         updated = cmd(['podman', 'commit', '--quiet', '--change', 'LABEL test=restart', 'CTRESTART', tag]).strip()
         assert_not_equal(updated, old_image)
@@ -215,6 +216,15 @@ def test_restart_container(config):
 
         assert_container_restarted('CTRESTART', previous['Id'])
         assert_equal(assert_container_running('CTRESTART')['Image'], updated)
+        assert_container_restarted('CTNETCHILD', child['Id'])
+        with container_socket('CTRESTART') as listener, container_socket('CTNETCHILD') as client:
+            listener.bind(('127.0.0.1', 0))
+            listener.listen(1)
+            client.connect(listener.getsockname())
+            connection, _ = listener.accept()
+            with connection:
+                client.sendall(b'vpn')
+                assert_equal(connection.recv(3), b'vpn')
         assert_equal(config.get_config(), configuration)
         with assert_raises(SystemExit) as error:
             container_commands.remove(updated)

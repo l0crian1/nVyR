@@ -50,7 +50,7 @@ def _remove(reference):
 
 
 def _restart(name, *, report=print):
-    """Restart only an enabled managed service, under the same lock as apply."""
+    """Restart an enabled managed container and the workloads sharing its namespace."""
     if container_script.STATE.with_suffix('.pending.json').exists():
         raise RecoveryError('An interrupted container operation needs recovery before restarting containers.')
 
@@ -59,17 +59,22 @@ def _restart(name, *, report=print):
     if section is None:
         raise RouterError(f'Container {name} is not configured')
     if not config.enabled(section, configuration):
-        raise RouterError(f'Container {name} or its pod is configured disabled')
+        raise RouterError(f'Container {name} or its network provider is configured disabled')
 
-    # Never restart a foreign container that has reused a configured name.
-    container_script.owned('container', name)
-    unit = config.unit_name(name) + '.service'
-    if not (container_script.QUADLETS / (config.unit_name(name) + '.container')).is_file():
-        raise RouterError(f'Container {name} has no generated service; reapply its configuration first')
+    units = []
+    for member in config.with_network_dependents([name], configuration):
+        if not config.enabled(configuration['name'][member], configuration):
+            continue
+        # Never restart a foreign container that has reused a configured name.
+        container_script.owned('container', member)
+        unit = config.unit_name(member)
+        if not (container_script.QUADLETS / (unit + '.container')).is_file():
+            raise RouterError(f'Container {member} has no generated service; reapply its configuration first')
+        units.append(unit + '.service')
 
-    cmd(['systemctl', 'reset-failed', unit])
-    # Allow the Quadlet's 30-second stop and 60-second start timeouts to finish.
-    cmd(['systemctl', 'restart', unit], timeout=105)
+    cmd(['systemctl', 'reset-failed', *units])
+    # One systemd transaction orders stops and starts, and waits for every requested child.
+    cmd(['systemctl', 'restart', *units], timeout=105 * len(units))
     report(f'Container {name} service restarted.')
 
 

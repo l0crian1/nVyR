@@ -54,6 +54,7 @@ set
 │   │   │   ├── address <address>
 │   │   │   ├── alias <hostname>
 │   │   │   └── id <0-9>
+│   │   ├── network-container <name>
 │   │   ├── no-new-privileges
 │   │   ├── pod <name>
 │   │   ├── port <name>

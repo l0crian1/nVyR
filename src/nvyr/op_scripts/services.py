@@ -11,7 +11,7 @@ from tabulate import tabulate
 from nvyr import opmode
 from nvyr.errors import OperationalError, RouterError
 from nvyr.helpers import kea
-from nvyr.helpers.container_config import enabled, pod_unit_name, unit_name
+from nvyr.helpers.container_config import enabled, network_chain, pod_unit_name, unit_name
 from nvyr.helpers.ntp import UNIT as NTP_UNIT
 from nvyr.helpers.output import elapsed_time
 from nvyr.helpers.process import cli_cmd
@@ -65,12 +65,12 @@ def inventory(configuration):
     instances.extend((name, section, pod_unit_name(name), 'disable' in section)
                      for name, section in sorted(containers.get('pod', {}).items()))
     for name, section, unit, disabled in instances:
-        network_owner = containers.get('pod', {}).get(section.get('pod'), section)
         vrfs = set()
-        for network in network_owner.get('network', {}):
-            vrfs.add(networks.get(network, {}).get('vrf', 'default'))
-        if 'allow-host-networking' in network_owner:
-            vrfs.add('default')
+        for owner in network_chain(section, containers):
+            for network in owner.get('network', {}):
+                vrfs.add(networks.get(network, {}).get('vrf', 'default'))
+            if 'allow-host-networking' in owner:
+                vrfs.add('default')
         result.append(instance('container', unit + '.service', vrfs=sorted(vrfs),
                                name=name, disabled=disabled))
 

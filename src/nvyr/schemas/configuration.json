@@ -155219,6 +155219,7 @@
         "name": {
           "kind": "tag_node",
           "anchor": true,
+          "dependency": "container-name",
           "description": "Managed container",
           "validators": {
             "mode": "AND",
@@ -155493,6 +155494,30 @@
                   }
                 }
               }
+            },
+            "network-container": {
+              "kind": "leaf_node",
+              "description": "Share the network namespace of another managed container",
+              "depends": "container-name",
+              "hints": {
+                "name": "Container providing the network namespace"
+              },
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "container-name": {
+                    "name": "container-name"
+                  }
+                }
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "container name"
+                  }
+                }
+              ]
             },
             "image": {
               "kind": "leaf_node",
