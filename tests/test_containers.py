@@ -356,7 +356,7 @@ class FakeRuntime(ContainerHarness):
                          execute=self.command, status=self.status_command)
         self.events = []
         self.networks = set()
-        self.fail_start = 0
+        self.fail_reload = 0
         self.links = []
 
     def command(self, argv, **kwargs):
@@ -367,12 +367,14 @@ class FakeRuntime(ContainerHarness):
             return json.dumps([{'unit': unit} for unit in argv[4:]])
         if argv[:3] == ['podman', 'network', 'rm']:
             self.networks.remove(argv[-1])
-        if argv[:2] == ['systemctl', 'start']:
-            if self.fail_start:
-                self.fail_start -= 1
-                raise RouterError('simulated startup failure')
+        if argv == ['systemctl', 'daemon-reload'] and self.fail_reload:
+            self.fail_reload -= 1
+            raise RouterError('simulated configuration reload failure')
+        if argv[0] == 'systemd-run':
+            assert '--no-block' in argv
+            units = argv[argv.index('--property') + 1].removeprefix('Wants=').split()
             for path in self.quadlets.glob('*.network'):
-                if path.stem + '-network.service' in argv:
+                if path.stem + '-network.service' in units:
                     self.networks.update(line.split('=', 1)[1] for line in path.read_text().splitlines()
                                          if line.startswith('NetworkName='))
         return ''
@@ -468,7 +470,7 @@ def test_failed_commit_restores_previous_registry(tmp_path):
     runtime.apply(runtime.generate(desired))
     desired['registry'] = {'registry.example.com': {'priority': '10'}}
     desired['name']['APP']['argument'] = '200'
-    runtime.fail_start = 1
+    runtime.fail_reload = 1
 
     with pytest.raises(RouterError, match='previous configuration restored'):
         runtime.apply(runtime.generate(desired))
@@ -483,7 +485,7 @@ def test_network_replacement_restarts_consumers_and_restores_on_failure(tmp_path
     changed = deepcopy(desired)
     changed['network']['LAN']['internal'] = True
     runtime.events.clear()
-    runtime.fail_start = 1
+    runtime.fail_reload = 1
     with pytest.raises(RouterError, match='previous configuration restored'):
         runtime.apply(runtime.generate(changed))
     stop = next(index for index, event in enumerate(runtime.events) if event[:2] == ('systemctl', 'stop'))
@@ -498,19 +500,19 @@ def test_failed_compensation_is_recovery_error(tmp_path):
     runtime.apply(runtime.generate(desired))
     changed = deepcopy(desired)
     changed['name']['APP']['argument'] = '200'
-    runtime.fail_start = 2
+    runtime.fail_reload = 2
     with pytest.raises(RecoveryError, match='rollback failed'):
         runtime.apply(runtime.generate(changed))
 
 
-def test_boot_container_failure_does_not_abort_recovery(tmp_path):
+def test_boot_submits_all_workloads_without_waiting_for_startup(tmp_path):
     runtime = FakeRuntime(tmp_path)
-    messages = []
-    runtime.report = messages.append
-    runtime.fail_start = 1
-    runtime.apply(runtime.generate(configuration(), recovery=True))
-    assert any('Container unavailable' in message for message in messages)
-    assert runtime.read()['configuration'] == configuration()
+    desired = configuration()
+    runtime.apply(runtime.generate(desired, recovery=True))
+    assert ('systemd-run', '--no-block', '--collect', '--property',
+            'Wants=nvyr-network-4c414e-network.service nvyr-container-415050.service',
+            '/usr/bin/true') in runtime.events
+    assert runtime.read()['configuration'] == desired
 
 
 def test_interrupted_operation_recovers_names_missing_from_manifest(tmp_path):

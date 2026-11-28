@@ -70,7 +70,7 @@ def test_disable_and_reenable(config):
     assert_not_in('CTDISABLE', [name for entry in containers for name in entry['Names']])
     config.delete('delete container name CTDISABLE disable')
     config.commit()
-    container = json.loads(cmd(['podman', 'inspect', 'CTDISABLE']))[0]
+    container = assert_container_running('CTDISABLE')
     assert_equal(container['State']['Running'], True)
 
 
@@ -124,6 +124,7 @@ def test_persistent_volume_survives_recreation(config, container_scenario):
     config.set('set container name CTVOLUME volume DATA read-only')
     config.commit()
 
+    assert_container_running('CTVOLUME')
     assert_equal(cmd(['podman', 'exec', 'CTVOLUME', 'cat', '/data/value']).strip(), 'persistent')
     status, output = rc_cmd(['podman', 'exec', 'CTVOLUME', 'sh', '-c', 'echo changed >/data/value'])
     assert_not_equal(status, 0, msg=output)

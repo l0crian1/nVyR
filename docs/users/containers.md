@@ -9,7 +9,7 @@ The image ships Podman 6.1.4, Netavark 2.1.0 and Aardvark DNS 2.1.0 together.
 
 ## Images and configuration
 
-Download an image before committing an enabled container:
+Download the image so Podman can start the container as soon as the configuration is installed.
 
 ```text
 add container image docker.io/library/busybox:1.37
@@ -219,7 +219,7 @@ set container name api depends-on postgres required start-after
 | `required` | Pull in the named service. Pair with `start-after` to gate startup on its success. |
 | `wanted` | Request startup of the named service and allow it to fail independently. |
 | `requisite` | Fail startup if the named service is inactive. Pair with `start-after` when both start at boot. |
-| `conflicts` | Starting either stops the other. Disable one in the configuration so boot can start the selected workload. |
+| `conflicts` | Starting either stops the other. To select which one starts at boot, disable the other. |
 | `binds-to` | Bind this service to the named service's lifetime, including unexpected exits. |
 | `part-of` | Follow stop and restart jobs for the named service. |
 | `upholds` | Keep the named service running while this service is active. |
@@ -551,13 +551,18 @@ tag can leave the image available under another tag. Pulls perform no automatic
 cleanup.
 
 Configuration changes recreate affected containers. A network change stops its
-consumers before recreating the network and those consumers. Other containers
-keep running. A rollback restores the previous definitions and configured image
-references. An operation journal records affected names so boot recovery can
-clean up an interrupted apply. A successful commit confirms service startup.
-Check the container logs or the application itself to verify application health.
+consumers before recreating the network. Systemd applies the configured stop
+dependencies. To start another service with a provider when the provider is
+created again, configure `wanted` or `required` on the provider.
 
-Container startup failures are reported without preventing login. Use [container operations](container-operations.md) and [container logs](logging.md#container-logs) to inspect them.
+A successful commit installs the definitions and queues startup. A failed start
+or health check leaves the configuration in place and independent workloads can
+start. Use [container operations](container-operations.md) and
+[container logs](logging.md#container-logs) to inspect failures.
+
+If installing the configuration fails, rollback restores the previous definitions
+and configured image references. An operation journal records affected names so
+boot recovery can clean up an interrupted apply.
 
 ## Container user and group
 

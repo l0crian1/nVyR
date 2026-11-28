@@ -14,6 +14,7 @@ from nvyr.helpers.process import cmd, rc_cmd
 from nvyr.modules import CommitContext
 from nvyr.render import json_text
 from nvyr.tree import ReadOnlyTree
+from tests.test_containers_live import wait_for_container_jobs
 
 
 pytestmark = pytest.mark.skipif(os.environ.get('NVYR_PODMAN_TEST') != '1', reason='isolated native Podman test only')
@@ -56,6 +57,7 @@ def test_native_generation_inside_configd_restrictions_and_single_host_apply(mon
         assert not (container.QUADLETS / 'nvyr-container-535441474553.container').exists()
 
         container.apply(generated, context)
+        wait_for_container_jobs()
         installed = json.loads(cmd(['podman', 'container', 'inspect', 'STAGES']))[0]
         assert installed['State']['Running']
         assert installed['Image'] == cmd(['podman', 'image', 'inspect', '--format', '{{.Id}}', 'busybox:1.37']).strip()

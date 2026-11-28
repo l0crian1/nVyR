@@ -8,8 +8,9 @@ import shlex
 import socket
 import tempfile
 
+from nvyr.helpers import container_config
 from nvyr.helpers.process import cmd
-from smoketests.assertions import assert_config_names_unused, assert_not_in
+from smoketests.assertions import assert_config_names_unused, assert_container_running, assert_not_in
 from smoketests.support import configuration_case
 
 
@@ -126,6 +127,10 @@ def batch_containers(config, request, image, filenames):
             config.set(f'set container name {name} command sh')
             config.set(f'set container name {name} argument ' + shlex.quote(shlex.join(['-c', IDLE_SCRIPT])))
         config.commit()
+        configured = config.get_config()['container']
+        for name in sorted(names['name']):
+            if container_config.enabled(configured['name'][name], configured):
+                assert_container_running(name)
         yield {'volume': volume, 'directory': directory, 'hostfile': hostfile,
                'tcp_port': replacements['@TCP_PORT@'], 'udp_port': replacements['@UDP_PORT@']}
 

@@ -52,16 +52,13 @@ def enabled(container, configuration):
     return all('disable' not in section for section in network_chain(container, configuration))
 
 
-def with_dependents(names, *configurations, relations=()):
-    """Follow namespace consumers and any requested systemd relationships transitively."""
+def with_dependents(names, *configurations):
+    """Find containers that share an affected network namespace, including nested consumers."""
     children = {}
     for configuration in configurations:
         for name, section in configuration.get('name', {}).items():
             if 'network-container' in section:
                 children.setdefault(section['network-container'], set()).add(name)
-            for target, settings in section.get('depends-on', {}).items():
-                if any(relation in settings for relation in relations):
-                    children.setdefault(target, set()).add(name)
 
     affected = set(names)
     pending = list(affected)

@@ -16,7 +16,7 @@ if __name__ == "__main__":
 
 from nvyr.helpers.process import cmd, rc_cmd
 from nvyr.op_scripts import containers as operations
-from smoketests.assertions import assert_equal, assert_in, assert_not_equal
+from smoketests.assertions import assert_container_running, assert_equal, assert_in, assert_not_equal
 from functionaltests.container_scenarios import container_socket
 
 
@@ -53,7 +53,7 @@ def test_pod_member_change_preserves_sibling(config):
 
     config.set('set container name PMFIRST memory 64m')
     config.commit()
-    assert_equal(json.loads(cmd(['podman', 'inspect', 'PMFIRST']))[0]['HostConfig']['Memory'], 64 * 1024**2)
+    assert_equal(assert_container_running('PMFIRST')['HostConfig']['Memory'], 64 * 1024**2)
     assert_equal(json.loads(cmd(['podman', 'pod', 'inspect', 'PODMEM']))[0]['Id'], pod)
     assert_equal(json.loads(cmd(['podman', 'inspect', 'PMSECOND']))[0]['Id'], sibling)
 
@@ -67,16 +67,16 @@ def test_pod_member_change_preserves_sibling(config):
 def test_pod_disable_restart_and_hostname(config):
     """Pod disable stops its members, and restart recreates the enabled shared service."""
     assert_equal(cmd(['podman', 'exec', 'PLFIRST', 'hostname']).strip(), 'shared-host')
-    before = json.loads(cmd(['podman', 'inspect', 'PLFIRST']))[0]['Id']
+    before = assert_container_running('PLFIRST')['Id']
     operations.restart_pod('PODLIFE')
-    assert_not_equal(json.loads(cmd(['podman', 'inspect', 'PLFIRST']))[0]['Id'], before)
+    assert_not_equal(assert_container_running('PLFIRST')['Id'], before)
 
     config.set('set container pod PODLIFE disable')
     config.commit()
     assert_equal(rc_cmd(['podman', 'container', 'exists', 'PLFIRST'])[0], 1)
     config.delete('delete container pod PODLIFE disable')
     config.commit()
-    assert_equal(json.loads(cmd(['podman', 'inspect', 'PLFIRST']))[0]['State']['Running'], True)
+    assert_equal(assert_container_running('PLFIRST')['State']['Running'], True)
 
 
 def test_ipv6_pod_attachment():

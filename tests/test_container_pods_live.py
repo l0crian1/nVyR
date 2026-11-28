@@ -4,9 +4,6 @@ from copy import deepcopy
 import json
 from urllib.request import urlopen
 
-import pytest
-
-from nvyr.errors import RouterError
 from nvyr.helpers import container_operations
 from nvyr.helpers.process import cmd, rc_cmd
 from tests.test_containers_live import application, host_link, inspect, pytestmark, runtime
@@ -66,17 +63,18 @@ def test_pod_multiple_networks_ipv6_dns_and_publishing(runtime):
     assert 'fd00:29:238::10/64' in output and '28389' in output
 
 
-def test_failed_member_start_restores_pod_configuration(runtime):
-    """Rollback rebuilds the previous shared namespace and both working members."""
+def test_failed_member_start_preserves_new_pod_configuration(runtime):
+    """An invalid entrypoint affects only its own member."""
     desired = configuration()
     runtime.apply(runtime.generate(desired))
     changed = deepcopy(desired)
     changed['pod']['LIVEPOD']['host-name'] = 'failed-change'
     changed['name']['LIVE']['command'] = '/does-not-exist'
-    with pytest.raises(RouterError, match='previous configuration restored'):
-        runtime.apply(runtime.generate(changed))
-    assert runtime.read()['configuration'] == desired
-    assert inspect('LIVE')['State']['Running'] and inspect('LIVE2')['State']['Running']
+    changed['name']['LIVE']['restart-policy'] = 'no'
+    runtime.apply(runtime.generate(changed))
+    assert runtime.read()['configuration'] == changed
+    assert inspect('LIVE2')['State']['Running']
+    assert cmd(['podman', 'exec', 'LIVE2', 'hostname']).strip() == 'failed-change'
 
 
 def test_pod_host_and_isolated_networking(runtime):

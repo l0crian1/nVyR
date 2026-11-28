@@ -7,7 +7,6 @@ import time
 
 import pytest
 
-from nvyr.errors import RouterError
 from nvyr.helpers.process import cmd, rc_cmd
 from tests.test_containers_live import application, inspect, pytestmark, runtime
 
@@ -23,7 +22,7 @@ def check_traffic():
         assert cmd(['podman', 'exec', name, 'wget', '-qO-', 'http://127.0.0.1:8080']).strip() == 'shared'
 
 
-def test_network_container_restart_disable_and_rollback(runtime):
+def test_network_container_restart_disable_and_failed_provider(runtime):
     desired = {'network': {'VPNLAN': {'subnet': {'172.29.245.0/24': {}}}},
                'name': {'VPN': {**application(), 'network': {'VPNLAN': {}}},
                         'APP': {**application(), 'network-container': 'VPN', 'host-name': 'downloader'},
@@ -46,9 +45,10 @@ def test_network_container_restart_disable_and_rollback(runtime):
 
     broken = deepcopy(desired)
     broken['name']['VPN']['command'] = '/missing-test-command'
-    with pytest.raises(RouterError, match='previous configuration restored'):
-        runtime.apply(runtime.generate(broken))
-    check_traffic()
+    broken['name']['VPN']['restart-policy'] = 'no'
+    runtime.apply(runtime.generate(broken))
+    assert runtime.read()['configuration'] == broken
+    assert rc_cmd(['podman', 'container', 'exists', 'APP'])[0] == 1
 
     desired['name']['SECOND']['disable'] = True
     runtime.apply(runtime.generate(desired))
@@ -96,6 +96,8 @@ def test_remove_interrupted_namespace_without_units(runtime):
 
 @pytest.mark.parametrize('provider', [
     {'image': 'localhost/missing-provider:test', 'gid': '1000'},
+    {**application(), 'environment-file': 'no-such-test-file.env'},
+    {**application(), 'device': {'/dev/missing-device-for-test': {}}, 'restart-policy': 'no'},
     {**application(), 'volume': {'DATA': {'source': '/missing-provider-volume', 'destination': '/data'}}},
 ])
 def test_boot_with_unavailable_provider_starts_independent_container(runtime, provider):

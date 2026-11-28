@@ -90,7 +90,7 @@ def test_failed_apply_uses_prepared_rollback_without_regeneration(tmp_path, monk
     desired['name']['APP']['memory'] = '64m'
     generated = runtime.generate(desired)
     snapshot = deepcopy(generated)
-    runtime.fail_start = 1
+    runtime.fail_reload = 1
     monkeypatch.setattr(container, 'render', lambda *args: pytest.fail('Rollback rendered configuration'))
 
     with pytest.raises(RouterError, match='previous configuration restored'):

@@ -11,7 +11,7 @@ if __name__ == '__main__':
 
 
 from nvyr.helpers.process import cmd
-from smoketests.assertions import assert_config_commit_rejected, assert_equal, assert_raises
+from smoketests.assertions import assert_config_commit_rejected, assert_container_running, assert_equal, assert_raises
 from smoketests.container_support import container_environment, container_suite, idle_container, image
 
 
@@ -23,6 +23,7 @@ def test_ipv6_pod_attachment(config, image):
     idle_container(config)
     config.set('set container name NVYRSMOKE pod NVYRPOD')
     config.commit()
+    assert_container_running('NVYRSMOKE')
     pod = json.loads(cmd(['podman', 'pod', 'inspect', 'NVYRPOD']))[0]
     infra = json.loads(cmd(['podman', 'inspect', pod['InfraContainerID']]))[0]
     assert_equal(infra['NetworkSettings']['Networks']['NVYRSMOKE']['GlobalIPv6Address'], 'fd00:230::10')
@@ -38,6 +39,7 @@ def test_pod_multiple_attachments(config, image):
     idle_container(config)
     config.set('set container name NVYRSMOKE pod NVYRPOD')
     config.commit()
+    assert_container_running('NVYRSMOKE')
     assert_equal(json.loads(cmd(['ip', '-j', 'link', 'show', 'pd-NVYRPOD-0']))[0]['master'], 'pd-NVYRSMOKE')
     assert_equal(json.loads(cmd(['ip', '-j', 'link', 'show', 'pd-NVYRPOD-9']))[0]['master'], 'pd-NVYRSMOKE2')
 

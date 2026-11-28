@@ -10,12 +10,12 @@ For configuration and command usage, see the [user guide](../users/containers.md
   VRF names. It uses `context.get_changed()` to identify affected objects and their
   network and pod consumers.
 - `verify()` checks relationships, required settings and conflicting options.
-- `generate()` checks local image availability, captures environment-file contents, and renders
+- `generate()` captures environment-file contents and renders
   changed `.network`, `.pod` and `.container` files. It snapshots the installed files
   for rollback rather than rendering the previous configuration again.
 - `apply()` installs the generated result in dependency order. It does not render
-  templates, resolve image tags or transform the configuration again. If application
-  fails, it uses the prepared rollback result.
+  templates, resolve image tags or transform the configuration again. Installation
+  errors use the prepared rollback result. Systemd reports workload failures.
 
 Supporting functions sit above the stage that uses them. The Quadlet templates
 contain their native sections and directives; small formatters handle argument
@@ -54,9 +54,11 @@ before any workloads are stopped.
 
 Systemd stops affected units, including completed network services and services
 waiting to restart. The script removes their definitions and changed native networks,
-installs the prepared files, reloads systemd once, and starts the affected units
-together. Quadlet dependencies determine startup order; Netavark handles interfaces,
-VRF attachment and MTU. Unchanged workloads remain running.
+installs the prepared files, reloads systemd once, and queues the affected units
+in one systemd transaction with `Wants=`.
+Systemd resolves ordering and dependency failures independently. Configd returns after
+queuing the transaction. It does not wait for health checks or restore the active
+state of dependent services. Netavark handles interfaces, VRF attachment and MTU.
 
 ## Packaging and testing
 

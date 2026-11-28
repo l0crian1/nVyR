@@ -51,7 +51,6 @@ def test_validate_dependency_graph():
             verify_container(config)
 
     config = pair('conflicts', 'start-before')
-    with pytest.raises(ValidationError, match='both are enabled'):
-        verify_container(config)
+    verify_container(config)
     config['name']['DB']['disable'] = {}
     verify_container(config)

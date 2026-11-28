@@ -9,7 +9,8 @@ from nvyr.errors import RouterError
 from nvyr.helpers.container_config import unit_name
 from nvyr.helpers.process import cmd
 from smoketests.assertions import assert_container_restarted, assert_container_running
-from tests.test_containers_live import IMAGE, inspect, pytestmark, runtime
+from smoketests.support import wait_for
+from tests.test_containers_live import IMAGE, async_runtime, inspect, pytestmark, runtime
 
 
 def workload(script):
@@ -18,7 +19,7 @@ def workload(script):
             'restart-policy': 'no'}
 
 
-def test_required_provider_readiness_and_replacement(runtime, tmp_path):
+def test_required_provider_health_failure_keeps_configuration(runtime, tmp_path):
     volume = {'DATA': {'source': str(tmp_path), 'destination': '/data'}}
     db = {**workload('sleep 2; touch /data/listening'), 'volume': volume,
           'notify': 'healthy', 'startup-timeout': '15s',
@@ -31,20 +32,16 @@ def test_required_provider_readiness_and_replacement(runtime, tmp_path):
     runtime.apply(runtime.generate(desired))
     assert inspect('API')['State']['Running']
     assert inspect('DB')['State']['Health']['Status'] == 'healthy'
-    before = inspect('API')['Id']
-
-    desired['name']['DB']['environment'] = {'RECONFIG': {'value': 'yes'}}
-    runtime.apply(runtime.generate(desired))
-    assert inspect('API')['State']['Running']
-    assert inspect('API')['Id'] != before
 
     broken = deepcopy(desired)
     broken['name']['DB']['health-check']['command'] = 'false'
     broken['name']['DB']['startup-timeout'] = '3s'
-    with pytest.raises(RouterError, match='previous configuration restored'):
-        runtime.apply(runtime.generate(broken))
-    assert inspect('API')['State']['Running']
-    assert inspect('DB')['State']['Health']['Status'] == 'healthy'
+    broken['name']['OTHER'] = workload('true')
+    runtime.apply(runtime.generate(broken))
+    assert runtime.read()['configuration'] == broken
+    assert inspect('OTHER')['State']['Running']
+    assert cmd(['systemctl', 'show', unit_name('DB') + '.service', '-P', 'Result']).strip() == 'timeout'
+    assert cmd(['systemctl', 'show', unit_name('API') + '.service', '-P', 'ActiveState']).strip() == 'inactive'
 
 
 def test_native_relationships_and_disabled_conflict(runtime):
@@ -71,7 +68,8 @@ def test_native_relationships_and_disabled_conflict(runtime):
 
     capture_unit = unit_name('CAPTURE') + '.service'
     assert unit_name('AGENT') + '.service' in cmd(['systemctl', 'show', capture_unit, '-P', 'StopPropagatedFrom']).split()
-    assert cmd(['systemctl', 'show', capture_unit, '-P', 'ActiveState']).strip() == 'inactive'
+    wait_for(lambda: cmd(['systemctl', 'show', capture_unit, '-P', 'ActiveState']).strip(),
+             lambda state: state == 'inactive', description='CAPTURE to stop with AGENT')
 
 
 def test_image_health_check_gates_namespace_consumer(runtime, tmp_path):
@@ -104,13 +102,45 @@ def test_requisite_at_boot_and_on_individual_start(runtime):
     assert cmd(['systemctl', 'show', unit_name('DB') + '.service', '-P', 'ActiveState']).strip() == 'inactive'
 
 
-def test_unavailable_dependency_at_boot_leaves_unrelated_container_running(runtime):
-    desired = {'name': {'DB': {**workload('true'), 'disable': {}},
+@pytest.mark.parametrize('db', [
+    {**workload('true'), 'disable': {}},
+    {**workload('true'), 'notify': 'healthy', 'startup-timeout': '3s',
+     'health-check': {'command': 'false', 'interval': '1s'}},
+], ids=['disabled', 'unhealthy'])
+def test_unavailable_dependency_at_boot_leaves_unrelated_container_running(runtime, db):
+    desired = {'name': {'DB': db,
                         'APP': {**workload('true'), 'depends-on': {'DB': {'required': {}, 'start-after': {}}}},
                         'OTHER': workload('true')}}
-    messages = []
-    runtime.report = messages.append
     runtime.apply(runtime.generate(desired, recovery=True))
-    # A failed start job can report before the independent service finishes starting.
     assert_container_running('OTHER')
-    assert any('unavailable' in message for message in messages)
+    assert cmd(['systemctl', 'show', unit_name('APP') + '.service', '-P', 'ActiveState']).strip() == 'inactive'
+    if 'notify' in db:
+        assert cmd(['systemctl', 'show', unit_name('DB') + '.service', '-P', 'Result']).strip() == 'timeout'
+
+
+@pytest.mark.parametrize('recovery', [False, True], ids=['commit', 'boot'])
+def test_configuration_returns_before_provider_is_ready(async_runtime, tmp_path, recovery):
+    db = {**workload('true'), 'notify': 'healthy', 'startup-timeout': '60s',
+          'health-check': {'command': 'test -f /data/ready', 'interval': '1s'},
+          'volume': {'DATA': {'source': str(tmp_path), 'destination': '/data'}}}
+    app = {**workload('true'), 'depends-on': {'DB': {'required': {}, 'start-after': {}}}}
+    desired = {'name': {'DB': db, 'APP': app, 'OTHER': workload('true')}}
+
+    async_runtime.apply(async_runtime.generate(desired, recovery=recovery))
+    assert_container_running('OTHER')
+    assert cmd(['systemctl', 'show', unit_name('DB') + '.service', '-P', 'ActiveState']).strip() == 'activating'
+    assert async_runtime.read()['configuration'] == desired
+
+    (tmp_path / 'ready').touch()
+    assert_container_running('APP')
+
+
+def test_conflicting_workloads_do_not_block_independent_boot(runtime):
+    desired = {'name': {'A': {**workload('true'), 'depends-on': {'B': {'conflicts': {}}}},
+                        'B': workload('true'), 'OTHER': workload('true')}}
+    runtime.apply(runtime.generate(desired, recovery=True))
+    assert_container_running('OTHER')
+    assert runtime.read()['configuration'] == desired
+    states = [cmd(['systemctl', 'show', unit_name(name) + '.service', '-P', 'ActiveState']).strip()
+              for name in ('A', 'B')]
+    assert states.count('active') == 1

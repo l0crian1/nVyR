@@ -3,6 +3,7 @@
 from tests.container_harness import ContainerHarness
 
 from copy import deepcopy
+import errno
 import json
 import os
 from pathlib import Path
@@ -15,18 +16,43 @@ from nvyr.config_scripts import container as containers
 from nvyr.helpers.container_operations import show
 from nvyr.helpers.container_config import unit_name
 from nvyr.helpers.process import cmd, rc_cmd
+from smoketests.support import wait_for
 
 
 pytestmark = pytest.mark.skipif(os.environ.get('NVYR_PODMAN_TEST') != '1', reason='isolated native Podman test only')
 IMAGE = 'docker.io/library/busybox:1.37'
 
 
-@pytest.fixture
-def runtime(tmp_path):
+def native_runtime(tmp_path, *, wait):
     containers.RUNTIME.mkdir(parents=True, exist_ok=True)
     instance = ContainerHarness(state=tmp_path / 'managed.json')
+    if wait:
+        # These tests inspect Podman objects after systemd finishes the requested jobs.
+        apply = instance.apply
+
+        def apply_and_wait(prepared):
+            apply(prepared)
+            wait_for_container_jobs()
+
+        instance.apply = apply_and_wait
     yield instance
     instance.apply(instance.generate({}))
+
+
+@pytest.fixture
+def runtime(tmp_path):
+    yield from native_runtime(tmp_path, wait=True)
+
+
+@pytest.fixture
+def async_runtime(tmp_path):
+    yield from native_runtime(tmp_path, wait=False)
+
+
+def wait_for_container_jobs():
+    patterns = ['nvyr-container-*.service', 'nvyr-pod-*.service', 'nvyr-network-*.service']
+    wait_for(lambda: cmd(['systemctl', 'list-jobs', '--plain', '--no-legend', *patterns]).strip(),
+             lambda jobs: not jobs, description='systemd container jobs to finish', timeout=90)
 
 
 def application():
@@ -125,19 +151,23 @@ def test_native_persistent_volume_and_readonly(runtime):
 
 
 def test_native_symlink_escape_cannot_replace_running_container(runtime, tmp_path):
-    """A malicious source symlink fails and compensation restores the earlier service."""
+    """Reject the source symlink before stopping the original service."""
     desired = {'name': {'LIVE': application()}}
     runtime.apply(runtime.generate(desired))
+    original_id = inspect()['Id']
     directory = Path('/config/containers/LIVE-escape')
     directory.parent.mkdir(parents=True, exist_ok=True)
     directory.symlink_to(tmp_path, target_is_directory=True)
     changed = deepcopy(desired)
     changed['name']['LIVE']['volume'] = {'DATA': {'source': 'LIVE-escape', 'destination': '/data'}}
     try:
-        with pytest.raises(RouterError, match='previous configuration restored'):
+        with pytest.raises(OSError) as error:
             runtime.apply(runtime.generate(changed))
-        assert inspect()['State']['Running']
-        assert not inspect()['Mounts']
+        assert error.value.errno == errno.ELOOP
+        unchanged = inspect()
+        assert unchanged['Id'] == original_id
+        assert unchanged['State']['Running']
+        assert not unchanged['Mounts']
     finally:
         directory.unlink()
 
@@ -247,16 +277,16 @@ def test_native_firewall_coexistence_and_published_port(runtime):
         cmd(['ip', 'netns', 'delete', 'nvyr-podman-client'])
 
 
-def test_native_failed_start_restores_previous_image_and_unit(runtime):
-    """A nonexistent executable fails commit and restores the working container definition."""
+def test_native_failed_start_keeps_configured_command(runtime):
+    """Podman reports the missing executable after the definition is installed."""
     desired = {'name': {'LIVE': application()}}
     runtime.apply(runtime.generate(desired))
     changed = deepcopy(desired)
     changed['name']['LIVE']['command'] = '/does-not-exist'
-    with pytest.raises(RouterError, match='previous configuration restored'):
-        runtime.apply(runtime.generate(changed))
-    assert inspect()['State']['Running']
-    assert cmd(['systemctl', 'is-active', unit_name('LIVE') + '.service']).strip() == 'active'
+    changed['name']['LIVE']['restart-policy'] = 'no'
+    runtime.apply(runtime.generate(changed))
+    assert '/does-not-exist' in (runtime.quadlets / (unit_name('LIVE') + '.container')).read_text()
+    assert cmd(['systemctl', 'show', unit_name('LIVE') + '.service', '-P', 'ActiveState']).strip() == 'failed'
 
 
 def test_native_recovery_removes_interrupted_objects_without_quadlets(runtime):

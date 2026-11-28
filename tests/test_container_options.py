@@ -216,7 +216,7 @@ def test_environment_change_restarts_and_failure_restores_snapshot(tmp_path, mon
     assert not any(event[:2] == ('systemctl', 'stop') for event in runtime.events)
 
     environment = 'VALUE=new\n'
-    runtime.fail_start = 1
+    runtime.fail_reload = 1
     with pytest.raises(RouterError, match='previous configuration restored'):
         runtime.apply(runtime.generate(desired))
     assert (tmp_path / 'environment' / 'APP').read_text() == 'VALUE=old\n'

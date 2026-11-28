@@ -170,7 +170,7 @@ def test_pod_disable_enable_and_rollback(tmp_path):
     runtime.apply(runtime.generate(original))
     desired = deepcopy(original)
     desired['pod']['WEB']['host-name'] = 'changed'
-    runtime.fail_start = 1
+    runtime.fail_reload = 1
     with pytest.raises(RouterError, match='previous configuration restored'):
         runtime.apply(runtime.generate(desired))
     assert runtime.read()['configuration'] == original
