@@ -31,6 +31,8 @@ from tests.container_harness import verify_container
     'set container pod ABCDEFGHIJK',
     'set container name APP network LAN id 00',
     'set container pod POD network LAN id 01',
+    'set container name APP network LAN interface-name lo',
+    'set container pod POD network LAN interface-name abcdefghijklmnop',
     'set container name APP name-server example.com',
     'set container pod POD name-server example.com',
     'set container name APP host-name bad/name',

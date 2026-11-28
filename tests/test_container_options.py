@@ -39,6 +39,20 @@ def test_extended_cli_options(controller, engine, session):
     assert 'EnvironmentFile=/run/nvyr-containers/environment/415050.env' in output
 
 
+@pytest.mark.parametrize('owner', ['name APP', 'pod DEMO'])
+def test_attachment_interface_names_are_unique_per_namespace(controller, engine, session, owner):
+    controller.execute('set container network WAN subnet 172.30.0.0/24', session)
+    controller.execute('set container network LAN subnet 172.31.0.0/24', session)
+    controller.execute('set container name APP image alpine network WAN interface-name wan0', session)
+    controller.execute('set container pod DEMO network WAN interface-name wan0', session)
+    verify_container(engine.view(session)['container'])
+
+    controller.execute(f'set container {owner} network LAN id 1', session)
+    controller.execute(f'set container {owner} network LAN interface-name wan0', session)
+    with pytest.raises(ValidationError, match='duplicate interface-name wan0'):
+        verify_container(engine.view(session)['container'])
+
+
 def test_network_route_cli_and_quadlet(controller, engine, session):
     controller.execute('set container network GUEST subnet 172.30.0.0/24', session)
     controller.execute('set container network GUEST subnet fd00:30::/64', session)

@@ -47,6 +47,14 @@ network-settings:
           regex: {pattern: '[0-9]'}
         default: {mode: direct, value: '0'}
 
+      interface-name:
+        kind: leaf_node
+        description: Name of this interface inside the container or pod
+        hints:
+          name: Interface name, up to 15 characters; omit for Podman naming
+        validators:
+          regex: {pattern: '(?!lo$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}'}
+
       address:
         kind: leaf_node
         description: Static address; omit for automatic allocation

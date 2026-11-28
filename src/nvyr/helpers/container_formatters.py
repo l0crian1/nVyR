@@ -50,6 +50,8 @@ def network_route(prefix, settings):
 def attachment(name, network, settings):
     """Encode one Netavark attachment, including its stable host-side veth name."""
     options = ['host_interface_name=' + veth_name(name, settings)]
+    if 'interface-name' in settings:
+        options.append('interface_name=' + settings['interface-name'])
     for address in settings.get('address', ()):
         key = 'ip6' if ipaddress.ip_address(address).version == 6 else 'ip'
         options.append(f'{key}={address}')

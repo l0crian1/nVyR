@@ -70,7 +70,8 @@ set
 │   │   ├── network <name>
 │   │   │   ├── address <address>
 │   │   │   ├── alias <hostname>
-│   │   │   └── id <0-9>
+│   │   │   ├── id <0-9>
+│   │   │   └── interface-name <name>
 │   │   ├── network-container <name>
 │   │   ├── no-new-privileges
 │   │   ├── notify <healthy>
@@ -123,7 +124,8 @@ set
 │   │   ├── network <name>
 │   │   │   ├── address <address>
 │   │   │   ├── alias <hostname>
-│   │   │   └── id <0-9>
+│   │   │   ├── id <0-9>
+│   │   │   └── interface-name <name>
 │   │   └── port <name>
 │   │       ├── destination-port <1-65535>
 │   │       ├── protocol <tcp|udp|sctp>

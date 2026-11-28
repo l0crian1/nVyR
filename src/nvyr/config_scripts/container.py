@@ -254,6 +254,7 @@ def verify(configuration, context):
                 raise ValidationError(f'{location} owner: specify user or group')
 
         attachment_ids = {}
+        interface_names = set()
         for network, settings in lookup(container, ('network',), {}).items():
             identifier = str(lookup(settings, ('id',), '0'))
             # Defaults participate in uniqueness checks just like explicitly configured IDs.
@@ -261,6 +262,13 @@ def verify(configuration, context):
                 other = attachment_ids[identifier]
                 raise ValidationError(f'{path}: networks {other} and {network} use duplicate id {identifier}; assign unique IDs from 0 to 9')
             attachment_ids[identifier] = network
+
+            if 'interface-name' in settings:
+                requested = settings['interface-name']
+                # Each attachment needs a distinct device name within the shared network namespace.
+                if requested in interface_names:
+                    raise ValidationError(f'{path} network {network}: duplicate interface-name {requested}')
+                interface_names.add(requested)
 
             # A bridge and a host veth share the Linux namespace (for example APP-0 and APP id 0).
             interface = config.veth_name(name, settings)

@@ -76,7 +76,7 @@ def test_native_network_and_attachment_names(runtime):
         },
         'name': {'ABCDEFGHIJ': {
             **application(),
-            'network': {'ABCDEFGHIJKL': {}, 'SECOND': {'id': '9'}},
+            'network': {'ABCDEFGHIJKL': {}, 'SECOND': {'id': '9', 'interface-name': 'wan0'}},
         }},
     }
     runtime.apply(runtime.generate(desired))
@@ -85,13 +85,18 @@ def test_native_network_and_attachment_names(runtime):
     assert host_link('pd-ABCDEFGHIJKL')['linkinfo']['info_kind'] == 'bridge'
     assert host_link('pd-ABCDEFGHIJ-0')['master'] == 'pd-ABCDEFGHIJKL'
     assert host_link('pd-ABCDEFGHIJ-9')['master'] == 'pd-SECOND'
+    peer = cmd(['podman', 'exec', 'ABCDEFGHIJ', 'cat', '/sys/class/net/wan0/iflink'])
+    assert int(peer) == host_link('pd-ABCDEFGHIJ-9')['ifindex']
     before = inspect('ABCDEFGHIJ')['Id']
     runtime.apply(runtime.generate(desired))
     assert inspect('ABCDEFGHIJ')['Id'] == before
 
     del desired['name']['ABCDEFGHIJ']['network']['ABCDEFGHIJKL']
+    del desired['name']['ABCDEFGHIJ']['network']['SECOND']['interface-name']
     runtime.apply(runtime.generate(desired))
     assert host_link('pd-ABCDEFGHIJ-9')['master'] == 'pd-SECOND'
+    peer = cmd(['podman', 'exec', 'ABCDEFGHIJ', 'cat', '/sys/class/net/eth0/iflink'])
+    assert int(peer) == host_link('pd-ABCDEFGHIJ-9')['ifindex']
     assert rc_cmd(['ip', 'link', 'show', 'dev', 'pd-ABCDEFGHIJ-0'])[0] != 0
 
 

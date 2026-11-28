@@ -104,6 +104,18 @@ set container name WEB network PRIVATE id 1
 ```
 
 These create `pd-WEB-0` and `pd-WEB-1`, attached to `pd-SERVICES` and `pd-PRIVATE`.
+To give the application stable names inside its network namespace, set
+`interface-name` on each attachment you want to name:
+
+```text
+set container name WEB network SERVICES interface-name wan0
+set container name WEB network PRIVATE interface-name lan0
+```
+
+Podman assigns the inside name when this setting is omitted. Each explicit name
+must be unique within the container or pod. For a shared pod namespace, set
+`container pod <pod> network <network> interface-name <name>` once on the pod.
+
 Removing an attachment does not renumber the others. Container names allow at most
 10 ASCII characters and network names at most 12, so all generated interface names
 fit Linux's 15-byte limit. Names start with a letter or digit and may also contain
