@@ -373,6 +373,19 @@ Omit `metric` to use Netavark's default. `no-default-route` suppresses automatic
 IPv4 and IPv6 defaults through GUEST. Removing it restores Netavark's default
 route behavior for that network.
 
+To keep both default routes and prefer one network, set their distances:
+
+```text
+set container network PRIMARY default-route-distance 10
+set container network BACKUP default-route-distance 200
+```
+
+Every container or pod attached to both networks prefers PRIMARY for IPv4 and
+IPv6 default traffic. The distance is a Linux route metric inside the workload.
+Omit it to use Netavark's default. Linux treats an explicit zero as metric 0 for
+IPv4 and 1024 for IPv6. A network with `no-default-route` still supplies no
+automatic default, regardless of its distance.
+
 Container options are independent of the network-level `disable-dns` setting:
 
 ```text

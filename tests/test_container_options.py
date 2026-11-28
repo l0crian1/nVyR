@@ -63,8 +63,17 @@ def test_network_route_cli_and_quadlet(controller, engine, session):
     verify_container(section)
     lines = network_unit('GUEST', section['network']['GUEST']).splitlines()
     assert 'Options=no_default_route=true' in lines
+    assert not any(line.startswith('Options=metric=') for line in lines)
     assert 'PodmanArgs=--route=10.30.0.1/32,172.30.0.2' in lines
     assert 'PodmanArgs=--route=2001:db8::1/128,fd00:30::2,50' in lines
+
+
+@pytest.mark.parametrize('distance', ['0', '4294967295'])
+def test_default_route_distance_cli_and_quadlet(controller, engine, session, distance):
+    controller.execute('set container network WAN subnet 172.30.0.0/24', session)
+    controller.execute(f'set container network WAN default-route-distance {distance}', session)
+    settings = engine.view(session)['container']['network']['WAN']
+    assert f'Options=metric={distance}' in network_unit('WAN', settings).splitlines()
 
 
 @pytest.mark.parametrize(('settings', 'message'), [

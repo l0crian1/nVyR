@@ -101,6 +101,7 @@ set
 │   │       ├── read-only
 │   │       └── source <path>
 │   ├── network <name>
+│   │   ├── default-route-distance <0-4294967295>
 │   │   ├── description <text>
 │   │   ├── disable-dns
 │   │   ├── internal

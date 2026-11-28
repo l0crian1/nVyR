@@ -27,6 +27,8 @@ from tests.container_harness import verify_container
     'set container network LAN vrf 1invalid',
     'set container network LAN mtu 67',
     'set container network LAN mtu 65536',
+    'set container network LAN default-route-distance -1',
+    'set container network LAN default-route-distance 4294967296',
     'set container name pod',
     'set container pod ABCDEFGHIJK',
     'set container name APP network LAN id 00',

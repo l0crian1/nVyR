@@ -222,11 +222,12 @@ def test_native_ipv6_network_vrf(runtime):
 def test_dual_stack_routes_through_secondary_vrf(runtime):
     """A routed client in BLUE receives replies from both a dual-homed service and a pod."""
     guest = {'subnet': {'172.30.0.0/24': {}, 'fd00:30::/64': {}}, 'vrf': 'BLUE', 'disable-dns': True,
-             'no-default-route': True, 'isolation': {'disable': True},
+             'no-default-route': True, 'default-route-distance': '200', 'isolation': {'disable': True},
              'route': {'198.51.100.0/24': {'next-hop': '172.30.0.1'},
                        '2001:db8:30::/64': {'next-hop': 'fd00:30::1', 'metric': '50'}}}
     desired = {
-        'network': {'CORP': {'subnet': {'172.20.0.0/24': {}, 'fd00:20::/64': {}}}, 'GUEST': guest},
+        'network': {'CORP': {'subnet': {'172.20.0.0/24': {}, 'fd00:20::/64': {}},
+                             'default-route-distance': '100'}, 'GUEST': guest},
         'name': {'SERVICE': {**application(), 'network': {'CORP': {}, 'GUEST': {
             'id': '1', 'address': ['172.30.0.10', 'fd00:30::10']}}},
                  'MEMBER': {**application(), 'pod': 'POD'}},
@@ -241,6 +242,11 @@ def test_dual_stack_routes_through_secondary_vrf(runtime):
         # Linux can combine equal-metric IPv6 defaults in one multipath route.
         return {hop['gateway'] for route in routes(name, family, 'default')
                 for hop in route.get('nexthops', [route])}
+
+    def selected_gateway(destination):
+        pid = str(inspect('SERVICE')['State']['Pid'])
+        route, = json.loads(cmd(['nsenter', '-t', pid, '-n', 'ip', '-j', 'route', 'get', destination]))
+        return route['gateway']
 
     families = [
         ('-4', '198.51.100.0/24', '172.20.0.1', '172.30.0.1', ['172.30.0.10', '172.30.0.11']),
@@ -277,10 +283,27 @@ def test_dual_stack_routes_through_secondary_vrf(runtime):
         del guest['route'], guest['no-default-route']
         runtime.apply(runtime.generate(desired, vrfs=['BLUE']))
         for family, prefix, primary, secondary, _ in families:
-            assert defaults('SERVICE', family) == {primary, secondary}
-            assert defaults('MEMBER', family) == {secondary}
+            service_defaults = routes('SERVICE', family, 'default')
+            assert {r['gateway']: r['metric'] for r in service_defaults} == {primary: 100, secondary: 200}
+            pod_default, = routes('MEMBER', family, 'default')
+            assert (pod_default['gateway'], pod_default['metric']) == (secondary, 200)
             for name in ('SERVICE', 'MEMBER'):
                 assert routes(name, family, prefix) == []
+
+        probes = [('192.0.2.1', '172.20.0.1', '172.30.0.1'), ('2001:db8::1', 'fd00:20::1', 'fd00:30::1')]
+        for destination, primary, _ in probes:
+            assert selected_gateway(destination) == primary
+
+        guest['default-route-distance'] = '20'
+        runtime.apply(runtime.generate(desired, vrfs=['BLUE']))
+        for destination, _, secondary in probes:
+            assert selected_gateway(destination) == secondary
+
+        del guest['default-route-distance'], desired['network']['CORP']['default-route-distance']
+        runtime.apply(runtime.generate(desired, vrfs=['BLUE']))
+        for family, _, primary, secondary, _ in families:
+            assert defaults('SERVICE', family) == {primary, secondary}
+            assert defaults('MEMBER', family) == {secondary}
     finally:
         runtime.apply(runtime.generate({}))
         cmd(['ip', 'netns', 'delete', 'guest-client'])

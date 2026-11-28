@@ -68,6 +68,14 @@ container:
           description: Omit automatic default routes through this network for all attached workloads
           valueless: true
 
+        default-route-distance:
+          kind: leaf_node
+          description: Linux route metric for automatic default routes through this network
+          hints:
+            0-4294967295: Lower metrics are preferred; Linux treats zero as 1024 for IPv6
+          validators:
+            integer-range: {minimum: 0, maximum: 4294967295}
+
         route:
           kind: tag_node
           anchor: true

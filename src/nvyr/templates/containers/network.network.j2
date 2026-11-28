@@ -16,6 +16,9 @@ DisableDNS=true
 {% if 'no-default-route' in configuration -%}
 Options=no_default_route=true
 {% endif -%}
+{% if 'default-route-distance' in configuration -%}
+Options=metric={{ configuration['default-route-distance'] }}
+{% endif -%}
 {% for prefix, settings in configuration.get('route', {}).items() | sort -%}
 PodmanArgs=--route={{ container_network_route(prefix, settings) }}
 {% endfor -%}
