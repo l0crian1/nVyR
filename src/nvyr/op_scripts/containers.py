@@ -10,7 +10,7 @@ from nvyr.errors import RecoveryError, RouterError
 from nvyr.config_scripts import container as container_script
 from nvyr.helpers import container_config as config
 from nvyr.helpers.validators import container_image as image_reference
-from nvyr.helpers.container_operations import configured_state, display
+from nvyr.helpers.container_operations import configured_state, display, read_output
 from nvyr.helpers.containers import worker_command
 from nvyr.helpers.process import call, cmd, rc_cmd
 
@@ -43,9 +43,63 @@ def _pull(reference, *, name=None, report=print):
         report('Running containers keep their current image until restarted.')
 
 
+def matching_tags(reference, tags):
+    """Find the local tags supplying a configured repository name or digest."""
+    repository = reference.split('@', 1)[0]
+    tag = 'latest'
+    if ':' in repository.rsplit('/', 1)[-1]:
+        repository, tag = repository.rsplit(':', 1)
+    if repository.startswith('docker.io/') and repository.count('/') == 1:
+        repository = repository.replace('docker.io/', 'docker.io/library/', 1)
+    first = repository.split('/', 1)[0]
+    qualified = '/' in repository and ('.' in first or ':' in first or first == 'localhost')
+
+    matches = set()
+    for candidate in tags:
+        name, suffix = candidate.rsplit(':', 1)
+        if tag != suffix and '@' not in reference:
+            continue
+        if name == repository or (not qualified and name.endswith('/' + repository)):
+            matches.add(candidate)
+    return matches
+
+
 def _remove(reference):
     if not image_reference(reference):
         raise RouterError('Use a local image name or image ID')
+
+    references = {}
+    for name, section in configured_state()['configuration'].get('name', {}).items():
+        references.setdefault(section['image'], []).append(name)
+
+    if references:
+        image = json.loads(read_output(['podman', 'image', 'inspect', '--', reference]))[0]
+        identifier = image['Id'].removeprefix('sha256:')
+        tags = set(image.get('RepoTags') or ())
+        removed = matching_tags(reference, tags)
+        removes_image = ('@' in reference or identifier.startswith(reference.removeprefix('sha256:'))
+                         or not removed or removed == tags)
+        dependents = []
+        for configured, names in references.items():
+            if not removes_image:
+                matches = matching_tags(configured, tags)
+                if identifier.startswith(configured.removeprefix('sha256:')):
+                    continue
+                if matches and (matches.isdisjoint(removed) or ('@' in configured and matches - removed)):
+                    continue
+
+            # Podman resolves registry aliases and short names against the local store.
+            status, output = rc_cmd(['podman', 'image', 'exists', '--', configured])
+            if status == 1:
+                continue
+            if status:
+                raise RouterError(output.strip() or 'Could not read the local image store')
+            current = read_output(['podman', 'image', 'inspect', '--format', '{{.Id}}', '--', configured]).strip()
+            if current.removeprefix('sha256:') == identifier:
+                dependents.extend(names)
+        if dependents:
+            raise RouterError(f'Image {reference} is configured for: {", ".join(sorted(dependents))}')
+
     print(cmd(['podman', 'rmi', '--', reference]).strip())
 
 

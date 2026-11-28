@@ -2,6 +2,11 @@
 
 from pathlib import Path
 
+import pytest
+
+from nvyr.errors import RouterError, Warning
+from nvyr.helpers import container_config as config
+from nvyr.op_scripts import containers as operations
 from nvyr.helpers.process import cmd
 from tests.test_containers_live import application, configuration_with_network, host_link, inspect, pytestmark, runtime
 
@@ -42,6 +47,90 @@ def test_native_environment_file_override_and_refresh(runtime):
         assert 'FROM_FILE=changed' in cmd(['podman', 'exec', 'LIVE', 'env']).splitlines()
     finally:
         source.unlink()
+
+
+def test_missing_environment_only_affects_its_container(runtime):
+    source = Path(config.VOLUME_ROOT) / 'missing-environment-test.env'
+    source.write_text('REQUIRED=yes\n')
+    warnings = []
+    runtime.report = warnings.append
+    desired = {'name': {'LIVE': {**application(), 'environment-file': source.name, 'restart-policy': 'no'},
+                        'OTHER': application()}}
+    try:
+        runtime.apply(runtime.generate(desired))
+        identifier = inspect()['Id']
+        source.unlink()
+        desired['name']['OTHER']['memory'] = '64m'
+        runtime.apply(runtime.generate(desired))
+        assert inspect()['Id'] == identifier
+        assert not warnings
+        desired['name']['LIVE']['memory'] = '64m'
+        runtime.apply(runtime.generate(desired))
+        assert any(isinstance(item, Warning) and str(source) in item.message for item in warnings)
+        assert inspect('OTHER')['State']['Running']
+        assert not Path(config.environment_path('LIVE')).exists()
+        unit = config.unit_name('LIVE')
+        assert cmd(['systemctl', 'show', '-p', 'ActiveState', '--value', unit]).strip() == 'failed'
+        assert 'EnvironmentFile=' in (runtime.quadlets / (unit + '.container')).read_text()
+    finally:
+        source.unlink(missing_ok=True)
+
+
+def test_missing_bind_source_can_be_restored_and_restarted(runtime, tmp_path):
+    source = tmp_path / 'external'
+    warnings = []
+    runtime.report = warnings.append
+    desired = {'name': {'LIVE': {**application(), 'restart-policy': 'no', 'volume': {
+        'DATA': {'source': str(source), 'destination': '/data'}}}, 'OTHER': application()}}
+    runtime.apply(runtime.generate(desired))
+    assert any(isinstance(item, Warning) and str(source) in item.message for item in warnings)
+    assert inspect('OTHER')['State']['Running']
+    source.write_text('restored')
+    runtime.restart('LIVE')
+    assert cmd(['podman', 'exec', 'LIVE', 'cat', '/data']) == 'restored'
+
+
+@pytest.mark.parametrize('disable', [True, False])
+def test_removing_unit_with_named_owner_after_tag_loss(runtime, tmp_path, disable):
+    tag = 'localhost/nvyr-owner-test:old'
+    cmd(['podman', 'tag', application()['image'], tag])
+    desired = {'name': {'LIVE': {**application(), 'image': tag, 'volume': {
+        'DATA': {'source': str(tmp_path), 'destination': '/data', 'owner': {'user': 'root'}}}}}}
+    try:
+        runtime.apply(runtime.generate(desired))
+        cmd(['podman', 'untag', tag, tag])
+        if disable:
+            desired['name']['LIVE']['disable'] = True
+        else:
+            del desired['name']['LIVE']
+        runtime.apply(runtime.generate(desired))
+        assert not (runtime.quadlets / (config.unit_name('LIVE') + '.container')).exists()
+    finally:
+        cmd(['podman', 'rmi', '--ignore', tag])
+
+
+def test_native_image_removal_checks_configured_tags(runtime, monkeypatch):
+    tag = 'localhost/nvyr-delete-test:latest'
+    alias = 'localhost/nvyr-delete-test:extra'
+    base = application()['image']
+    cmd(['podman', 'tag', base, tag, alias])
+    desired = {'name': {'DISABLED': {'image': 'nvyr-delete-test', 'disable': True},
+                        'APP': {**application(), 'image': tag}}}
+    monkeypatch.setattr(operations, 'configured_state', lambda: {'configuration': desired})
+    try:
+        runtime.apply(runtime.generate(desired))
+        cmd(['podman', 'commit', 'APP', tag])
+        identifier = cmd(['podman', 'image', 'inspect', '--format', '{{.Id}}', tag]).strip()
+        assert inspect('APP')['Image'] != identifier
+        cmd(['podman', 'tag', tag, alias])
+        for reference in [tag, 'nvyr-delete-test', identifier[:12]]:
+            with pytest.raises(RouterError, match='APP, DISABLED'):
+                operations._remove(reference)
+        operations._remove(alias)
+        assert cmd(['podman', 'image', 'inspect', '--format', '{{.Id}}', tag]).strip() == identifier
+    finally:
+        runtime.apply(runtime.generate({}))
+        cmd(['podman', 'rmi', '--ignore', tag, alias])
 
 
 def test_native_entrypoint_override_and_clear(runtime):

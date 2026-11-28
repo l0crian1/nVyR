@@ -8,7 +8,7 @@ import sys
 import tempfile
 import uuid
 
-from nvyr.errors import RecoveryError, RouterError
+from nvyr.errors import RecoveryError, RouterError, Warning
 from nvyr.helpers import container_config as config, filesystem
 from nvyr.helpers.process import cmd, rc_cmd
 from nvyr.helpers.template import write
@@ -34,8 +34,11 @@ def run_apply(payload, *, recovery=False, report=print):
             except RouterError as error:
                 raise RecoveryError(f'Cannot confirm container worker completion: {error}') from error
 
-            if output.strip():
-                report(output.strip())
+            for line in output.splitlines():
+                if line.startswith('Warning: '):
+                    report(Warning(line.removeprefix('Warning: ')))
+                elif line.strip():
+                    report(line)
             if status:
                 if status != 1:
                     raise RecoveryError(output.strip() or 'Container rollback failed')

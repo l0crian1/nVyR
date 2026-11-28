@@ -6,7 +6,7 @@ import os
 import pytest
 
 from nvyr.config_scripts import container
-from nvyr.errors import RouterError, ValidationError
+from nvyr.errors import RouterError, ValidationError, Warning
 from nvyr.helpers import containers, filesystem, validators
 from tests.container_harness import verify_container
 from tests.test_containers import FakeRuntime, configuration
@@ -106,10 +106,25 @@ def test_image_accounts_reads_files_and_releases_mount_on_error(tmp_path, monkey
     assert calls[-1] == ['podman', 'image', 'unmount', 'IMAGE']
 
 
-def test_missing_external_source_fails_before_stopping_containers(tmp_path):
+def test_missing_external_source_installs_definition_with_warning(tmp_path):
     runtime = FakeRuntime(tmp_path)
+    warnings = []
+    runtime.report = warnings.append
     desired = configuration()
     desired['name']['APP']['volume'] = {'DATA': {'source': str(tmp_path / 'absent'), 'destination': '/data'}}
+    runtime.apply(runtime.generate(desired))
+    assert len(warnings) == 1 and isinstance(warnings[0], Warning)
+    assert 'Container APP volume DATA' in warnings[0].message
+    assert str(tmp_path / 'absent') in warnings[0].message
+    assert f'Volume={tmp_path}/absent:/data' in next(runtime.quadlets.glob('*.container')).read_text()
+    assert not (tmp_path / 'absent').exists()
+
+
+def test_missing_external_source_with_requested_mode_fails_before_stop(tmp_path):
+    runtime = FakeRuntime(tmp_path)
+    desired = configuration()
+    desired['name']['APP']['volume'] = {'DATA': {
+        'source': str(tmp_path / 'absent'), 'destination': '/data', 'mode': '0750'}}
     generated = runtime.generate(desired)
     with pytest.raises(RouterError, match='bind source does not exist'):
         runtime.apply(generated)
@@ -132,7 +147,7 @@ def test_named_owner_failure_does_not_block_boot_recovery(tmp_path, monkeypatch)
         runtime.generate(desired)
     generated = runtime.generate(desired, recovery=True)
     assert generated['forward']['containers'] == {}
-    assert 'Container unavailable: APP: Image account unavailable' in messages
+    assert Warning('Container unavailable: APP: Image account unavailable') in messages
 
 
 def test_prepare_preserves_file_contents_and_applies_mode(tmp_path, monkeypatch):

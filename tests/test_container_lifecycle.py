@@ -7,9 +7,10 @@ from types import SimpleNamespace
 import pytest
 
 from nvyr.config_scripts import container
-from nvyr.errors import RouterError, ValidationError
+from nvyr.errors import RouterError, ValidationError, Warning
 from nvyr.helpers import containers as worker
 from nvyr.helpers.containers import run_apply
+from nvyr.helpers.process import CommandError
 from nvyr.modules import CommitContext
 from nvyr.tree import ReadOnlyTree
 from tests.test_containers import FakeRuntime, configuration
@@ -138,25 +139,44 @@ def test_worker_transports_prepared_input_without_stage_recursion(tmp_path, monk
 
     def apply(prepared):
         observed.append(prepared)
+        print(Warning('Missing bind source'))
 
     def execute(argv, **kwargs):
         with monkeypatch.context() as patch:
             index = argv.index('nvyr.helpers.containers')
             patch.setattr(worker.sys, 'argv', argv[index:])
             worker.main()
-        return 0, ''
+        return 0, capsys.readouterr().out
 
     monkeypatch.setattr(container, 'apply', apply)
     monkeypatch.setattr(worker, 'rc_cmd', execute)
     gathered = {'configuration': ReadOnlyTree(configuration()), 'recovery': False}
-    result = run_apply(gathered)
+    reported = []
+    result = run_apply(gathered, report=reported.append)
 
     assert observed == [{'configuration': configuration(), 'recovery': False}]
     assert result is None
+    assert reported == [Warning('Missing bind source')]
     assert capsys.readouterr().out == ''
     assert (tmp_path / 'storage').exists()
     assert (tmp_path / 'volumes').exists()
     assert not list(tmp_path.glob('request-*'))
+
+
+@pytest.mark.parametrize('exists_after', [0, 1, 125])
+def test_container_can_exit_between_exists_and_inspect(monkeypatch, exists_after):
+    statuses = iter([0, exists_after])
+    monkeypatch.setattr(container, 'rc_cmd', lambda argv: (next(statuses), ''))
+
+    def inspect(argv):
+        raise CommandError('Inspection failed')
+
+    monkeypatch.setattr(container, 'cmd', inspect)
+    if exists_after == 1:
+        assert not container.owned('container', 'APP')
+    else:
+        with pytest.raises(CommandError, match='Inspection failed'):
+            container.owned('container', 'APP')
 
 
 def test_unconfigured_router_does_not_start_worker(tmp_path, monkeypatch):

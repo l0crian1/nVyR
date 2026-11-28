@@ -8,6 +8,7 @@ import tempfile
 import pytest
 
 from nvyr.config_scripts import container
+from nvyr.errors import Warning
 from nvyr.helpers import containers as worker
 from nvyr.helpers.containers import run_apply
 from nvyr.helpers.process import cmd, rc_cmd
@@ -27,7 +28,9 @@ def test_native_generation_inside_configd_restrictions_and_single_host_apply(mon
         'network': {'STAGENET': {'subnet': {'172.29.239.0/24': {}}}},
         'pod': {'STAGEPOD': {'network': {'STAGENET': {}}}},
         'name': {'STAGES': {'image': 'busybox:1.37', 'pod': 'STAGEPOD',
-                            'command': 'sleep', 'argument': 'infinity'}}}}
+                            'command': 'sleep', 'argument': 'infinity'},
+                 'ABSENT': {'image': 'busybox:1.37', 'restart-policy': 'no',
+                            'volume': {'DATA': {'source': '/absent-container-test-file', 'destination': '/data'}}}}}}
     context = CommitContext(ReadOnlyTree(desired), ReadOnlyTree({}), 'container', ('container',),
                             previous_effective=ReadOnlyTree({}), report=messages.append)
     gathered = container.get_config(context)
@@ -58,6 +61,7 @@ def test_native_generation_inside_configd_restrictions_and_single_host_apply(mon
 
         container.apply(generated, context)
         wait_for_container_jobs()
+        assert any(isinstance(item, Warning) and 'Container ABSENT volume DATA' in item.message for item in messages)
         installed = json.loads(cmd(['podman', 'container', 'inspect', 'STAGES']))[0]
         assert installed['State']['Running']
         assert installed['Image'] == cmd(['podman', 'image', 'inspect', '--format', '{{.Id}}', 'busybox:1.37']).strip()

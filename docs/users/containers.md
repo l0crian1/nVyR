@@ -242,8 +242,11 @@ one probe. Durations accept whole values in ms, s, m, h or d.
 Relative bind sources resolve beneath `/config/containers/`. Absolute sources can
 select existing host files or directories elsewhere. Missing directories beneath
 `/config/containers/` are created with mode 0700, including when specified by their
-absolute path. External sources must already exist. Symlinks in source paths are
-rejected; use the actual path, such as `/run/` instead of a `/var/run/` symlink.
+absolute path. If an external bind source is missing, nVyR warns and installs
+the definition. Restore the source and run `restart container <name>`. If you
+request an owner or mode, the source must exist so nVyR can apply it. During
+apply, nVyR rejects symlinks in existing source paths. Use the actual path,
+such as `/run/` for a `/var/run/` symlink.
 Destinations are absolute file or directory paths and cannot overlap. Add
 `read-only` to prohibit container writes. Image-declared anonymous volumes are
 disabled; configure persistent directories explicitly.
@@ -370,8 +373,12 @@ image's entrypoint.
 Environment files must already exist beneath `/config/containers/`. Only regular
 files are accepted and symlinks are rejected in every path component. Generation
 snapshots their contents before changing workloads; explicit `environment` values
-override file values. Applying container configuration rereads the file and recreates
-its container if contents changed. Rollback restores the previous snapshot. Snapshots
+override file values. Applying changes to a container rereads its file. An edit
+to an independent container leaves that snapshot alone. If the file is missing
+when the container is applied, nVyR warns and installs the definition with the
+file still required. Restore the file and reapply the affected container (for
+example, commit its `disable` setting, then delete that setting and commit).
+Rollback restores the previous snapshot. Snapshots
 are held in root-only runtime files. The persistent inventory retains only their
 fingerprints.
 
@@ -546,8 +553,10 @@ delete container image docker.io/library/busybox:1.37
 delete container image 277de5039b89
 ```
 
-Deletion uses Podman's normal, non-forced removal. A successful removal of one
-tag can leave the image available under another tag. Pulls perform no automatic
+Deletion checks image references in the running configuration, including disabled
+containers. A refusal lists the containers using the reference. An unused alias
+can be removed while another tag for the same image is configured. Podman's
+normal, non-forced removal also protects images used by existing containers. Pulls perform no automatic
 cleanup.
 
 Configuration changes recreate affected containers. A network change stops its

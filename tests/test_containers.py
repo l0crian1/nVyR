@@ -381,6 +381,8 @@ class FakeRuntime(ContainerHarness):
 
     def status_command(self, argv, **kwargs):
         self.events.append(tuple(argv))
+        if argv[:3] == ['podman', 'container', 'exists']:
+            return 1, ''
         return 0, ''
 
     def owned(self, kind, name):

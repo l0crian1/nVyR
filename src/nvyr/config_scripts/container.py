@@ -13,11 +13,11 @@ import os
 from pathlib import Path, PurePosixPath
 import tempfile
 
-from nvyr.errors import RecoveryError, RouterError, ValidationError
+from nvyr.errors import RecoveryError, RouterError, ValidationError, Warning
 from nvyr.render import json_text
 from nvyr.tree import lookup
 from nvyr.helpers import container_config as config, containers as worker, filesystem
-from nvyr.helpers.process import cmd, rc_cmd
+from nvyr.helpers.process import CommandError, cmd, rc_cmd
 from nvyr.helpers.template import render, write
 from nvyr.helpers.verification import require_fields
 
@@ -342,7 +342,7 @@ def volume_mounts(name, section, image=None):
     accounts = None
     for volume, settings in sorted(lookup(section, ('volume',), {}).items()):
         source = config.volume_source(settings['source'])
-        mount = {'source': str(source), 'create': source.is_relative_to(config.VOLUME_ROOT)}
+        mount = {'name': volume, 'source': str(source), 'create': source.is_relative_to(config.VOLUME_ROOT)}
         owner = lookup(settings, ('owner',), {})
         for kind, key in (('user', 'uid'), ('group', 'gid')):
             value = lookup(owner, (kind,), None)
@@ -363,7 +363,7 @@ def volume_mounts(name, section, image=None):
     return mounts
 
 
-def installed_files(previous, changed):
+def installed_files(previous, changed, replacements):
     """Snapshot exact installed definitions for compensation, without re-rendering."""
     snapshot = {'registry': REGISTRIES.read_text() if REGISTRIES.exists() else registry_text(previous),
                 'networks': {}, 'pods': {}, 'containers': {}}
@@ -381,7 +381,7 @@ def installed_files(previous, changed):
                 section = lookup(previous, ('name', name), {})
                 value = {'text': value,
                          'environment': environment.read_text() if environment.exists() else None,
-                         'mounts': volume_mounts(name, section, section.get('image'))}
+                         'mounts': volume_mounts(name, section, section.get('image')) if name in replacements else []}
             snapshot[destination][name] = value
     return snapshot
 
@@ -410,8 +410,17 @@ def generate(configuration, context):
     environment = {}
     unavailable = set()
     inputs = {}
+    affected = set(changed['name'])
+    # A whole-tree replay refreshes all inputs; an ordinary edit only reads affected workloads.
+    selected = None
+    if not recovery and previous != configuration:
+        selected = set(config.with_dependents(affected, previous, configuration))
     for name, section in lookup(configuration, ('name',), {}).items():
         if not config.enabled(section, configuration):
+            continue
+        if selected is not None and name not in selected:
+            if name in old['inputs']:
+                inputs[name] = old['inputs'][name]
             continue
         if 'environment-file' in section:
             try:
@@ -419,18 +428,22 @@ def generate(configuration, context):
                 if '\x00' in contents:
                     raise RouterError('Environment file must not contain NUL bytes')
                 environment[name] = contents
+            except FileNotFoundError:
+                path = Path(config.VOLUME_ROOT) / section['environment-file']
+                context.report(Warning(f'Container {name}: environment file {path} is missing. '
+                                       'Restore the file and reapply the container configuration.'))
             except (OSError, UnicodeError, RouterError) as error:
                 if not recovery:
                     raise
                 unavailable.add(name)
-                context.report(f'Container unavailable: {name}: {error}')
+                context.report(Warning(f'Container unavailable: {name}: {error}'))
                 continue
         inputs[name] = {'environment': fingerprint(environment.get(name))}
         previous_input = old['inputs'].get(name, {})
-        if previous_input.get('environment') != inputs[name]['environment'] and name not in changed['name']:
-            changed['name'].append(name)
+        if previous_input.get('environment') != inputs[name]['environment']:
+            affected.add(name)
 
-    changed['name'] = config.with_dependents(changed['name'], previous, configuration)
+    changed['name'] = config.with_dependents(affected, previous, configuration)
     forward = {'registry': registry_text(configuration), 'networks': {}, 'pods': {}, 'containers': {}}
     for name in changed['network']:
         if name in lookup(configuration, ('network',), {}):
@@ -454,12 +467,12 @@ def generate(configuration, context):
                 if not recovery:
                     raise
                 unavailable.add(name)
-                context.report(f'Container unavailable: {name}: {error}')
+                context.report(Warning(f'Container unavailable: {name}: {error}'))
 
     if unavailable:
         for name in config.with_dependents(unavailable, configuration):
             if forward['containers'].pop(name, None) is not None:
-                context.report(f'Container unavailable: {name}: its network provider is unavailable')
+                context.report(Warning(f'Container unavailable: {name}: its network provider is unavailable'))
 
     record = inventory(configuration)
     record['inputs'] = inputs
@@ -469,7 +482,7 @@ def generate(configuration, context):
         return None
 
     validate_units(forward)
-    rollback = installed_files(previous, changed) if not recovery else None
+    rollback = installed_files(previous, changed, forward['containers']) if not recovery else None
     if rollback is not None:
         rollback['inventory'] = json_text(old)
 
@@ -485,14 +498,25 @@ def generate(configuration, context):
             'expected': fingerprint(old, pending), 'cleanup': json_text(cleanup)}
 
 
-def owned(kind, name):
+def inspect_record(kind, name):
+    try:
+        data = json.loads(cmd(['podman', kind, 'inspect', name]))
+    except CommandError:
+        if rc_cmd(['podman', kind, 'exists', name])[0] == 1:
+            return None
+        raise
+    return data[0] if isinstance(data, list) else data
+
+
+def owned_record(kind, name):
     status, output = rc_cmd(['podman', kind, 'exists', name])
     if status == 1:
-        return False
+        return None
     if status:
         raise RouterError(output.strip() or f'Cannot inspect {kind} {name}')
-    data = json.loads(cmd(['podman', kind, 'inspect', name]))
-    item = data[0] if isinstance(data, list) else data
+    item = inspect_record(kind, name)
+    if item is None:
+        return None
     if kind == 'network':
         labels = item.get('labels', {})
     elif kind == 'pod':
@@ -501,18 +525,24 @@ def owned(kind, name):
         labels = item.get('Config', {}).get('Labels', {})
     if (labels or {}).get('nvyr.managed') != 'true':
         raise RouterError(f'{kind} {name} exists outside nVyR management')
-    return True
+    return item
+
+
+def owned(kind, name):
+    return owned_record(kind, name) is not None
 
 
 def validate_pod_members(name, members):
-    data = json.loads(cmd(['podman', 'pod', 'inspect', name]))
-    pod = data[0] if isinstance(data, list) else data
+    pod = inspect_record('pod', name)
+    if pod is None:
+        return
     # An interrupted move can leave a known managed container in its former pod.
     for member in pod.get('Containers', []):
         if member['Id'] == pod.get('InfraContainerID'):
             continue
-        if member['Name'] not in members or not owned('container', member['Name']):
+        if member['Name'] not in members:
             raise RouterError(f'Pod {name} contains unmanaged member {member["Name"]}')
+        owned('container', member['Name'])
 
 
 def validate_ownership(previous, desired, changed):
@@ -571,18 +601,14 @@ def configure_registry(text):
 
 def remove_remaining_containers(names):
     """After a lost Quadlet, only Podman knows which old namespace each workload uses."""
-    remaining = [name for name in names if owned('container', name)]
-    if not remaining:
-        return
-
-    records = json.loads(cmd(['podman', 'container', 'inspect', *remaining]))
+    records = [record for name in names if (record := owned_record('container', name)) is not None]
     identifiers = {record['Id'] for record in records}
     dependencies = TopologicalSorter()
     for record in records:
         parents = identifiers.intersection(record.get('Dependencies') or ())
         dependencies.add(record['Id'], *parents)
     for identifier in reversed(list(dependencies.static_order())):
-        cmd(['podman', 'container', 'rm', '--force', identifier], timeout=45)
+        cmd(['podman', 'container', 'rm', '--ignore', '--force', identifier], timeout=45)
 
 
 def remove_quadlets(changed, *, recovery=False):
@@ -616,14 +642,25 @@ def remove_quadlets(changed, *, recovery=False):
         Path(config.environment_path(name)).unlink(missing_ok=True)
 
 
-def prepare(name, prepared):
+def missing_bind_allowed(mount):
+    return not mount['create'] and not any(key in mount for key in ('uid', 'gid', 'mode'))
+
+
+def prepare(name, prepared, *, report=print):
     """Install a generated unit and its captured environment and prepare volume sources."""
     if prepared['environment'] is not None:
         path = Path(config.environment_path(name))
         filesystem.protected_directory(path.parent)
         write(path, prepared['environment'])
     for mount in prepared['mounts']:
-        descriptor = filesystem.open_source('/', mount['source'].lstrip('/'), create=mount['create'])
+        try:
+            descriptor = filesystem.open_source('/', mount['source'].lstrip('/'), create=mount['create'])
+        except FileNotFoundError:
+            if not missing_bind_allowed(mount):
+                raise
+            report(Warning(f'Container {name} volume {mount["name"]}: bind source {mount["source"]} is missing. '
+                           f'Restore the source and run "restart container {name}".'))
+            continue
         try:
             filesystem.source_permissions(descriptor, uid=mount.get('uid', -1), gid=mount.get('gid', -1),
                                           mode=mount.get('mode'), recursive=mount['recursive'])
@@ -653,12 +690,12 @@ def execute_change(prepared, changed, *, recovery=False, report=print):
         units.append(unit + '.service')
     for name, settings in prepared['containers'].items():
         try:
-            prepare(name, settings)
+            prepare(name, settings, report=report)
             units.append(config.unit_name(name) + '.service')
         except (OSError, RouterError) as error:
             if not recovery:
                 raise
-            report(f'Container unavailable: {name}: {error}')
+            report(Warning(f'Container unavailable: {name}: {error}'))
     cmd(['systemctl', 'daemon-reload'])
 
     if units:
@@ -674,7 +711,7 @@ def check_mount_sources(prepared):
             try:
                 descriptor = filesystem.open_source('/', mount['source'].lstrip('/'))
             except FileNotFoundError:
-                if mount['create']:
+                if mount['create'] or missing_bind_allowed(mount):
                     continue
                 raise RouterError(f'Container bind source does not exist: {mount["source"]}') from None
             os.close(descriptor)
