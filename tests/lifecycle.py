@@ -42,6 +42,7 @@ class RecordingModule(LifecycleStub):
         super().__init__()
         self.implementation = implementation
         self.apply_after = getattr(implementation, "apply_after", None)
+        self.generate_missing = getattr(implementation, "generate_missing", None)
 
     def get_config(self, context):
         self._stage("get_config", context)

@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass, field
 from collections.abc import Callable
-from nvyr.errors import Warning
-from nvyr.tree import MISSING, ReadOnlyTree, changes, deleted, lookup
+from nvyr.errors import ValidationError, Warning
+from nvyr.tree import MISSING, Mutation, ReadOnlyTree, changes, deleted, lookup
 from nvyr.helpers.dependencies import Dependencies
 
 
@@ -86,6 +86,27 @@ class CommitContext:
             result.update(deleted(before, self.sections.get(path, MISSING), path))
 
         return ReadOnlyTree(result)
+
+
+def missing_leaves(schema, hook, explicit, owner):
+    """Validate all proposals from one owner before accepting any of them."""
+    additions = {}
+    for path, value in hook(ReadOnlyTree(explicit), owner):
+        path = tuple(path)
+        cursor = schema.resolve(path)
+        node = cursor.node
+        if (cursor.path != path or cursor.owner != owner or node['kind'] != 'leaf_node'
+                or node.get('multi') or node.get('valueless') or node.get('input_only')):
+            raise ValidationError(f'{owner}: expected an owned, single-value configuration leaf at {" ".join(path)}')
+        if lookup(explicit, path[:-1]) is MISSING:
+            raise ValidationError(f'{owner}: generated leaf requires a configured parent at {" ".join(path[:-1])}')
+        if lookup(explicit, path) is not MISSING:
+            continue
+        if path in additions:
+            raise ValidationError(f'{owner}: generated the same leaf twice at {" ".join(path)}')
+        schema.validate(node, value)
+        additions[path] = Mutation('fill', path, value, owner)
+    return list(additions.values())
 
 
 def registry(schema):

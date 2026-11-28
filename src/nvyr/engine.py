@@ -13,7 +13,7 @@ import uuid
 from nvyr.errors import BusyError, ConfirmationRequired, LockError, RouterError, ValidationError, RecoveryError, SessionExpiredError
 from nvyr.errors import Warning
 from nvyr.lexer import Token, lex, quote
-from nvyr.modules import CommitContext
+from nvyr.modules import CommitContext, missing_leaves
 from nvyr.render import diff_commands
 from nvyr.tree import MISSING, Mutation, MutationJournal, ReadOnlyTree, changes, lookup, overlay, projected_value
 from nvyr.helpers import access, passwords, accounts, validators, reapply
@@ -115,6 +115,13 @@ class Engine:
         # A malformed policy is excluded as a unit, never applied with its invalid
         # match removed. Independent owners still receive their normal boot replay.
         applicable = self.schema.ownership.publish({}, valid, invalid_owners)
+        additions, errors = self._generated_values(applicable, self.schema.owners.keys() - invalid_owners)
+        if additions:
+            applicable = overlay(applicable, additions)
+            self.startup_target = overlay(self.startup_target, additions)
+        if errors:
+            self.startup_errors.update(errors)
+            applicable = self.schema.ownership.publish({}, applicable, set(errors))
         effective = self.schema.defaults(applicable)
         snapshots = (self.schema.ownership.snapshot(effective),
                      self.schema.ownership.snapshot(self.schema.defaults(prior)))
@@ -122,6 +129,9 @@ class Engine:
         ordered = reapplies.order(set(self.schema.owners), self.schema)
         for owner in ordered:
             self._activity_owner(owner)
+            if owner in errors:
+                self.startup_results[owner] = 'Failed'
+                continue
             if owner in invalid_owners:
                 self.startup_results[owner] = 'Not applied'
                 continue
@@ -659,6 +669,46 @@ class Engine:
 
             self.store.write("boot.json", self.running, metadata={'dependencies': self.dependencies.document(self.running)})
 
+    def _generated_values(self, intended, owners):
+        additions, errors = [], {}
+        for owner in sorted(owners):
+            hook = getattr(self.modules[owner], 'generate_missing', None)
+            if hook is None:
+                continue
+            try:
+                additions.extend(missing_leaves(self.schema, hook, intended, owner))
+            except RouterError as error:
+                errors[owner] = str(error)
+            except Exception:
+                log.exception('Failed to generate configuration values for %s', owner)
+                errors[owner] = 'Unable to generate configuration values; check the system logs for details.'
+        return additions, errors
+
+    def _prepare_candidate(self, session, *, retain):
+        before = self.running
+        intended = self.view(session)
+        if self.startup_errors:
+            if self.startup_target is None and not session.mutations:
+                raise ValidationError('Startup could not read the configuration. Load a corrected configuration before committing.')
+            self.schema.validate_configuration(intended)
+
+        prior = self.schema.ownership.snapshot(before)
+        current = self.schema.ownership.snapshot(intended)
+        repairing = self.startup_errors.keys() & self.schema.owners.keys()
+        affected = prior.changed(current) | repairing
+        additions, errors = self._generated_values(intended, affected)
+        if additions:
+            intended = overlay(intended, additions)
+            current = self.schema.ownership.snapshot(intended)
+            affected = prior.changed(current) | repairing
+        access.protect_login(before, intended)
+        access.protect_tasks(before, intended)
+        if retain and additions:
+            self._append(session, *additions)
+            if self.scheduled and session is self.scheduled['session']:
+                self.scheduled['generated'].extend(additions)
+        return intended, prior, current, affected, errors
+
     def _reapply_plan(self, previous, effective):
         plan = reapply.plan(self.dependencies, previous, effective)
         # Runtime lower-link dependencies order participating owners even on an unchanged boot replay.
@@ -714,16 +764,9 @@ class Engine:
                 raise LockError('Confirm or wait for rollback before checking another configuration')
 
             before = self.running
-            intended = self.view(session)
-            if self.startup_errors:
-                if self.startup_target is None and not session.mutations:
-                    raise ValidationError('Startup could not read the configuration. Load a corrected configuration before committing.')
-                self.schema.validate_configuration(intended)
-            access.protect_login(before, intended)
-            access.protect_tasks(before, intended)
+            frozen = self.scheduled is not None and session is self.scheduled['session']
+            intended, _, _, affected, errors = self._prepare_candidate(session, retain=frozen)
             effective = self.schema.defaults(intended)
-            affected = self.schema.ownership.snapshot(before).changed(self.schema.ownership.snapshot(intended))
-            affected.update(set(self.startup_errors) & self.schema.owners.keys())
             snapshots = (self.schema.ownership.snapshot(effective),
                          self.schema.ownership.snapshot(self.schema.defaults(before)))
             reapplies = self._reapply_plan(snapshots[1].configuration, effective)
@@ -737,6 +780,8 @@ class Engine:
             for owner in ordered:
                 self._activity_owner(owner)
                 try:
+                    if owner in errors:
+                        raise ValidationError(errors[owner])
                     self._lifecycle(owner, effective, before, report=report or messages.append, check_only=True,
                                     snapshots=snapshots, reapply_paths=reapplies.paths.get(owner, ()))
                     results[owner] = {'success': True}
@@ -784,21 +829,11 @@ class Engine:
                 raise ConfirmationRequired(f"Commit configuration with automatic rollback in {minutes:g} {unit}?", details={"confirm_minutes": minutes})
 
             before = self.running
-            intended = self.view(session)
-            if self.startup_errors:
-                if self.startup_target is None and not session.mutations:
-                    raise ValidationError('Startup could not read the configuration. Load a corrected configuration before committing.')
-                self.schema.validate_configuration(intended)
-            access.protect_login(before, intended)
-            access.protect_tasks(before, intended)
+            intended, prior, current, affected, errors = self._prepare_candidate(session, retain=True)
             effective = self.schema.defaults(intended)
             mutations = list(session.mutations)
             # Explicit changes select owners; effective snapshots also expose default
             # changes to their lifecycle and dependency reapplication checks.
-            prior = self.schema.ownership.snapshot(before)
-            current = self.schema.ownership.snapshot(intended)
-            affected = prior.changed(current)
-            affected.update(set(self.startup_errors) & self.schema.owners.keys())
             requires = self.schema.ownership.required_parents(prior, current)
             snapshots = (self.schema.ownership.snapshot(effective),
                          self.schema.ownership.snapshot(self.schema.defaults(before)))
@@ -854,6 +889,8 @@ class Engine:
                     progress('start', owner, None)
 
                 try:
+                    if owner in errors:
+                        raise ValidationError(errors[owner])
                     blocked = (requires.get(owner, set()) & affected) - succeeded
                     if blocked:
                         raise ValidationError('Required configuration operation failed: ' + ', '.join(sorted(blocked)))
@@ -992,7 +1029,8 @@ class Engine:
             frozen = Session(session.id, session.user, session.vty, False, self.commit_id,
                              mutations=MutationJournal(deepcopy(list(session.mutations))))
             job = {'session': frozen, 'when': None, 'minutes': minutes, 'comment': comment,
-                   'executing': False, 'principal': access.principal.get(), 'role': access.role.get()}
+                   'executing': False, 'principal': access.principal.get(), 'role': access.role.get(),
+                   'submitted': tuple(session.mutations), 'generated': []}
             self.scheduled = job
 
         try:
@@ -1059,7 +1097,15 @@ class Engine:
                 owner = self.sessions.get(frozen.id)
                 if owner and owner.alive:
                     # Remove already-applied intents while retaining edits made after scheduling.
-                    intended = overlay(self.running, owner.mutations)
+                    if job['generated']:
+                        # Ancestor copies and explicit deletions in the scheduled edits can
+                        # mask a generated leaf. Replay the fills before any subsequent edits.
+                        submitted = {id(m) for m in job['submitted']}
+                        intended = overlay(self.running, (m for m in owner.mutations if id(m) in submitted))
+                        intended = overlay(intended, job['generated'])
+                        intended = overlay(intended, (m for m in owner.mutations if id(m) not in submitted))
+                    else:
+                        intended = overlay(self.running, owner.mutations)
                     remaining = MutationJournal()
                     for path, old, new in changes(self.running, intended):
                         cursor = self.schema.resolve(path, validate=False)

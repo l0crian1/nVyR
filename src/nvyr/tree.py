@@ -140,6 +140,11 @@ def _apply(tree, mutation, write, erase):
     if mutation.kind == "ensure":
         return tree if old is not MISSING else write(tree, mutation.path, {})
 
+    if mutation.kind == "fill":
+        if old is MISSING and lookup(tree, mutation.path[:-1]) is not MISSING:
+            return write(tree, mutation.path, mutation.value)
+        return tree
+
     if mutation.kind == "add":
         values = [] if old is MISSING else list(old)
         if mutation.value not in values:
@@ -229,6 +234,10 @@ def projected_value(tree, mutations, path):
         if path[:len(mutation.path)] == mutation.path:
             suffix = path[len(mutation.path):]
             if not suffix:
+                if mutation.kind == 'fill':
+                    # A fill also depends on its parent existing after a rebase.
+                    parent = projected_value(tree, mutations, path[:-1])
+                    return lookup(parent, path[-1:])
                 # Wrap the branch to preserve missing-vs-empty semantics.
                 wrapper = {} if value is MISSING else {"value": value}
                 local = Mutation(mutation.kind, ("value",), mutation.value)
@@ -239,7 +248,7 @@ def projected_value(tree, mutations, path):
                 value = lookup(mutation.value, suffix)
         elif mutation.path[:len(path)] == path:
             local = Mutation(mutation.kind, mutation.path[len(path):], mutation.value)
-            if value is MISSING and local.kind in {'delete', 'subtract'}:
+            if value is MISSING and local.kind in {'delete', 'subtract', 'fill'}:
                 continue
 
             value = apply({} if value is MISSING else value, local)

@@ -537,9 +537,29 @@ and remains visible through `previous_scripts` and `context.get_deleted()`.
 sections owned by nested scripts. Registration does not add defaults or metadata to
 the explicit running/saved configuration.
 
+### Generating a missing configuration value
+
+A script can optionally implement `generate_missing(explicit, owner)`. It receives
+the read-only explicit candidate and the script's registered owner name. Yield
+`(absolute_path_tuple, value_string)` for each missing scalar leaf the owner needs.
+Check for absence before computing a random value. The parent must already exist.
+Use ordinary schema defaults for values that should remain implicit.
+
+Configd validates each proposal against the schema and checks ownership. It
+prepares all proposals from an owner together, before expanding defaults or
+calling any owner's `verify()`. Explicit values take precedence. A successful
+commit records the generated value in running configuration and history. A failed
+owner retains its prepared values in the candidate for retry. Use `save` to
+include them in the boot configuration.
+
+Hooks run for changed owners during commit preparation and for valid owners at
+boot. Keep them free of host side effects. A check uses a temporary candidate,
+so a later commit may generate a different value. A scheduled commit retains
+its checked values in its frozen candidate. Rollback replays the before-image.
+
 ### Verification-only commits
 
-`commit check` runs only `get_config()` and `verify()` for changed owners, with
+`commit check` prepares missing values and runs `get_config()` and `verify()` for changed owners, with
 `context.check_only=True`. Ordinary commits and recovery use `False`. A script
 may assign `cc = context.check_only` at the start of `verify()`. Always run
 configuration-consistency checks; selectively defer checks that require host
