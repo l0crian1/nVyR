@@ -141,6 +141,7 @@ def verify(configuration, context):
         # Explicit subnets make the configured network reproducible across boots.
         if not lookup(network, ('subnet',), None):
             raise ValidationError(f'{path}: requires at least one subnet')
+        subnets = []
         for prefix, settings in network['subnet'].items():
             subnet = ipaddress.ip_network(prefix)
             # Overlapping container bridges make host routing ambiguous.
@@ -148,11 +149,24 @@ def verify(configuration, context):
                 if other.version == subnet.version and other.overlaps(subnet):
                     raise ValidationError(f'{path}: subnet {prefix} overlaps {owner} {other}')
             claimed.append((subnet, name))
+            subnets.append(subnet)
             # The native gateway must be a usable member of its associated subnet.
             gateway = ipaddress.ip_address(lookup(settings, ('gateway',), str(subnet.network_address + 1)))
             if gateway not in subnet or gateway == subnet.network_address or (
                     subnet.version == 4 and gateway == subnet.broadcast_address):
                 raise ValidationError(f'{path}: gateway {gateway} is not usable in {prefix}')
+
+        for prefix, settings in network.get('route', {}).items():
+            route_path = f'{path} route {prefix}'
+            # Netavark needs a gateway to install a unicast route.
+            require_fields(settings, ('next-hop',), route_path)
+            gateway = ipaddress.ip_address(settings['next-hop'])
+            # Netavark uses the destination family when installing the gateway.
+            if gateway.version != ipaddress.ip_network(prefix).version:
+                raise ValidationError(f'{route_path}: next-hop {gateway} must match the destination address family')
+            # Each workload must be able to reach the gateway through this attachment.
+            if not any(gateway in subnet for subnet in subnets):
+                raise ValidationError(f'{route_path}: next-hop {gateway} is outside the subnets on this network')
 
     addresses = set()
     ports = []

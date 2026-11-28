@@ -1,5 +1,6 @@
 """Native option behavior in an explicitly enabled disposable Podman host."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -216,3 +217,71 @@ def test_native_ipv6_network_vrf(runtime):
     finally:
         runtime.apply(runtime.generate({}))
         cmd(['ip', 'link', 'delete', 'OPTBLUE6'])
+
+
+def test_dual_stack_routes_through_secondary_vrf(runtime):
+    """A routed client in BLUE receives replies from both a dual-homed service and a pod."""
+    guest = {'subnet': {'172.30.0.0/24': {}, 'fd00:30::/64': {}}, 'vrf': 'BLUE', 'disable-dns': True,
+             'no-default-route': True, 'isolation': {'disable': True},
+             'route': {'198.51.100.0/24': {'next-hop': '172.30.0.1'},
+                       '2001:db8:30::/64': {'next-hop': 'fd00:30::1', 'metric': '50'}}}
+    desired = {
+        'network': {'CORP': {'subnet': {'172.20.0.0/24': {}, 'fd00:20::/64': {}}}, 'GUEST': guest},
+        'name': {'SERVICE': {**application(), 'network': {'CORP': {}, 'GUEST': {
+            'id': '1', 'address': ['172.30.0.10', 'fd00:30::10']}}},
+                 'MEMBER': {**application(), 'pod': 'POD'}},
+        'pod': {'POD': {'network': {'GUEST': {'address': ['172.30.0.11', 'fd00:30::11']}}}},
+    }
+
+    def routes(name, family, prefix):
+        pid = str(inspect(name)['State']['Pid'])
+        return json.loads(cmd(['nsenter', '-t', pid, '-n', 'ip', '-j', family, 'route', 'show', 'exact', prefix]))
+
+    def defaults(name, family):
+        # Linux can combine equal-metric IPv6 defaults in one multipath route.
+        return {hop['gateway'] for route in routes(name, family, 'default')
+                for hop in route.get('nexthops', [route])}
+
+    families = [
+        ('-4', '198.51.100.0/24', '172.20.0.1', '172.30.0.1', ['172.30.0.10', '172.30.0.11']),
+        ('-6', '2001:db8:30::/64', 'fd00:20::1', 'fd00:30::1', ['fd00:30::10', 'fd00:30::11']),
+    ]
+    cmd(['ip', 'link', 'add', 'BLUE', 'type', 'vrf', 'table', '2300'])
+    try:
+        cmd(['ip', 'link', 'set', 'BLUE', 'up'])
+        cmd(['ip', 'netns', 'add', 'guest-client'])
+        cmd(['ip', 'link', 'add', 'client-link', 'type', 'veth', 'peer', 'name', 'client0', 'netns', 'guest-client'])
+        cmd(['ip', 'link', 'set', 'client-link', 'master', 'BLUE'])
+        cmd(['ip', 'link', 'set', 'client-link', 'up'])
+        cmd(['ip', 'address', 'add', '198.51.100.1/24', 'dev', 'client-link'])
+        cmd(['ip', 'address', 'add', '2001:db8:30::1/64', 'dev', 'client-link', 'nodad'])
+        client = ['ip', '-n', 'guest-client']
+        cmd([*client, 'link', 'set', 'client0', 'up'])
+        cmd([*client, 'address', 'add', '198.51.100.2/24', 'dev', 'client0'])
+        cmd([*client, 'address', 'add', '2001:db8:30::2/64', 'dev', 'client0', 'nodad'])
+        cmd([*client, 'route', 'add', '172.30.0.0/24', 'via', '198.51.100.1'])
+        cmd([*client, 'route', 'add', 'fd00:30::/64', 'via', '2001:db8:30::1'])
+
+        runtime.apply(runtime.generate(desired, vrfs=['BLUE']))
+        assert host_link('pd-GUEST')['master'] == 'BLUE'
+        for family, prefix, primary, secondary, targets in families:
+            assert defaults('SERVICE', family) == {primary}
+            assert not defaults('MEMBER', family)
+            for name, target in zip(('SERVICE', 'MEMBER'), targets):
+                route, = routes(name, family, prefix)
+                assert route['gateway'] == secondary
+                if family == '-6':
+                    assert route['metric'] == 50
+                cmd(['ip', 'netns', 'exec', 'guest-client', 'ping', family, '-c', '1', '-w', '5', target])
+
+        del guest['route'], guest['no-default-route']
+        runtime.apply(runtime.generate(desired, vrfs=['BLUE']))
+        for family, prefix, primary, secondary, _ in families:
+            assert defaults('SERVICE', family) == {primary, secondary}
+            assert defaults('MEMBER', family) == {secondary}
+            for name in ('SERVICE', 'MEMBER'):
+                assert routes(name, family, prefix) == []
+    finally:
+        runtime.apply(runtime.generate({}))
+        cmd(['ip', 'netns', 'delete', 'guest-client'])
+        cmd(['ip', 'link', 'delete', 'BLUE'])

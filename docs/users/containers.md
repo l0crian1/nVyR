@@ -341,6 +341,26 @@ of at least 1280. Network changes recreate affected networks and their container
 VRF networks require network-level `disable-dns`: Aardvark DNS 2.1 cannot bind
 their bridge addresses. Containers can still use explicit external name servers.
 
+Use network routes when a workload's primary attachment supplies its default
+route and a second attachment reaches specific client prefixes. For example,
+these settings send replies to GUEST clients through the BLUE VRF:
+
+```text
+set container network GUEST vrf BLUE
+set container network GUEST disable-dns
+set container network GUEST subnet 172.30.0.0/24 gateway 172.30.0.1
+set container network GUEST subnet fd00:30::/64 gateway fd00:30::1
+set container network GUEST no-default-route
+set container network GUEST route 10.30.0.0/16 next-hop 172.30.0.1
+set container network GUEST route 2001:db8:30::/48 next-hop fd00:30::1 metric 50
+```
+
+Every container or pod joining GUEST receives these routes. The next hop must
+be in a configured subnet on GUEST and match the destination's address family.
+Omit `metric` to use Netavark's default. `no-default-route` suppresses automatic
+IPv4 and IPv6 defaults through GUEST. Removing it restores Netavark's default
+route behavior for that network.
+
 Container options are independent of the network-level `disable-dns` setting:
 
 ```text

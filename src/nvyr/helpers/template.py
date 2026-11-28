@@ -72,6 +72,7 @@ class TemplateRenderer:
                            'container_health_duration': container_formatters.health_duration,
                            'container_network_gateway': container_formatters.network_gateway,
                            'container_network_ipv6': container_formatters.network_ipv6,
+                           'container_network_route': container_formatters.network_route,
                            'container_bridge_name': container_config.bridge_name,
                            'container_published_port': container_formatters.published_port,
                            'container_capabilities': container_formatters.capabilities,

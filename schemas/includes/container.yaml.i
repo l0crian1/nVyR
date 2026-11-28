@@ -63,6 +63,37 @@ container:
           description: Disable container DNS on this network
           valueless: true
 
+        no-default-route:
+          kind: leaf_node
+          description: Omit automatic default routes through this network for all attached workloads
+          valueless: true
+
+        route:
+          kind: tag_node
+          anchor: true
+          description: Install a static route in all workloads attached to this network
+          hints:
+            prefix: IPv4 or IPv6 destination prefix without host bits
+          validators:
+            ip-prefix: {}
+          children:
+
+            next-hop:
+              kind: leaf_node
+              description: Gateway for this route
+              hints:
+                address: Same-family IP address on one of this network's subnets
+              validators:
+                inet-address: {}
+
+            metric:
+              kind: leaf_node
+              description: Route metric
+              hints:
+                0-4294967295: Route metric; lower values are preferred
+              validators:
+                integer-range: {minimum: 0, maximum: 4294967295}
+
         vrf:
           kind: leaf_node
           description: Attach the Netavark bridge to this configured VRF

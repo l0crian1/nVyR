@@ -13,6 +13,12 @@ Internal=true
 {% if 'disable-dns' in configuration -%}
 DisableDNS=true
 {% endif -%}
+{% if 'no-default-route' in configuration -%}
+Options=no_default_route=true
+{% endif -%}
+{% for prefix, settings in configuration.get('route', {}).items() | sort -%}
+PodmanArgs=--route={{ container_network_route(prefix, settings) }}
+{% endfor -%}
 {% if 'disable' in configuration.get('isolation', {}) -%}
 Options=isolate=false
 {% endif -%}

@@ -40,6 +40,13 @@ def network_ipv6(configuration):
     return any(ipaddress.ip_network(prefix).version == 6 for prefix in configuration['subnet'])
 
 
+def network_route(prefix, settings):
+    fields = [str(ipaddress.ip_network(prefix)), settings['next-hop']]
+    if 'metric' in settings:
+        fields.append(str(settings['metric']))
+    return ','.join(fields)
+
+
 def attachment(name, network, settings):
     """Encode one Netavark attachment, including its stable host-side veth name."""
     options = ['host_interface_name=' + veth_name(name, settings)]

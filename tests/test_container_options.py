@@ -39,6 +39,31 @@ def test_extended_cli_options(controller, engine, session):
     assert 'EnvironmentFile=/run/nvyr-containers/environment/415050.env' in output
 
 
+def test_network_route_cli_and_quadlet(controller, engine, session):
+    controller.execute('set container network GUEST subnet 172.30.0.0/24', session)
+    controller.execute('set container network GUEST subnet fd00:30::/64', session)
+    controller.execute('set container network GUEST no-default-route', session)
+    controller.execute('set container network GUEST route 10.30.0.1/32 next-hop 172.30.0.2', session)
+    controller.execute('set container network GUEST route 2001:db8::1/128 next-hop fd00:30::2 metric 50', session)
+    section = engine.view(session)['container']
+    verify_container(section)
+    lines = network_unit('GUEST', section['network']['GUEST']).splitlines()
+    assert 'Options=no_default_route=true' in lines
+    assert 'PodmanArgs=--route=10.30.0.1/32,172.30.0.2' in lines
+    assert 'PodmanArgs=--route=2001:db8::1/128,fd00:30::2,50' in lines
+
+
+@pytest.mark.parametrize(('settings', 'message'), [
+    ({'metric': '50'}, 'requires next-hop'),
+    ({'next-hop': 'fd00:30::1'}, 'must match the destination address family'),
+    ({'next-hop': '172.31.0.1'}, 'outside the subnets on this network'),
+])
+def test_network_route_requires_on_link_gateway(settings, message):
+    network = {'subnet': {'172.30.0.0/24': {}, 'fd00:30::/64': {}}, 'route': {'10.30.0.0/16': settings}}
+    with pytest.raises(ValidationError, match=message):
+        verify_container({'network': {'GUEST': network}})
+
+
 def test_capability_suggestions_and_invalid_values(controller, session):
     choices = dict(controller.completion('set container name APP capability ', session)['candidates'])
     assert 'net-admin' in choices

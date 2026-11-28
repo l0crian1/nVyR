@@ -106,6 +106,10 @@ set
 │   │   ├── isolation
 │   │   │   └── disable
 │   │   ├── mtu <68-65535>
+│   │   ├── no-default-route
+│   │   ├── route <prefix>
+│   │   │   ├── metric <0-4294967295>
+│   │   │   └── next-hop <address>
 │   │   ├── subnet <prefix>
 │   │   │   └── gateway <address>
 │   │   └── vrf <name>
