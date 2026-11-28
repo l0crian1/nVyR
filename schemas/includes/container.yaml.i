@@ -138,6 +138,17 @@ container:
               validators:
                 inet-address: {}
 
+            allocation-range:
+              kind: leaf_node
+              description: Pool for automatic address allocation within this subnet
+              hints:
+                prefix: IPv4 or IPv6 pool in CIDR notation
+                start-end: Inclusive first and last addresses
+              validators:
+                mode: OR
+                ip-prefix: {}
+                ip-range: {}
+
     pod:
       kind: tag_node
       anchor: true

@@ -692,14 +692,14 @@ def bgp_listen_prefix(value):
 
 
 @register('ip-range', 'an ascending IP address range of the configured address family')
-def ip_range(value, version):
+def ip_range(value, version=None):
     try:
         if '%' in value:
             return False
 
         lower, upper = (ipaddress.ip_address(part) for part in value.split('-'))
 
-        return lower.version == upper.version == version and int(lower) <= int(upper)
+        return lower.version == upper.version and version in (None, lower.version) and lower <= upper
     except ValueError:
         return False
 

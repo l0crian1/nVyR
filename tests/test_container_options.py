@@ -68,6 +68,30 @@ def test_network_route_cli_and_quadlet(controller, engine, session):
     assert 'PodmanArgs=--route=2001:db8::1/128,fd00:30::2,50' in lines
 
 
+def test_allocation_range_cli(controller, engine, session):
+    controller.execute('set container network LAN subnet 172.30.0.0/24', session)
+    controller.execute('set container network LAN subnet fd00:30::/64 allocation-range fd00:30::80/124', session)
+    network = engine.view(session)['container']['network']['LAN']
+    lines = network_unit('LAN', network).splitlines()
+    assert [line for line in lines if line.startswith(('Subnet=', 'IPRange='))] == [
+        'Subnet=fd00:30::/64', 'IPRange=fd00:30::80/124', 'Subnet=172.30.0.0/24']
+
+    controller.execute('set container network LAN subnet 172.30.0.0/24 allocation-range 172.30.0.90-172.30.0.98', session)
+    verify_container(engine.view(session)['container'])
+
+
+@pytest.mark.parametrize('pool', ['172.30.0.248/28', '172.30.0.20-172.30.0.10', '172.30.0.10-fd00:30::10'])
+def test_invalid_allocation_range_syntax(controller, session, pool):
+    with pytest.raises(RouterError):
+        controller.execute(f'set container network LAN subnet 172.30.0.0/24 allocation-range {pool}', session)
+
+
+@pytest.mark.parametrize('pool', ['172.30.0.0/23', '172.30.0.80-172.30.1.1', 'fd00:30::80/124'])
+def test_allocation_range_must_fit_subnet(pool):
+    with pytest.raises(ValidationError, match='allocation-range .* must be inside'):
+        verify_container({'network': {'LAN': {'subnet': {'172.30.0.0/24': {'allocation-range': pool}}}}})
+
+
 @pytest.mark.parametrize('distance', ['0', '4294967295'])
 def test_default_route_distance_cli_and_quadlet(controller, engine, session, distance):
     controller.execute('set container network WAN subnet 172.30.0.0/24', session)

@@ -85,6 +85,19 @@ Omit attachment `address` values for automatic allocation. One static IPv4 and o
 static IPv6 address can be selected per attachment. Multiple named networks and
 DNS aliases are supported. Subnets must not overlap between configured networks.
 
+Use `allocation-range` on a subnet to limit automatic addresses for containers
+and pods. Each subnet accepts one CIDR prefix or one inclusive `start-end`
+range. Omit it on any subnet to keep Podman's normal allocation for that subnet.
+
+```text
+set container network SERVICES subnet 172.30.0.0/24 allocation-range 172.30.0.80-172.30.0.95
+set container network SERVICES subnet fd00:30::/64 allocation-range fd00:30::80/124
+set container name WEB network SERVICES address 172.30.0.10
+```
+
+WEB can use the static address `172.30.0.10` outside the automatic pool while
+remaining on the same subnet.
+
 Podman container and network names match the configured names without an `nvyr-`
 prefix: use `podman inspect TEST` or `podman network inspect SERVICES`. Ownership
 is checked using the `nvyr.managed` label; existing unmanaged objects are rejected.

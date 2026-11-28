@@ -156,6 +156,17 @@ def verify(configuration, context):
                     subnet.version == 4 and gateway == subnet.broadcast_address):
                 raise ValidationError(f'{path}: gateway {gateway} is not usable in {prefix}')
 
+            if 'allocation-range' in settings:
+                pool = settings['allocation-range']
+                if '/' in pool:
+                    block = ipaddress.ip_network(pool)
+                    first, last = block.network_address, block.broadcast_address
+                else:
+                    first, last = map(ipaddress.ip_address, pool.split('-'))
+                # Podman assigns each pool to one subnet; both endpoints must belong to it.
+                if first not in subnet or last not in subnet:
+                    raise ValidationError(f'{path} subnet {prefix}: allocation-range {pool} must be inside {prefix}')
+
         for prefix, settings in network.get('route', {}).items():
             route_path = f'{path} route {prefix}'
             # Netavark needs a gateway to install a unicast route.

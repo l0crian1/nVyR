@@ -28,6 +28,31 @@ def test_native_capability_device_hostname_tmpfs(runtime):
     assert 'size=8192k' in mounts
 
 
+def test_native_subnet_allocation_ranges(runtime):
+    subnets = {'172.30.82.0/24': {'allocation-range': '172.30.82.90-172.30.82.90'},
+               'fd00:82::/64': {'allocation-range': 'fd00:82::80/128'}}
+    desired = {'network': {'LAN': {'subnet': subnets}},
+               'pod': {'POD': {'network': {'LAN': {}}}},
+               'name': {'MEMBER': {**application(), 'pod': 'POD'},
+                        'STATIC': {**application(), 'network': {'LAN': {'address': ['172.30.82.10', 'fd00:82::10']}}}}}
+
+    runtime.apply(runtime.generate(desired))
+    for name, ipv4, ipv6 in [('MEMBER', '172.30.82.90', 'fd00:82::80'), ('STATIC', '172.30.82.10', 'fd00:82::10')]:
+        addresses = cmd(['podman', 'exec', name, 'ip', 'addr', 'show', 'eth0'])
+        assert f'inet {ipv4}/24' in addresses
+        assert f'inet6 {ipv6}/64' in addresses
+
+    del subnets['172.30.82.0/24']['allocation-range']
+    runtime.apply(runtime.generate(desired))
+    network, = json.loads(cmd(['podman', 'network', 'inspect', 'LAN']))
+    by_prefix = {subnet['subnet']: subnet for subnet in network['subnets']}
+    assert 'lease_range' not in by_prefix['172.30.82.0/24']
+    assert by_prefix['fd00:82::/64']['lease_range'] == {'start_ip': 'fd00:82::80', 'end_ip': 'fd00:82::80'}
+    addresses = cmd(['podman', 'exec', 'MEMBER', 'ip', 'addr', 'show', 'eth0'])
+    assert 'inet6 fd00:82::80/64' in addresses
+    assert 'inet 172.30.82.' in addresses and 'inet 172.30.82.90/24' not in addresses
+
+
 def test_native_environment_file_override_and_refresh(runtime):
     """Files stay confined, explicit variables win, and changed file contents trigger recreation."""
     source = Path('/config/containers/options-test.env')

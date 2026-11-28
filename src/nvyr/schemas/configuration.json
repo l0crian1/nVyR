@@ -155025,6 +155025,25 @@
                       }
                     }
                   }
+                },
+                "allocation-range": {
+                  "kind": "leaf_node",
+                  "description": "Pool for automatic address allocation within this subnet",
+                  "hints": {
+                    "prefix": "IPv4 or IPv6 pool in CIDR notation",
+                    "start-end": "Inclusive first and last addresses"
+                  },
+                  "validators": {
+                    "mode": "OR",
+                    "checks": {
+                      "ip-prefix": {
+                        "name": "ip-prefix"
+                      },
+                      "ip-range": {
+                        "name": "ip-range"
+                      }
+                    }
+                  }
                 }
               }
             }

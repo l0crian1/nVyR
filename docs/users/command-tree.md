@@ -113,6 +113,7 @@ set
 │   │   │   ├── metric <0-4294967295>
 │   │   │   └── next-hop <address>
 │   │   ├── subnet <prefix>
+│   │   │   ├── allocation-range <prefix|start-end>
 │   │   │   └── gateway <address>
 │   │   └── vrf <name>
 │   ├── pod <name>

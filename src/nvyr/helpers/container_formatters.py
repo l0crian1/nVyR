@@ -36,6 +36,11 @@ def network_gateway(prefix, settings):
     return settings.get('gateway', str(ipaddress.ip_network(prefix).network_address + 1))
 
 
+def network_subnets(subnets):
+    # Podman pairs --ip-range and --subnet by position and cannot skip a subnet.
+    return sorted(subnets, key=lambda prefix: ('allocation-range' not in subnets[prefix], prefix))
+
+
 def network_ipv6(configuration):
     return any(ipaddress.ip_network(prefix).version == 6 for prefix in configuration['subnet'])
 
