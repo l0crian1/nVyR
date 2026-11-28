@@ -160,7 +160,7 @@ def verify(configuration, context):
     bridge_names = {config.bridge_name(name) for name in networks}
     pods = lookup(configuration, ('pod',), {})
     containers = lookup(configuration, ('name',), {})
-    providers = TopologicalSorter()
+    ordering = TopologicalSorter()
     for name, section in containers.items():
         if 'network-container' in section:
             parent = section['network-container']
@@ -175,13 +175,26 @@ def verify(configuration, context):
             conflicts = {'network', 'pod', 'port', 'allow-host-networking', 'name-server', 'disable-dns'} & section.keys()
             if conflicts:
                 raise ValidationError(f'container name {name}: network-container conflicts with {", ".join(sorted(conflicts))}')
-            providers.add(name, parent)
+            ordering.add(name, parent)
 
-    # Each consumer must ultimately reach a real namespace, including when several consumers are chained.
+        for target, relations in section.get('depends-on', {}).items():
+            path = f'container name {name} depends-on {target}'
+            # All dependency targets must resolve to managed units.
+            if target not in containers or target == name:
+                raise ValidationError(f'{path}: select another configured container')
+            # A dependency entry needs at least one native relationship.
+            if not relations:
+                raise ValidationError(f'{path}: specify a dependency type')
+            if 'start-after' in relations:
+                ordering.add(name, target)
+            if 'start-before' in relations:
+                ordering.add(target, name)
+
+    # Namespace providers also impose startup order. A pure requirement adds no ordering edge.
     try:
-        providers.prepare()
+        ordering.prepare()
     except CycleError as error:
-        raise ValidationError('Container network-container cycle: ' + ' -> '.join(error.args[1])) from None
+        raise ValidationError('Container startup ordering cycle: ' + ' -> '.join(error.args[1])) from None
 
     # Pods and containers share native names and the pd-<name>-<id> interface namespace.
     if pods.keys() & containers.keys():
@@ -282,6 +295,13 @@ def verify(configuration, context):
                     raise ValidationError(f'{location}: published host port conflicts with another container')
             ports.append((address, settings['protocol'], int(settings['source-port'])))
 
+    # Boot explicitly starts all effectively enabled workloads in one transaction.
+    for name, section in containers.items():
+        for target, relations in section.get('depends-on', {}).items():
+            if ('conflicts' in relations and config.enabled(section, configuration)
+                    and config.enabled(containers[target], configuration)):
+                raise ValidationError(f'container name {name} conflicts with {target}: both are enabled at boot')
+
 
 def registry_text(configuration):
     # Disable prompts so unattended pulls try the explicitly ordered search list.
@@ -371,12 +391,22 @@ def installed_files(previous, changed):
                          'environment': environment.read_text() if environment.exists() else None,
                          'mounts': volume_mounts(name, section, section.get('image'))}
             snapshot[destination][name] = value
+    snapshot['joint_start'] = any(section.get('depends-on') for section in previous.get('name', {}).values())
     return snapshot
 
 
 def fingerprint(*values):
     """Compare captured inputs without keeping another copy of their contents."""
     return sha256(json_text(values).encode()).hexdigest()
+
+
+def dependent_units(tree, changed, restarting, *, rollback=False):
+    """Find unchanged services whose active state can be lost during an explicit stop."""
+    relations = {'required', 'requisite', 'binds-to', 'part-of'}
+    if rollback:
+        relations.add('stop-with')
+    affected = config.with_dependents(restarting, tree, relations=relations)
+    return [config.unit_name(name) + '.service' for name in affected if name not in changed]
 
 
 def generate(configuration, context):
@@ -416,8 +446,9 @@ def generate(configuration, context):
             if not (stat.S_ISCHR(metadata.st_mode) or stat.S_ISBLK(metadata.st_mode)):
                 raise RouterError(f'Container device is not a character or block device: {device}')
 
-    changed['name'] = config.with_network_dependents(changed['name'], previous, configuration)
+    changed['name'] = config.with_dependents(changed['name'], previous, configuration)
     forward = {'registry': registry_text(configuration), 'networks': {}, 'pods': {}, 'containers': {}}
+    forward['joint_start'] = any(section.get('depends-on') for section in configuration.get('name', {}).values())
     for name in changed['network']:
         if name in lookup(configuration, ('network',), {}):
             forward['networks'][name] = render('containers/network.network.j2', {
@@ -445,7 +476,7 @@ def generate(configuration, context):
                 context.report(f'Container unavailable: {name}: {error}')
 
     if unavailable:
-        for name in config.with_network_dependents(unavailable, configuration):
+        for name in config.with_dependents(unavailable, configuration):
             if forward['containers'].pop(name, None) is not None:
                 context.report(f'Container unavailable: {name}: its network provider is unavailable')
 
@@ -460,6 +491,10 @@ def generate(configuration, context):
     rollback = installed_files(previous, changed) if not recovery else None
     if rollback is not None:
         rollback['inventory'] = json_text(old)
+        # Apply replaces units with separate stop and start jobs. Resume active followers
+        # that systemd would otherwise have restarted with a single restart job.
+        forward['resume'] = dependent_units(previous, changed['name'], forward['containers'])
+        rollback['resume'] = dependent_units(previous, changed['name'], changed['name'], rollback=True)
 
     # Configd owns the recovery target. Retain only native cleanup identities here.
     cleanup = inventory(previous)
@@ -587,8 +622,10 @@ def remove_quadlets(changed, *, recovery=False):
     if units:
         # Include exited network units and pending restarts, not just running processes.
         loaded = json.loads(cmd(['systemctl', 'list-units', '--all', '--output=json', *units]))
-        if loaded:
-            cmd(['systemctl', 'stop', *(unit['unit'] for unit in loaded)], timeout=180)
+        # A dependency on a disabled container creates a not-found placeholder in systemd.
+        stoppable = [unit['unit'] for unit in loaded if unit.get('load') != 'not-found']
+        if stoppable:
+            cmd(['systemctl', 'stop', *stoppable], timeout=180)
     for path in definitions:
         path.unlink(missing_ok=True)
 
@@ -618,6 +655,25 @@ def prepare(name, prepared):
     write(QUADLETS / (config.unit_name(name) + '.container'), prepared['text'])
 
 
+def start_units(units, *, joint_start, recovery):
+    # Each service has its own startup timeout, and ordered services can consume those serially.
+    if not joint_start or len(units) == 1:
+        cmd(['systemctl', 'start', *units], timeout=None)
+        return
+
+    # systemctl enqueues separate jobs. A transient oneshot queues every start together
+    # and reports its start-job result, including dependency failures.
+    targets = ' '.join(units)
+    properties = ['-p', 'After=' + targets]
+    if recovery:
+        # At boot, attempt independent workloads even when a peer has a missing dependency.
+        # Requisite reports failure when requested services could not be activated.
+        properties.extend(['-p', 'Wants=' + targets, '-p', 'Requisite=' + targets])
+    else:
+        properties.extend(['-p', 'Requires=' + targets])
+    cmd(['systemd-run', '--service-type=oneshot', '--collect', *properties, '/usr/bin/true'], timeout=None)
+
+
 def execute_change(prepared, changed, *, recovery=False, report=print):
     """Install definitions and let systemd resolve their native dependencies."""
     configure_registry(prepared['registry'])
@@ -628,7 +684,7 @@ def execute_change(prepared, changed, *, recovery=False, report=print):
             cmd(['podman', 'network', 'rm', name])
 
     QUADLETS.mkdir(parents=True, exist_ok=True, mode=0o700)
-    units = []
+    units = list(prepared.get('resume', ()))
     for name, text in prepared['networks'].items():
         unit = config.network_unit_name(name)
         write(QUADLETS / (unit + '.network'), text)
@@ -648,18 +704,22 @@ def execute_change(prepared, changed, *, recovery=False, report=print):
             missing_definition = True
             report(f'Container unavailable: {name}: {error}')
     cmd(['systemctl', 'daemon-reload'])
+    if units and missing_definition:
+        # Quadlet omits children of a missing namespace provider. Start the units it
+        # actually generated together, preserving ordering among the remaining services.
+        files = json.loads(cmd(['systemctl', 'list-unit-files', '--type=service', '--output=json']))
+        installed = {record['unit_file'] for record in files}
+        for unit in sorted(set(units) - installed):
+            report(f'Container unavailable: {unit}: service was not generated')
+        units = [unit for unit in units if unit in installed]
     if units:
         rc_cmd(['systemctl', 'reset-failed', *units])
-        # A missing provider can prevent Quadlet from generating its children at boot.
-        # systemctl rejects the whole transaction if any requested unit is missing.
-        batches = [[unit] for unit in units] if missing_definition else [units]
-        for batch in batches:
-            try:
-                cmd(['systemctl', 'start', *batch], timeout=180)
-            except RouterError as error:
-                if not recovery:
-                    raise
-                report(f'Container unavailable: {error}')
+        try:
+            start_units(units, joint_start=prepared.get('joint_start'), recovery=recovery)
+        except RouterError as error:
+            if not recovery:
+                raise
+            report(f'Container unavailable: {error}')
 
 
 def check_mount_sources(prepared):
@@ -701,6 +761,14 @@ def apply(generated, context=None, *, report=print):
     recovery = generated['recovery']
     if not recovery:
         check_mount_sources(generated['forward'])
+        plans = (generated['forward'], generated['rollback'])
+        candidates = set().union(*(plan.get('resume', ()) for plan in plans))
+        if candidates:
+            # Observe active followers once, before either the stop or a possible rollback.
+            active = json.loads(cmd(['systemctl', 'list-units', '--state=active', '--output=json', *sorted(candidates)]))
+            active = {record['unit'] for record in active}
+            for plan in plans:
+                plan['resume'] = sorted(active.intersection(plan['resume']))
     STATE.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     write(pending_path, generated['cleanup'])
 

@@ -207,6 +207,7 @@ def test_restart_container(config):
         config.commit()
         previous = assert_container_running('CTRESTART')
         child = assert_container_running('CTNETCHILD')
+        observer = assert_container_running('CTOBSERVER')
         configuration = config.get_config()
         updated = cmd(['podman', 'commit', '--quiet', '--change', 'LABEL test=restart', 'CTRESTART', tag]).strip()
         assert_not_equal(updated, old_image)
@@ -215,8 +216,11 @@ def test_restart_container(config):
         container_commands.restart('CTRESTART')
 
         assert_container_restarted('CTRESTART', previous['Id'])
-        assert_equal(assert_container_running('CTRESTART')['Image'], updated)
+        current = assert_container_running('CTRESTART')
+        assert_equal(current['Image'], updated)
+        assert_equal(current['State']['Health']['Status'], 'healthy')
         assert_container_restarted('CTNETCHILD', child['Id'])
+        assert_container_restarted('CTOBSERVER', observer['Id'])
         with container_socket('CTRESTART') as listener, container_socket('CTNETCHILD') as client:
             listener.bind(('127.0.0.1', 0))
             listener.listen(1)

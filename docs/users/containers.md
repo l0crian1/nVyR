@@ -200,6 +200,43 @@ it starts those that are enabled. To block ordinary WAN traffic while the VPN
 connects or reconnects, configure the VPN client's kill switch. A running
 provider container can have a disconnected tunnel.
 
+### Container dependencies and readiness
+
+Use `depends-on <container>` to configure a systemd relationship with another
+managed container. Combine leaves on the same line. For example, these settings
+start PostgreSQL with the API and wait until PostgreSQL accepts connections.
+The health command runs inside the database container.
+
+```text
+set container name postgres health-check command 'pg_isready -q' interval 5s timeout 2s retries 3 start-period 10s
+set container name postgres notify healthy startup-timeout 2m
+set container name api depends-on postgres required start-after
+```
+
+| Leaf | Effect on the configured container |
+| --- | --- |
+| `start-after` / `start-before` | Order the two services when both have startup jobs. Either can still be started independently. |
+| `required` | Pull in the named service. Pair with `start-after` to gate startup on its success. |
+| `wanted` | Request startup of the named service and allow it to fail independently. |
+| `requisite` | Fail startup if the named service is inactive. Pair with `start-after` when both start at boot. |
+| `conflicts` | Starting either stops the other. Disable one in the configuration so boot can start the selected workload. |
+| `binds-to` | Bind this service to the named service's lifetime, including unexpected exits. |
+| `part-of` | Follow stop and restart jobs for the named service. |
+| `upholds` | Keep the named service running while this service is active. |
+| `stop-with` | Propagate stop jobs from the named service to this service. |
+
+An image-provided health check works with `notify healthy` on its own. Use
+`health-check` to supply a probe or override individual timings. Podman rejects
+`notify healthy` if the image and configuration both lack a probe. A successful
+probe releases services waiting on startup. Later health changes follow Podman's
+normal health-check behavior. To wait for a VPN before starting a namespace
+consumer, enable `notify healthy` on the VPN container and use a probe that checks
+the tunnel. The `network-container` setting already supplies the startup order.
+
+The startup timeout defaults to 60 seconds. It covers the whole service startup,
+including the wait for a successful probe. The health-check timeout applies to
+one probe. Durations accept whole values in ms, s, m, h or d.
+
 ## Persistence and resource limits
 
 Relative bind sources resolve beneath `/config/containers/`. Absolute sources can

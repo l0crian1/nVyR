@@ -5,6 +5,11 @@ DefaultDependencies=false
 [Unit]
 Description=nVyR container {{ name }}
 After=network.target
+{% for target, relations in configuration.get('depends-on', {}).items() | sort -%}
+{% for relation in relations | sort -%}
+{{ container_dependencies[relation] }}={{ container_unit_name(target) }}.service
+{% endfor -%}
+{% endfor -%}
 {% if 'network-container' in configuration -%}
 BindsTo={{ container_unit_name(configuration['network-container']) }}.service
 {% endif -%}
@@ -17,6 +22,21 @@ Label=nvyr.managed=true
 LogDriver=k8s-file
 LogOpt=path=/var/log/nvyr/containers/{{ name }}.log
 PidsLimit={{ configuration.get('process-limit', '256') }}
+{% if 'notify' in configuration -%}
+Notify={{ configuration['notify'] }}
+{% endif -%}
+{% set health = configuration.get('health-check', {}) -%}
+{% if 'command' in health -%}
+HealthCmd={{ container_health_command(health['command']) }}
+{% endif -%}
+{% if 'retries' in health -%}
+HealthRetries={{ health['retries'] }}
+{% endif -%}
+{% for option, directive in [('interval', 'HealthInterval'), ('timeout', 'HealthTimeout'), ('start-period', 'HealthStartPeriod')] -%}
+{% if option in health -%}
+{{ directive }}={{ container_health_duration(health[option]) }}
+{% endif -%}
+{% endfor -%}
 {% if configuration.get('gid', 'auto') != 'auto' and configuration.get('uid', 'auto') == 'auto' -%}
 User={{ container_image_user(image_user) }}
 {% endif -%}
@@ -74,7 +94,7 @@ PodmanArgs=--image-volume=ignore --memory={{ memory }} --memory-swap={{ memory }
 SyslogIdentifier={{ container_unit_name(name) }}
 Restart={{ configuration.get('restart-policy', 'on-failure') }}
 RestartSec=5
-TimeoutStartSec=60
+TimeoutStartSec={{ configuration.get('startup-timeout', '60s') }}
 TimeoutStopSec=30
 UMask=0077
 {% if 'network-container' in configuration %}

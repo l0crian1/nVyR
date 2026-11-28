@@ -155495,6 +155495,223 @@
                 }
               }
             },
+            "depends-on": {
+              "kind": "tag_node",
+              "anchor": true,
+              "description": "Service dependencies on another managed container",
+              "depends": "container-name",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "container-name": {
+                    "name": "container-name"
+                  }
+                }
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "container name"
+                  }
+                }
+              ],
+              "hints": {
+                "name": "Referenced container"
+              },
+              "children": {
+                "start-after": {
+                  "kind": "leaf_node",
+                  "description": "Start after this container when both are starting",
+                  "valueless": true
+                },
+                "start-before": {
+                  "kind": "leaf_node",
+                  "description": "Start before this container when both are starting",
+                  "valueless": true
+                },
+                "required": {
+                  "kind": "leaf_node",
+                  "description": "Start the named container as a required dependency",
+                  "valueless": true
+                },
+                "wanted": {
+                  "kind": "leaf_node",
+                  "description": "Try to start the named container as an optional dependency",
+                  "valueless": true
+                },
+                "requisite": {
+                  "kind": "leaf_node",
+                  "description": "Require the named container to be active without starting it",
+                  "valueless": true
+                },
+                "conflicts": {
+                  "kind": "leaf_node",
+                  "description": "Prevent the two containers from running together",
+                  "valueless": true
+                },
+                "binds-to": {
+                  "kind": "leaf_node",
+                  "description": "Bind the workload lifetime to the named container",
+                  "valueless": true
+                },
+                "part-of": {
+                  "kind": "leaf_node",
+                  "description": "Follow stop and restart requests for the named container",
+                  "valueless": true
+                },
+                "upholds": {
+                  "kind": "leaf_node",
+                  "description": "Keep the named container running while this container is active",
+                  "valueless": true
+                },
+                "stop-with": {
+                  "kind": "leaf_node",
+                  "description": "Follow stop requests for the named container",
+                  "valueless": true
+                }
+              }
+            },
+            "notify": {
+              "kind": "leaf_node",
+              "description": "When to report the container ready to systemd",
+              "choices": {
+                "healthy": "Wait until the container passes its health check"
+              },
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "list": {
+                    "name": "list",
+                    "args": {
+                      "values": "healthy"
+                    }
+                  }
+                }
+              }
+            },
+            "health-check": {
+              "kind": "node",
+              "anchor": true,
+              "description": "Override the image health check or its timings",
+              "children": {
+                "command": {
+                  "kind": "leaf_node",
+                  "description": "Shell command executed inside the container",
+                  "hints": {
+                    "command": "A single quoted health check command"
+                  },
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "text": {
+                        "name": "text"
+                      }
+                    }
+                  }
+                },
+                "interval": {
+                  "kind": "leaf_node",
+                  "description": "Time between checks (zero disables automatic checks)",
+                  "hints": {
+                    "duration": "Whole duration in ms, s, m, h or d"
+                  },
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "kernel-duration": {
+                        "name": "kernel-duration",
+                        "args": {
+                          "minimum": 0,
+                          "maximum": 9223372036854,
+                          "milliseconds": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "timeout": {
+                  "kind": "leaf_node",
+                  "description": "Maximum time for one check",
+                  "hints": {
+                    "duration": "Whole duration in ms, s, m, h or d"
+                  },
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "kernel-duration": {
+                        "name": "kernel-duration",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 9223372036854,
+                          "milliseconds": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "retries": {
+                  "kind": "leaf_node",
+                  "description": "Consecutive failures before marking the container unhealthy",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 2147483647
+                        }
+                      }
+                    }
+                  }
+                },
+                "start-period": {
+                  "kind": "leaf_node",
+                  "description": "Grace period for failures during startup",
+                  "hints": {
+                    "duration": "Whole duration in ms, s, m, h or d"
+                  },
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "kernel-duration": {
+                        "name": "kernel-duration",
+                        "args": {
+                          "minimum": 0,
+                          "maximum": 9223372036854,
+                          "milliseconds": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "startup-timeout": {
+              "kind": "leaf_node",
+              "description": "Maximum time for the systemd service to start (default: 60s)",
+              "hints": {
+                "duration": "Whole duration in ms, s, m, h or d"
+              },
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "kernel-duration": {
+                    "name": "kernel-duration",
+                    "args": {
+                      "minimum": 1,
+                      "maximum": 9223372036854,
+                      "milliseconds": true
+                    }
+                  }
+                }
+              },
+              "default": {
+                "mode": "direct",
+                "value": "60s"
+              }
+            },
             "network-container": {
               "kind": "leaf_node",
               "description": "Share the network namespace of another managed container",

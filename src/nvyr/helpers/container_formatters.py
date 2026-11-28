@@ -7,6 +7,26 @@ from nvyr.helpers.container_config import network_unit_name, veth_name
 from nvyr.helpers.validators import container_argument_words, container_memory_bytes
 
 
+DEPENDENCY_DIRECTIVES = {
+    'start-before': 'Before', 'start-after': 'After', 'required': 'Requires',
+    'wanted': 'Wants', 'requisite': 'Requisite', 'conflicts': 'Conflicts',
+    'binds-to': 'BindsTo', 'part-of': 'PartOf', 'upholds': 'Upholds',
+    'stop-with': 'StopPropagatedFrom',
+}
+
+
+def health_command(value):
+    # Quadlet accepts a JSON argv. Keep shell expansion inside the container.
+    return json.dumps(['/bin/sh', '-c', value], ensure_ascii=False).replace('%', '%%').replace('$', '$$')
+
+
+def health_duration(value):
+    # Podman parses Go durations, which have no day suffix.
+    if value.endswith('d'):
+        return f'{int(value[:-1]) * 24}h'
+    return value
+
+
 def quoted(value):
     # systemd expands specifiers even in quotes; literal percent signs need doubling.
     return json.dumps(str(value).replace('%', '%%'), ensure_ascii=False)

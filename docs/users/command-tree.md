@@ -33,6 +33,17 @@ set
 │   │   ├── capability <none|capability>
 │   │   ├── command <executable>
 │   │   ├── cpus <cpus>
+│   │   ├── depends-on <name>
+│   │   │   ├── binds-to
+│   │   │   ├── conflicts
+│   │   │   ├── part-of
+│   │   │   ├── required
+│   │   │   ├── requisite
+│   │   │   ├── start-after
+│   │   │   ├── start-before
+│   │   │   ├── stop-with
+│   │   │   ├── upholds
+│   │   │   └── wanted
 │   │   ├── description <text>
 │   │   ├── device </dev/path>
 │   │   │   ├── destination </dev/path>
@@ -44,6 +55,12 @@ set
 │   │   │   └── value <text>
 │   │   ├── environment-file <path>
 │   │   ├── gid <auto|0-4294967294>
+│   │   ├── health-check
+│   │   │   ├── command <command>
+│   │   │   ├── interval <duration>
+│   │   │   ├── retries <value>
+│   │   │   ├── start-period <duration>
+│   │   │   └── timeout <duration>
 │   │   ├── host-name <hostname>
 │   │   ├── image <image>
 │   │   ├── interactive
@@ -56,6 +73,7 @@ set
 │   │   │   └── id <0-9>
 │   │   ├── network-container <name>
 │   │   ├── no-new-privileges
+│   │   ├── notify <healthy>
 │   │   ├── pod <name>
 │   │   ├── port <name>
 │   │   │   ├── destination-port <1-65535>
@@ -65,6 +83,7 @@ set
 │   │   ├── privileged
 │   │   ├── process-limit <1-65536>
 │   │   ├── restart-policy <no|on-failure|always>
+│   │   ├── startup-timeout <duration>
 │   │   ├── tmpfs </path>
 │   │   │   ├── mode <octal-mode>
 │   │   │   └── size <size>

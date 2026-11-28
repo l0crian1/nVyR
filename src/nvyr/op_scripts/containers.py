@@ -62,7 +62,7 @@ def _restart(name, *, report=print):
         raise RouterError(f'Container {name} or its network provider is configured disabled')
 
     units = []
-    for member in config.with_network_dependents([name], configuration):
+    for member in config.with_dependents([name], configuration):
         if not config.enabled(configuration['name'][member], configuration):
             continue
         # Never restart a foreign container that has reused a configured name.
@@ -74,7 +74,7 @@ def _restart(name, *, report=print):
 
     cmd(['systemctl', 'reset-failed', *units])
     # One systemd transaction orders stops and starts, and waits for every requested child.
-    cmd(['systemctl', 'restart', *units], timeout=105 * len(units))
+    cmd(['systemctl', 'restart', *units], timeout=None)
     report(f'Container {name} service restarted.')
 
 
@@ -97,10 +97,10 @@ def _restart_pod(name, *, report=print):
                for member, settings in configuration.get('name', {}).items()
                if settings.get('pod') == name and config.enabled(settings, configuration)]
     cmd(['systemctl', 'reset-failed', unit + '.service', *members])
-    cmd(['systemctl', 'restart', unit + '.service'], timeout=105)
+    cmd(['systemctl', 'restart', unit + '.service'], timeout=None)
     # A pod's start job completes before its WantedBy members finish starting.
     if members:
-        cmd(['systemctl', 'start', *members], timeout=75)
+        cmd(['systemctl', 'start', *members], timeout=None)
     report(f'Pod {name} and its enabled containers restarted.')
 
 
