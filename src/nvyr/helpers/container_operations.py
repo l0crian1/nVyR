@@ -167,7 +167,7 @@ def connections(item, networks, configuration):
 
 
 def attachment_table(records, *, owners=False):
-    headers = ['Workload' if owners else 'Network', 'Interface', 'Host veth', 'Addresses', 'MAC address']
+    headers = ['Container / Pod' if owners else 'Network', 'Interface', 'Host veth', 'Addresses', 'MAC address']
     rows = []
     for item in records:
         row = [item['container'] if owners else item['network'], item['interface'] or '—', item['host_veth'] or '—',
