@@ -30,11 +30,11 @@ IPVLAN = {'driver': {'ipvlan': {'source-interface': 'eth1'}}, 'subnet': {'192.0.
 
 @pytest.mark.parametrize('network,attachment,workload,message', [
     ({'driver': {'ipvlan': {}}}, {}, {}, 'source-interface'),
-    ({'ipam': 'dhcp'}, {}, {}, 'requires the macvlan driver'),
+    ({'ipam': 'dhcp'}, {}, {}, 'requires the macvlan or host-bridge driver'),
     ({'vrf': 'BLUE'}, {}, {}, 'require the bridge driver'),
     ({}, {'mac-address': '02:00:00:00:00:01'}, {}, 'uses the parent MAC'),
     ({}, {'alias': ['web']}, {}, 'DNS aliases require a bridge'),
-    ({}, {}, {'port': {'HTTP': {}}}, 'port publishing requires a bridge'),
+    ({}, {}, {'port': {'HTTP': {}}}, 'port publishing requires a managed bridge'),
 ])
 def test_incompatible_options(network, attachment, workload, message):
     desired = {'network': {'LAN': IPVLAN | network}, 'pod': {'POD': {'network': {'LAN': attachment}} | workload}}

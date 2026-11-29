@@ -17,6 +17,12 @@ def network_driver(network):
     return next(iter(network.get('driver', {})), 'bridge')
 
 
+def host_bridge_segment(options, bridges):
+    parent = options['source-interface']
+    vlan = options.get('access-vlan', bridges[parent].get('default-pvid', 1))
+    return parent, int(vlan)
+
+
 def verify_ipvlan_parents(configuration, macvlans):
     """Catch router MACVLAN conflicts whichever side of the configuration changed."""
     parents = {profile.get('source-interface') for profile in macvlans.values()}
@@ -46,7 +52,7 @@ def interface_owners(configuration):
         for name, owner in configuration.get(section, {}).items():
             if 'disable' not in owner:
                 for network, attachment in owner.get('network', {}).items():
-                    if network_driver(networks.get(network, {})) != 'bridge':
+                    if network_driver(networks.get(network, {})) not in ('bridge', 'host-bridge'):
                         continue
                     owners[veth_name(name, attachment)] = (kind, name)
     return owners

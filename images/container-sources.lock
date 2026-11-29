@@ -2,7 +2,7 @@
   "source_date_epoch": 1791763200,
   "packages": {
     "podman": "6.1.4-1nvyr1",
-    "netavark": "2.1.0-1nvyr2",
+    "netavark": "2.1.0-1nvyr3",
     "aardvark-dns": "2.1.0-1nvyr1",
     "golang-github-containers-common": "0.69.2-1nvyr1"
   },

@@ -76,6 +76,7 @@ def get_config(context):
                 changed['name'].add(name)
 
     return {'container': desired, 'previous': previous,
+            'bridges': lookup(context.effective, ('interfaces', 'bridge'), {}),
             'macvlans': lookup(context.effective, ('interfaces', 'macvlan'), {}),
             'changed': {kind: sorted(names) for kind, names in changed.items()},
             'vrfs': list(lookup(context.effective, ('vrf', 'name'), {}))}
@@ -133,7 +134,7 @@ def verify_options(container, path):
             raise ValidationError(f'{path}: mount and device destinations must not overlap')
 
 
-def verify_network_driver(network, path):
+def verify_network_driver(network, path, bridges):
     drivers = network.get('driver', {})
     # Each Podman network uses exactly one driver.
     if len(drivers) > 1:
@@ -145,10 +146,20 @@ def verify_network_driver(network, path):
         # VRF membership and inter-bridge isolation configure a managed host bridge.
         if 'vrf' in network or 'isolation' in network:
             raise ValidationError(f'{path}: vrf and isolation require the bridge driver')
+    if driver == 'host-bridge':
+        options = drivers[driver]
+        source = options['source-interface']
+        # Unmanaged mode needs a configured Linux bridge as its attachment point.
+        if source not in bridges:
+            raise ValidationError(f'{path}: {source} must be a configured bridge')
+        # Netavark would otherwise enable filtering on the router-owned bridge.
+        if 'access-vlan' in options and 'vlan-filtering' not in bridges[source]:
+            raise ValidationError(f'{path}: access-vlan requires vlan-filtering on {source}')
+
     if network.get('ipam') == 'dhcp':
         # The DHCP proxy keys leases by MAC, which ipvlan endpoints share.
-        if driver != 'macvlan':
-            raise ValidationError(f'{path}: DHCP requires the macvlan driver')
+        if driver not in ('macvlan', 'host-bridge'):
+            raise ValidationError(f'{path}: DHCP requires the macvlan or host-bridge driver')
         # The DHCP proxy installs the leased addresses and gateway itself.
         conflicts = {'subnet', 'route', 'default-route-distance', 'no-default-route', 'internal'} & network.keys()
         if conflicts:
@@ -176,6 +187,7 @@ def verify_parent_mode(claimed, parent, driver, mode, path):
 def verify(configuration, context):
     """Check relationships and constraints beyond individual schema values."""
     vrfs = configuration['vrfs']
+    bridges = configuration['bridges']
     macvlans = configuration['macvlans']
     configuration = configuration['container']
     verify_registries(configuration)
@@ -185,7 +197,7 @@ def verify(configuration, context):
     claimed = {}
     for name, network in networks.items():
         path = f'container network {name}'
-        verify_network_driver(network, path)
+        verify_network_driver(network, path, bridges)
         # Dependencies guard deletion; new references must resolve before generation.
         if 'vrf' in network and network['vrf'] not in vrfs:
             raise ValidationError(f'{path}: VRF {network["vrf"]} is not configured')
@@ -202,7 +214,9 @@ def verify(configuration, context):
             raise ValidationError(f'{path}: requires at least one subnet')
         driver = config.network_driver(network)
         segment = lookup(network, ('driver', driver, 'source-interface'), None)
-        # Each direct parent is a distinct segment; managed bridges install host routes.
+        if driver == 'host-bridge':
+            segment = config.host_bridge_segment(network['driver'][driver], bridges)
+        # Each direct parent or bridge VLAN is a distinct segment; managed bridges install host routes.
         claimed_subnets = claimed.setdefault(segment, [])
         subnets = []
         for prefix, settings in network.get('subnet', {}).items():
@@ -337,7 +351,7 @@ def verify(configuration, context):
                 raise ValidationError(f'{path}: network {network} is not configured')
             definition = networks[network]
             driver_name = config.network_driver(definition)
-            if driver_name != 'bridge':
+            if driver_name in ('macvlan', 'ipvlan'):
                 driver = definition['driver'][driver_name]
                 parent = driver['source-interface']
                 # Aardvark only registers aliases on managed bridges.
@@ -354,7 +368,13 @@ def verify(configuration, context):
                 if 'disable' not in container:
                     verify_parent_mode(parent_modes, parent, driver_name, mode, path)
             else:
-                parent = config.bridge_name(network)
+                if driver_name == 'host-bridge':
+                    parent = config.host_bridge_segment(definition['driver'][driver_name], bridges)
+                    # DHCP owns DNS on this attachment; Aardvark cannot register a leased IP.
+                    if settings.get('alias') and (definition.get('ipam') == 'dhcp' or 'disable-dns' in definition):
+                        raise ValidationError(f'{path} network {network}: DNS aliases require host-local IPAM and network DNS')
+                else:
+                    parent = config.bridge_name(network)
                 identifier = str(lookup(settings, ('id',), '0'))
                 # Defaults participate in uniqueness checks just like explicitly configured IDs.
                 if identifier in attachment_ids:
@@ -411,7 +431,7 @@ def verify(configuration, context):
 
         # Netavark publishes host ports through a bridge.
         if container.get('port') and all(config.network_driver(networks[n]) != 'bridge' for n in container.get('network', {})):
-            raise ValidationError(f'{path}: port publishing requires a bridge network attachment')
+            raise ValidationError(f'{path}: port publishing requires a managed bridge network attachment')
 
         for port, settings in lookup(container, ('port',), {}).items():
             location = f'{path} port {port}'

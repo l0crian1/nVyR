@@ -208,12 +208,14 @@ def reconcile_mdb(name, values):
             write('bridge', 'mdb', operation, 'dev', name, 'port', port, 'grp', address, 'permanent', *extra)
 
 
-def apply_ports(kernel, name, values):
+def apply_ports(kernel, name, values, records):
     from nvyr.helpers import vxlan
 
     members = values.get('member', {}).get('interface', {})
     for port in query('bridge', '-j', 'link', 'show', 'master', name):
-        if port['ifname'] not in members:
+        # Netavark can attach its own veths. Detach only interfaces netlinkd owns.
+        record = records.get(port['ifname'])
+        if port['ifname'] not in members and record and record['index'] == port['ifindex']:
             kernel.ipr.link('set', index=port['ifindex'], master=0)
             kernel.refresh(port['ifname'])
 

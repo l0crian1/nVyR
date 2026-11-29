@@ -2,9 +2,10 @@
 
 For implementation and testing, see the [developer guide](../dev/containers.md).
 
-nVyR manages rootful Podman containers and Netavark bridge, macvlan and ipvlan networks. Net-admins
-and administrators can configure them and download images. Netavark owns the
-bridges, veth pairs, addressing, DNS, and port-publishing/NAT rules.
+nVyR manages rootful Podman containers and Netavark bridge, host-bridge, macvlan and ipvlan networks. Net-admins
+and administrators can configure them and download images. Netavark manages
+workload interfaces and the bridges it creates. Bridges configured under
+`interfaces bridge` stay under nVyR's control when workloads attach to them.
 The image ships Podman 6.1.4, Netavark 2.1.0 and Aardvark DNS 2.1.0 together.
 
 ## Images and configuration
@@ -86,6 +87,11 @@ exit status and application output, including after a container exits.
   frontend's port on a router address. Clients need only that address, and the
   upstream LAN needs no workload addresses. This is also the driver to use for
   assigning a managed container bridge to a network VRF.
+- **Host-bridge** plugs a workload into an existing nVyR bridge as another
+  Ethernet port. Use it when the workload belongs on the same LAN as physical
+  or VXLAN bridge members. Clients reach its own IP, and a numbered bridge
+  can communicate directly with the workload. An access VLAN lets the
+  application use an ordinary untagged interface.
 - **Macvlan** puts each workload directly on an existing Ethernet segment. Use it
   when a service should look like another host on the VLAN, particularly when
   the upstream DHCP server should lease or reserve its address by MAC. Allow
@@ -105,8 +111,40 @@ exit status and application output, including after a container exits.
   and multicast.
 
 Containers and pods use the same attachment settings. Attach the pod when its
-members should share one IP. DNS aliases and host port publication require a
-bridge. On a direct network, clients use the service's workload IP.
+members should share one IP. Host port publication requires a managed bridge
+attachment. On a direct network, clients use the service's workload IP.
+
+## Attaching to a host bridge
+
+For a DHCP client on VLAN 95, configure the uplink as a tagged member and
+the workload attachment as an access port. The DHCP server or relay must
+already serve VLAN 95.
+
+```text
+set interfaces bridge br0 vlan-filtering
+set interfaces bridge br0 member interface eth4 vlan 95
+set container network SERVICES95 driver host-bridge source-interface br0
+set container network SERVICES95 driver host-bridge access-vlan 95
+set container network SERVICES95 ipam dhcp
+set container name DNS network SERVICES95 interface-name lan0
+```
+
+On a plain bridge, omit `access-vlan`. On a filtering bridge, omitting it
+leaves the workload port with the bridge's default PVID. A default PVID of
+zero gives new ports no VLAN membership. An explicit access
+VLAN admits only that VLAN on the workload port. Configure additional named
+networks to attach workloads to different VLANs on the same bridge.
+
+For local allocation, configure `subnet`, `gateway` and optionally
+`allocation-range` on the network. A pod uses the same attachment syntax
+under `container pod <name> network <network>`. DHCP uses upstream DNS.
+With host-local addressing, use `disable-dns` on an unnumbered bridge or
+when DNS is already provided on the LAN. Aardvark DNS needs a usable address
+on the bridge itself.
+
+The router bridge owns its addresses, VRF and uplinks. Netavark creates the
+workload veth; removing that workload releases its port. The network supplies
+no Podman NAT or port publishing.
 
 ## Macvlan networks
 

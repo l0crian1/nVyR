@@ -44,7 +44,7 @@ MACVLAN = {'driver': {'macvlan': {'source-interface': 'eth1'}}, 'ipam': 'dhcp'}
 @pytest.mark.parametrize('definition,attachment,message', [
     ({'driver': {'macvlan': {}}}, {}, 'source-interface'),
     ({'driver': {'bridge': {}, 'macvlan': {}}}, {}, 'one network driver'),
-    ({'ipam': 'dhcp'}, {}, 'requires the macvlan driver'),
+    ({'ipam': 'dhcp'}, {}, 'requires the macvlan or host-bridge driver'),
     (MACVLAN | {'subnet': {'192.0.2.0/24': {}}}, {}, 'DHCP conflicts'),
     (MACVLAN | {'no-default-route': {}}, {}, 'DHCP conflicts'),
     (MACVLAN, {'address': ['192.0.2.10']}, 'static addresses conflict'),

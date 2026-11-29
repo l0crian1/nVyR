@@ -11,7 +11,7 @@ macvlan attachments before the candidate is verified. Configd publishes these
 values with the rest of the successful transaction.
 
 - `get_config()` gathers current and previous container configuration, configured
-  VRF names and router macvlans for parent-interface verification.
+  VRF names, router bridges and macvlans for parent-interface verification.
   It uses `context.get_changed()` to identify affected objects and their
   network and pod consumers.
 - `verify()` checks relationships, required settings and conflicting options.

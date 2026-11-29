@@ -107,6 +107,9 @@ set
 │   │   ├── disable-dns
 │   │   ├── driver
 │   │   │   ├── bridge
+│   │   │   ├── host-bridge
+│   │   │   │   ├── access-vlan <1-4094>
+│   │   │   │   └── source-interface <brN>
 │   │   │   ├── ipvlan
 │   │   │   │   ├── mode <l2|l3|l3s>
 │   │   │   │   └── source-interface <interface>

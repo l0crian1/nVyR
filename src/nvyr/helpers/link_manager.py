@@ -129,7 +129,7 @@ class Manager:
             if record['index'] != device['index'] or device['kind'] != 'bridge':
                 raise ValidationError(f'{name}: refusing to configure a replacement bridge')
 
-            bridge_netlink.apply_ports(self.kernel, name, bridges.get(name, {}))
+            bridge_netlink.apply_ports(self.kernel, name, bridges.get(name, {}), self.state['records'])
 
     def replace_bridge_ports(self, bridges):
         previous = self.state.get('bridge-ports', {})

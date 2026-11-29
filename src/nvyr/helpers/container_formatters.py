@@ -55,7 +55,7 @@ def network_route(prefix, settings):
 def attachment(name, network, settings, definition):
     """Encode one Netavark attachment, including its stable host-side veth name."""
     options = []
-    if network_driver(definition) == 'bridge':
+    if network_driver(definition) in ('bridge', 'host-bridge'):
         options.append('host_interface_name=' + veth_name(name, settings))
     if 'mac-address' in settings:
         options.append('mac=' + settings['mac-address'])

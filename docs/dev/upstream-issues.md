@@ -9,6 +9,24 @@ report has been filed or a fix merged unless the individual entry identifies it.
 Add report URLs, patch/commit IDs, affected versions,
 and retest results as they become available.
 
+## Netavark unmanaged bridge access VLAN
+
+Netavark 2.1.0 adds the access VLAN to a new veth after Linux assigns the
+bridge's default PVID to that port. Selecting VLAN 95 on a bridge with default
+PVID 1 left both VLANs present, with egress untagged on both.
+`vendor/netavark/access-vlan.patch` clears inherited membership on the new
+workload port before setting its access VLAN and bringing it up. Retest with a
+different, nonzero default PVID before dropping the patch. The bridge and its
+other ports retain their VLAN memberships.
+
+The bridge driver also passed the bridge device to the DHCP proxy. With the
+workload on VLAN 20 and the bridge on VLAN 1, Kea on VLAN 20 received no
+DISCOVER. `workload-dhcp.patch` selects the workload interface for bridge DHCP.
+`mozim-socket-namespace.patch` lets the proxy open both its packet sockets
+and its renewal sockets in that workload's network namespace. Macvlan retains
+its existing parent-interface proxy. Retest initial acquisition and unicast
+renewal against a DHCP server reachable only through the selected access VLAN.
+
 ## Netavark DHCP hostname padding
 
 The Netavark 2.1.0 release binary uses Mozim 0.3.2. A capture from a tagged

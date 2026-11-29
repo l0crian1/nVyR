@@ -13,6 +13,12 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / 'images/container-sources.lock'
+PATCHES = ROOT / 'vendor/netavark'
+NETWORK_PATCHES = (
+    ('netavark-2.1.0', 'access-vlan.patch'),
+    ('netavark-2.1.0', 'workload-dhcp.patch'),
+    ('mozim-0.3.3', 'mozim-socket-namespace.patch'),
+)
 MANIFEST = 'container-packages.json'
 
 
@@ -25,7 +31,8 @@ def recipe_digest():
     # LF normalization makes the build recipe identical on Windows and Linux checkouts.
     source = Path(__file__).read_text().replace('\r\n', '\n')
     lock = LOCK.read_text().replace('\r\n', '\n')
-    return hashlib.sha256((source + '\n' + lock).encode()).hexdigest()
+    patches = [(PATCHES / patch).read_text() for _, patch in NETWORK_PATCHES]
+    return hashlib.sha256('\n'.join((source, lock, *patches)).encode()).hexdigest()
 
 
 def run(arguments, **kwargs):
@@ -90,6 +97,8 @@ def package(work, destination, name, version, architecture, dependencies, binari
 
 def build_netavark(work):
     source = work / 'netavark-2.1.0'
+    for directory, patch in NETWORK_PATCHES:
+        run(['patch', '-p1', '-i', str(PATCHES / patch)], cwd=work / directory)
     # Use upstream's fixed DHCP encoder with the release's otherwise locked vendor tree.
     with (source / '.cargo/config.toml').open('a') as config:
         config.write('\n[source.crates-io]\nreplace-with = "vendored"\n'

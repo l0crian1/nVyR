@@ -52,6 +52,33 @@ container:
               description: Create a managed Linux bridge
               valueless: true
 
+            host-bridge:
+              kind: node
+              description: Attach workload veths to a configured router bridge
+              children:
+
+                source-interface:
+                  kind: leaf_node
+                  description: Existing nVyR bridge
+                  depends: interface
+                  reapply-on-change:
+                  - default-pvid
+                  - vlan-filtering
+                  validators:
+                    regex: {pattern: 'br[0-9]+'}
+                  suggestors:
+                    config-path: {path: 'interfaces bridge'}
+                  hints:
+                    brN: Configured bridge interface
+
+                access-vlan:
+                  kind: leaf_node
+                  description: Access VLAN for untagged workload traffic on a VLAN-filtering bridge
+                  validators:
+                    integer-range: {minimum: 1, maximum: 4094}
+                  hints:
+                    1-4094: Access VLAN ID
+
             macvlan:
               kind: node
               description: Attach workloads directly to a parent Ethernet interface

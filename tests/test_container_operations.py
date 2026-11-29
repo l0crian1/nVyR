@@ -224,6 +224,13 @@ def test_named_container_only_inspects_its_own_id(runtime):
     assert inspections == [['podman', 'container', 'inspect', '--', 'DNS-id']]
 
 
+def test_host_bridge_network_displays_router_bridge_and_vrf(runtime):
+    runtime.networks[0].update(network_interface='br95', options={'mode': 'unmanaged'})
+    runtime.read = lambda: {'configuration': runtime.configuration, 'bridges': {'br95': {'vrf': 'BLUE'}}}
+    record, = views.network_records(runtime, 'LAN')
+    assert (record['driver'], record['interface'], record['vrf']) == ('host-bridge', 'br95', 'BLUE')
+
+
 def test_configured_missing_container_does_not_inspect_other_containers(runtime):
     records = views.container_records(runtime, 'FAILED')
     assert records[0]['state'] == 'Failed'

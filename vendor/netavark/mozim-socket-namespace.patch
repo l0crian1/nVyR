@@ -1,0 +1,121 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -67,6 +67,7 @@
+ version = "0.30"
+ features = [
+     "poll",
++    "sched",
+     "time",
+     "event",
+     "socket",
+--- a/src/dhcpv4/client.rs
++++ b/src/dhcpv4/client.rs
+@@ -45,6 +45,7 @@
+     pub(crate) lease_timer: Option<DhcpTimer>,
+     pub(crate) timeout_timer: Option<DhcpTimer>,
+     error: Option<DhcpError>,
++    socket_namespace: Option<std::os::fd::OwnedFd>,
+ }
+ 
+ impl DhcpV4Client {
+@@ -71,6 +72,11 @@
+             xid,
+             ..Default::default()
+         })
++    }
++
++    /// Create lease sockets in this network namespace for the life of the client.
++    pub fn set_socket_namespace(&mut self, namespace: std::os::fd::OwnedFd) {
++        self.socket_namespace = Some(namespace);
+     }
+ 
+     /// Please run this function in a loop so it could refresh the lease with
+@@ -207,6 +213,7 @@
+                         self.config.iface_name.as_str(),
+                         lease.yiaddr,
+                         lease.srv_id,
++                        self.socket_namespace.as_ref(),
+                     )
+                     .await?,
+                 );
+@@ -227,7 +234,10 @@
+         &mut self,
+     ) -> Result<&mut DhcpRawSocket, DhcpError> {
+         if self.raw_socket.is_none() {
+-            self.raw_socket = Some(DhcpRawSocket::new(&self.config)?);
++            self.raw_socket = Some(DhcpRawSocket::new(
++                &self.config,
++                self.socket_namespace.as_ref(),
++            )?);
+         }
+ 
+         Ok(self.raw_socket.as_mut().unwrap())
+--- a/src/dhcpv4/socket.rs
++++ b/src/dhcpv4/socket.rs
+@@ -94,10 +94,44 @@
+     fd: AsyncFd<OwnedFd>,
+ }
+ 
++// Only socket creation needs to run in the selected namespace. The short-lived
++// thread exits there, so async executor threads always keep their own namespace.
++fn open_socket<T: Send>(
++    namespace: Option<&OwnedFd>,
++    open: impl FnOnce() -> Result<T, DhcpError> + Send,
++) -> Result<T, DhcpError> {
++    let Some(namespace) = namespace else {
++        return open();
++    };
++    std::thread::scope(|scope| {
++        std::thread::Builder::new()
++            .spawn_scoped(scope, || {
++                nix::sched::setns(
++                    namespace,
++                    nix::sched::CloneFlags::CLONE_NEWNET,
++                )
++                .map_err(|e| {
++                    DhcpError::new(ErrorKind::IoError, e.to_string())
++                })?;
++                open()
++            })?
++            .join()
++            .map_err(|_| {
++                DhcpError::new(
++                    ErrorKind::Bug,
++                    "DHCP socket thread panicked".into(),
++                )
++            })?
++    })
++}
++
+ impl DhcpRawSocket {
+-    pub(crate) fn new(config: &DhcpV4Config) -> Result<Self, DhcpError> {
++    pub(crate) fn new(
++        config: &DhcpV4Config,
++        namespace: Option<&OwnedFd>,
++    ) -> Result<Self, DhcpError> {
+         let iface_index = config.iface_index as libc::c_int;
+-        let fd = create_raw_eth_socket()?;
++        let fd = open_socket(namespace, create_raw_eth_socket)?;
+ 
+         apply_dhcp_bpf(fd.as_raw_fd())?;
+ 
+@@ -251,13 +285,18 @@
+         iface_name: &str,
+         src_ip: Ipv4Addr,
+         dst_ip: Ipv4Addr,
++        namespace: Option<&OwnedFd>,
+     ) -> Result<Self, DhcpError> {
+         log::debug!(
+             "Creating UDP socket from {src_ip}:{} to {dst_ip}:{}",
+             CLIENT_PORT,
+             SERVER_PORT
+         );
+-        let socket = UdpSocket::bind((src_ip, CLIENT_PORT)).await?;
++        let socket = open_socket(namespace, || {
++            Ok(std::net::UdpSocket::bind((src_ip, CLIENT_PORT))?)
++        })?;
++        socket.set_nonblocking(true)?;
++        let socket = UdpSocket::from_std(socket)?;
+         bind_socket_to_iface(socket.as_raw_fd(), iface_name)?;
+         socket.connect((dst_ip, SERVER_PORT)).await?;
+         log::debug!("Finished UDP socket creation");

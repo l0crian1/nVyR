@@ -33,8 +33,8 @@ def read_output(argv, *, timeout=15):
 
 def configured_state():
     """Read the configured container settings from configd."""
-    configuration = services.running_configuration().get('container', {})
-    return {'configuration': configuration}
+    running = services.running_configuration()
+    return {'configuration': running.get('container', {}), 'bridges': running.get('interfaces', {}).get('bridge', {})}
 
 
 def observations():
@@ -304,7 +304,8 @@ def detail_output(record):
 
 
 def network_records(runtime, name=None):
-    configuration = runtime.read()['configuration']
+    state = runtime.read()
+    configuration = state['configuration']
     configured = configuration.get('network', {})
     infra_names = {pod + '-infra': pod for pod in configuration.get('pod', {})}
     listed = json.loads(runtime.execute(['podman', 'network', 'ls', '--format=json']))
@@ -324,6 +325,13 @@ def network_records(runtime, name=None):
             item = json.loads(runtime.execute(['podman', 'network', 'inspect', '--', native[value]['id']]))[0]
 
         section = configured.get(value, {})
+        options = item.get('options', {})
+        driver = item.get('driver')
+        vrf = options.get('vrf', section.get('vrf', 'default'))
+        if driver == 'bridge' and options.get('mode') == 'unmanaged':
+            driver = 'host-bridge'
+            bridge = state.get('bridges', {}).get(item.get('network_interface'), {})
+            vrf = bridge.get('vrf', 'default')
         attachments = []
         for container in containers:
             for attachment in connections(container):
@@ -334,7 +342,7 @@ def network_records(runtime, name=None):
                     attachments.append({'container': owner, **attachment})
         result.append({'name': value, 'state': 'Present' if item else 'Missing',
                        'managed': value in configured, 'interface': item.get('network_interface'),
-                       'driver': item.get('driver'), 'vrf': item.get('options', {}).get('vrf', section.get('vrf', 'default')),
+                       'driver': driver, 'vrf': vrf,
                        'subnets': item.get('subnets', []), 'attachments': attachments,
                        'dns': item.get('dns_enabled'), 'internal': item.get('internal'),
                        'mtu': item.get('options', {}).get('mtu')})

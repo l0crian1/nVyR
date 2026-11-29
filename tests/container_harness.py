@@ -16,8 +16,8 @@ from nvyr.tree import ReadOnlyTree
 from nvyr.op_scripts import containers as operations
 
 
-def verify_container(configuration, *, vrfs=()):
-    container.verify({'container': configuration, 'vrfs': list(vrfs), 'macvlans': {}}, SimpleNamespace())
+def verify_container(configuration, *, vrfs=(), bridges=None):
+    container.verify({'container': configuration, 'vrfs': list(vrfs), 'macvlans': {}, 'bridges': bridges or {}}, SimpleNamespace())
 
 
 class ContainerHarness:
@@ -60,6 +60,7 @@ class ContainerHarness:
                                             previous_effective=ReadOnlyTree({'container': previous}), report=self.report)
                     configuration = container.get_config(context)
                     configuration['vrfs'] = kwargs.pop('vrfs', [])
+                    configuration['bridges'] = kwargs.pop('bridges', {})
                     container.verify(configuration, SimpleNamespace())
                     generated = function(configuration, context)
                     self.generated_configurations[id(generated)] = deepcopy(args[0])

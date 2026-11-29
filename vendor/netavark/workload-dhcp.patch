@@ -1,0 +1,101 @@
+--- a/src/network/bridge.rs
++++ b/src/network/bridge.rs
+@@ -233,7 +233,7 @@
+         // to the container interface.
+         let subnets = if data.ipam.dhcp_enabled {
+             let (subnets, dns_servers, domain_name) = get_dhcp_lease(
+-                &data.bridge_interface_name,
++                None,
+                 &data.container_interface_name,
+                 self.info.netns_path,
+                 &container_veth_mac,
+--- a/src/network/vlan.rs
++++ b/src/network/vlan.rs
+@@ -188,7 +188,7 @@
+         // to the macvlan interface.
+         let subnets = if data.ipam.dhcp_enabled {
+             let (subnets, dns_servers, domain_name) = get_dhcp_lease(
+-                &data.host_interface_name,
++                Some(&data.host_interface_name),
+                 &data.container_interface_name,
+                 self.info.netns_path,
+                 &container_vlan_mac,
+--- a/src/network/dhcp.rs
++++ b/src/network/dhcp.rs
+@@ -34,7 +34,7 @@
+ ///
+ /// ```
+ pub fn get_dhcp_lease(
+-    host_network_interface: &str,
++    host_network_interface: Option<&str>,
+     container_network_interface: &str,
+     ns_path: &str,
+     container_macvlan_mac: &str,
+@@ -42,7 +42,7 @@
+     container_id: &str,
+ ) -> NetavarkResult<DhcpLeaseInfo> {
+     let nvp_config = NetworkConfig {
+-        host_iface: host_network_interface.to_string(),
++        host_iface: host_network_interface.unwrap_or_default().to_string(),
+         // TODO add in domain name support
+         domain_name: "".to_string(),
+         host_name: container_hostname.to_string(),
+--- a/src/proto/proxy.proto
++++ b/src/proto/proxy.proto
+@@ -9,6 +9,7 @@
+ }
+ // Netavark sends the proxy the Network Configuration that it wants to setup
+ message NetworkConfig {
++  // Empty selects the workload interface in ns_path for the DHCP exchange.
+   string host_iface = 1;
+   string container_iface = 2;
+   string container_mac_addr = 3;
+--- a/src/dhcp_proxy/dhcp_service.rs
++++ b/src/dhcp_proxy/dhcp_service.rs
+@@ -54,14 +54,25 @@
+ 
+ impl DhcpV4Service {
+     pub async fn new(nc: NetworkConfig, timeout: u32) -> Result<Self, DhcpServiceError> {
+-        let mut config = DhcpV4Config::new_proxy(&nc.host_iface, &nc.container_mac_addr)
+-            .map_err(|e| DhcpServiceError::new(InvalidArgument, e.to_string()))?;
++        // A bridge workload's access VLAN is applied at its veth. Traffic sent
++        // on the bridge itself instead uses the bridge's own VLAN membership.
++        let (mut config, mut socket, namespace) = if nc.host_iface.is_empty() {
++            let (_, workload) = core_utils::open_netlink_sockets(&nc.ns_path)
++                .map_err(|e| DhcpServiceError::new(InvalidArgument, e.to_string()))?;
++            let mut config = DhcpV4Config::new(&nc.container_iface);
++            config.set_iface_mac(&nc.container_mac_addr)
++                .map_err(|e| DhcpServiceError::new(InvalidArgument, e.to_string()))?;
++            (config, workload.netlink, Some(workload.file.into()))
++        } else {
++            let config = DhcpV4Config::new_proxy(&nc.host_iface, &nc.container_mac_addr)
++                .map_err(|e| DhcpServiceError::new(InvalidArgument, e.to_string()))?;
++            let socket = netlink::Socket::<NetlinkRoute>::new()
++                .map_err(|e| DhcpServiceError::new(InvalidArgument, e.to_string()))?;
++            (config, socket, None)
++        };
+         config.set_timeout_sec(timeout);
+-
+-        let mut socket = netlink::Socket::<NetlinkRoute>::new()
+-            .map_err(|e| DhcpServiceError::new(InvalidArgument, e.to_string()))?;
+         let link = socket
+-            .get_link(LinkID::Name(nc.host_iface.clone()))
++            .get_link(LinkID::Name(config.iface_name.clone()))
+             .map_err(|e| DhcpServiceError::new(InvalidArgument, e.to_string()))?;
+ 
+         config.set_iface_index(link.header.index);
+@@ -91,10 +102,13 @@
+         // is not a hardware address.
+         config.set_client_id(0, nc.container_id.as_bytes());
+ 
+-        let client = match DhcpV4Client::init(config, None).await {
++        let mut client = match DhcpV4Client::init(config, None).await {
+             Ok(client) => Ok(client),
+             Err(err) => Err(DhcpServiceError::new(InvalidArgument, err.to_string())),
+         }?;
++        if let Some(namespace) = namespace {
++            client.set_socket_namespace(namespace);
++        }
+         Ok(Self {
+             client,
+             network_config: nc,

@@ -1,4 +1,4 @@
-# builder-version: 0.1.10
+# builder-version: 0.1.11
 FROM debian:trixie
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -10,6 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Build the pinned container stack once per builder image, outside the Windows mount.
 COPY build_tools/container_packages.py /opt/nvyr-build/build_tools/container_packages.py
 COPY images/container-sources.lock /opt/nvyr-build/images/container-sources.lock
+COPY vendor/netavark/ /opt/nvyr-build/vendor/netavark/
 RUN python3 /opt/nvyr-build/build_tools/container_packages.py /opt/nvyr-container-packages
 
 # Preserve FRR's Debian build options and cache our Lua-enabled routing packages.

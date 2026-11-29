@@ -11,11 +11,16 @@ After=netavark-dhcp-proxy.socket
 [Network]
 NetworkName={{ name }}
 {% set driver = container_network_driver(configuration) -%}
-Driver={{ driver }}
+Driver={{ 'bridge' if driver == 'host-bridge' else driver }}
 {% if driver != 'bridge' -%}
 {% set options = configuration.driver[driver] -%}
 InterfaceName={{ options['source-interface'] }}
-{% if 'mode' in options -%}
+{% if driver == 'host-bridge' -%}
+Options=mode=unmanaged
+{% if 'access-vlan' in options -%}
+Options=vlan={{ options['access-vlan'] }}
+{% endif -%}
+{% elif 'mode' in options -%}
 Options=mode={{ options.mode }}
 {% endif -%}
 {% else -%}
@@ -28,7 +33,7 @@ Label=nvyr.managed=true
 {% if 'internal' in configuration -%}
 Internal=true
 {% endif -%}
-{% if 'disable-dns' in configuration -%}
+{% if 'disable-dns' in configuration or (driver == 'host-bridge' and configuration.get('ipam') == 'dhcp') -%}
 DisableDNS=true
 {% endif -%}
 {% if 'no-default-route' in configuration -%}

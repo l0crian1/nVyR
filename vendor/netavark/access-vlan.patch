@@ -1,0 +1,43 @@
+--- a/src/network/bridge.rs
++++ b/src/network/bridge.rs
+@@ -988,6 +988,11 @@
+     }
+ 
+     if let Some(vid) = data.vlan {
++        if data.mode == BridgeMode::Unmanaged {
++            // A newly enslaved port inherits the bridge's default VLAN. Admit only
++            // the requested access VLAN before either end of the veth is up.
++            host.clear_port_vlans(host_link)?;
++        }
+         host.set_vlan_id(
+             host_link,
+             vid,
+--- a/src/network/netlink_route.rs
++++ b/src/network/netlink_route.rs
+@@ -186,6 +186,26 @@
+         // Now idea why this must use NewLink not SetLink, I strace'd ip route
+         // and they use newlink and which setlink here it does not error but also does not set the setting.
+         let result = self.make_netlink_request(RouteNetlinkMessage::NewLink(msg), NLM_F_ACK)?;
++        expect_netlink_result!(result, 0);
++        Ok(())
++    }
++
++    /// Remove all inherited VLANs from a newly created access port.
++    pub fn clear_port_vlans(&mut self, link_id: u32) -> NetavarkResult<()> {
++        let mut msg = LinkMessage::default();
++        msg.header.interface_family = AddressFamily::Bridge;
++        msg.header.index = link_id;
++        msg.attributes.push(LinkAttribute::AfSpecBridge(vec![
++            AfSpecBridge::VlanInfo(BridgeVlanInfo {
++                vid: 1,
++                flags: BridgeVlanInfoFlags::RangeBegin,
++            }),
++            AfSpecBridge::VlanInfo(BridgeVlanInfo {
++                vid: 4094,
++                flags: BridgeVlanInfoFlags::RangeEnd,
++            }),
++        ]));
++        let result = self.make_netlink_request(RouteNetlinkMessage::DelLink(msg), NLM_F_ACK)?;
+         expect_netlink_result!(result, 0);
+         Ok(())
+     }
