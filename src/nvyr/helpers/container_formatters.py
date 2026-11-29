@@ -3,7 +3,7 @@
 import ipaddress
 import json
 
-from nvyr.helpers.container_config import network_unit_name, veth_name
+from nvyr.helpers.container_config import is_macvlan, network_unit_name, veth_name
 from nvyr.helpers.validators import container_argument_words, container_memory_bytes
 
 
@@ -42,7 +42,7 @@ def network_subnets(subnets):
 
 
 def network_ipv6(configuration):
-    return any(ipaddress.ip_network(prefix).version == 6 for prefix in configuration['subnet'])
+    return any(ipaddress.ip_network(prefix).version == 6 for prefix in configuration.get('subnet', {}))
 
 
 def network_route(prefix, settings):
@@ -52,16 +52,20 @@ def network_route(prefix, settings):
     return ','.join(fields)
 
 
-def attachment(name, network, settings):
+def attachment(name, network, settings, definition):
     """Encode one Netavark attachment, including its stable host-side veth name."""
-    options = ['host_interface_name=' + veth_name(name, settings)]
+    options = []
+    if not is_macvlan(definition):
+        options.append('host_interface_name=' + veth_name(name, settings))
+    if 'mac-address' in settings:
+        options.append('mac=' + settings['mac-address'])
     if 'interface-name' in settings:
         options.append('interface_name=' + settings['interface-name'])
     for address in settings.get('address', ()):
         key = 'ip6' if ipaddress.ip_address(address).version == 6 else 'ip'
         options.append(f'{key}={address}')
     options.extend('alias=' + alias for alias in settings.get('alias', ()))
-    return network_unit_name(network) + '.network:' + ','.join(options)
+    return network_unit_name(network) + '.network' + (':' + ','.join(options) if options else '')
 
 
 def published_port(settings):

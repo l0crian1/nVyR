@@ -27,7 +27,7 @@ container:
     network:
       kind: tag_node
       anchor: true
-      description: Named Netavark bridge network
+      description: Named Netavark network
       dependency: container-network
       validators:
         container-network-name: {}
@@ -42,6 +42,50 @@ container:
             text: Network description; quote spaces
           validators:
             text: {}
+
+        driver:
+          kind: node
+          description: Network driver (bridge by default)
+          children:
+            bridge:
+              kind: leaf_node
+              description: Create a managed Linux bridge
+              valueless: true
+
+            macvlan:
+              kind: node
+              description: Attach workloads directly to a parent Ethernet interface
+              children:
+                source-interface:
+                  kind: leaf_node
+                  description: Parent Ethernet or VLAN interface
+                  depends: interface
+                  validators:
+                    regex: {pattern: '[a-zA-Z][a-zA-Z0-9_.-]{0,14}'}
+                  suggestors:
+                    interfaces: {}
+                  hints:
+                    interface: Parent interface
+
+                mode:
+                  kind: leaf_node
+                  description: Delivery between macvlan interfaces sharing a parent
+                  choices:
+                    bridge: Allow direct communication between siblings
+                    private: Isolate siblings on the same parent
+                    vepa: Forward sibling traffic through the upstream switch
+                    passthru: Give a single endpoint exclusive use of the parent
+                  validators:
+                    list: {values: 'bridge private vepa passthru'}
+
+        ipam:
+          kind: leaf_node
+          description: Address allocation method
+          choices:
+            host-local: Allocate addresses from configured network subnets
+            dhcp: Obtain an IPv4 lease from the upstream DHCP server
+          validators:
+            list: {values: 'host-local dhcp'}
 
         internal:
           kind: leaf_node

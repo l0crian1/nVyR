@@ -11,6 +11,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path, PurePosixPath
+import secrets
 import tempfile
 
 from nvyr.errors import RecoveryError, RouterError, ValidationError, Warning
@@ -79,6 +80,20 @@ def get_config(context):
             'vrfs': list(lookup(context.effective, ('vrf', 'name'), {}))}
 
 
+def generate_missing(explicit, owner):
+    configuration = lookup(explicit, ('container',), {})
+    networks = configuration.get('network', {})
+    for kind in ('pod', 'name'):
+        for name, workload in configuration.get(kind, {}).items():
+            for network, attachment in workload.get('network', {}).items():
+                driver = lookup(networks, (network, 'driver', 'macvlan'), None)
+                if 'mac-address' in attachment or driver is None or driver.get('mode') == 'passthru':
+                    continue
+                address = bytearray(secrets.token_bytes(6))
+                address[0] = (address[0] & 0xfc) | 0x02
+                yield ('container', kind, name, 'network', network, 'mac-address'), address.hex(':')
+
+
 def verify_registries(configuration):
     registries = lookup(configuration, ('registry',), {})
     priorities = set()
@@ -117,6 +132,26 @@ def verify_options(container, path):
             raise ValidationError(f'{path}: mount and device destinations must not overlap')
 
 
+def verify_network_driver(network, path):
+    drivers = network.get('driver', {})
+    # Each Podman network uses exactly one driver.
+    if len(drivers) > 1:
+        raise ValidationError(f'{path}: select only one network driver')
+    if config.is_macvlan(network):
+        require_fields(drivers['macvlan'], ('source-interface',), f'{path} driver macvlan')
+        # VRF membership and inter-bridge isolation configure a managed host bridge.
+        if 'vrf' in network or 'isolation' in network:
+            raise ValidationError(f'{path}: vrf and isolation require the bridge driver')
+    if network.get('ipam') == 'dhcp':
+        # Netavark only supports DHCP on unmanaged bridges or VLAN drivers.
+        if not config.is_macvlan(network):
+            raise ValidationError(f'{path}: DHCP requires the macvlan driver')
+        # The DHCP proxy installs the leased addresses and gateway itself.
+        conflicts = {'subnet', 'route', 'default-route-distance', 'no-default-route', 'internal'} & network.keys()
+        if conflicts:
+            raise ValidationError(f'{path}: DHCP conflicts with {", ".join(sorted(conflicts))}')
+
+
 def verify(configuration, context):
     """Check relationships and constraints beyond individual schema values."""
     vrfs = configuration['vrfs']
@@ -124,9 +159,10 @@ def verify(configuration, context):
     verify_registries(configuration)
 
     networks = lookup(configuration, ('network',), {})
-    claimed = []
+    claimed = {}
     for name, network in networks.items():
         path = f'container network {name}'
+        verify_network_driver(network, path)
         # Dependencies guard deletion; new references must resolve before generation.
         if 'vrf' in network and network['vrf'] not in vrfs:
             raise ValidationError(f'{path}: VRF {network["vrf"]} is not configured')
@@ -139,16 +175,19 @@ def verify(configuration, context):
             raise ValidationError(f'{path}: IPv6 networks require an mtu of at least 1280')
 
         # Explicit subnets make the configured network reproducible across boots.
-        if not lookup(network, ('subnet',), None):
+        if network.get('ipam') != 'dhcp' and not network.get('subnet'):
             raise ValidationError(f'{path}: requires at least one subnet')
+        # Only managed bridges install connected routes in the host namespace.
+        segment = lookup(network, ('driver', 'macvlan', 'source-interface'), None)
+        claimed_subnets = claimed.setdefault(segment, [])
         subnets = []
-        for prefix, settings in network['subnet'].items():
+        for prefix, settings in network.get('subnet', {}).items():
             subnet = ipaddress.ip_network(prefix)
-            # Overlapping container bridges make host routing ambiguous.
-            for other, owner in claimed:
+            # Overlaps on the same segment would let independent allocators assign the same addresses.
+            for other, owner in claimed_subnets:
                 if other.version == subnet.version and other.overlaps(subnet):
                     raise ValidationError(f'{path}: subnet {prefix} overlaps {owner} {other}')
-            claimed.append((subnet, name))
+            claimed_subnets.append((subnet, name))
             subnets.append(subnet)
             # The native gateway must be a usable member of its associated subnet.
             gateway = ipaddress.ip_address(lookup(settings, ('gateway',), str(subnet.network_address + 1)))
@@ -180,8 +219,10 @@ def verify(configuration, context):
                 raise ValidationError(f'{route_path}: next-hop {gateway} is outside the subnets on this network')
 
     addresses = set()
+    mac_addresses = set()
+    parent_modes = {}
     ports = []
-    bridge_names = {config.bridge_name(name) for name in networks}
+    bridge_names = {config.bridge_name(name) for name, network in networks.items() if not config.is_macvlan(network)}
     pods = lookup(configuration, ('pod',), {})
     containers = lookup(configuration, ('name',), {})
     ordering = TopologicalSorter()
@@ -267,12 +308,46 @@ def verify(configuration, context):
         attachment_ids = {}
         interface_names = set()
         for network, settings in lookup(container, ('network',), {}).items():
-            identifier = str(lookup(settings, ('id',), '0'))
-            # Defaults participate in uniqueness checks just like explicitly configured IDs.
-            if identifier in attachment_ids:
-                other = attachment_ids[identifier]
-                raise ValidationError(f'{path}: networks {other} and {network} use duplicate id {identifier}; assign unique IDs from 0 to 9')
-            attachment_ids[identifier] = network
+            # A referenced network must exist to select its native attachment options.
+            if network not in networks:
+                raise ValidationError(f'{path}: network {network} is not configured')
+            definition = networks[network]
+            macvlan = config.is_macvlan(definition)
+            if macvlan:
+                driver = definition['driver']['macvlan']
+                parent = driver['source-interface']
+                # Aardvark does not provide DNS aliases on macvlan.
+                if settings.get('alias'):
+                    raise ValidationError(f'{path} network {network}: DNS aliases require a bridge network')
+                mode = driver.get('mode', 'bridge')
+                # Linux assigns the parent's MAC to passthru endpoints even if Podman requests a different one.
+                if mode == 'passthru' and 'mac-address' in settings:
+                    raise ValidationError(f'{path} network {network}: passthru uses the parent MAC; remove mac-address')
+                # Passthru gives one active endpoint exclusive access to the lower device.
+                if 'disable' not in container:
+                    if parent in parent_modes and 'passthru' in (parent_modes[parent], mode):
+                        raise ValidationError(f'{path}: passthru requires exclusive use of {parent}')
+                    parent_modes[parent] = mode
+            else:
+                parent = config.bridge_name(network)
+                identifier = str(lookup(settings, ('id',), '0'))
+                # Defaults participate in uniqueness checks just like explicitly configured IDs.
+                if identifier in attachment_ids:
+                    other = attachment_ids[identifier]
+                    raise ValidationError(f'{path}: networks {other} and {network} use duplicate id {identifier}; assign unique IDs from 0 to 9')
+                attachment_ids[identifier] = network
+
+                # A bridge and a host veth must have distinct Linux interface names.
+                interface = config.veth_name(name, settings)
+                if interface in bridge_names:
+                    raise ValidationError(f'{path} network {network}: interface {interface} conflicts with a configured container network bridge')
+
+            # Active endpoints on the same link need distinct Ethernet addresses.
+            if 'mac-address' in settings and 'disable' not in container:
+                key = (parent, settings['mac-address'].lower())
+                if key in mac_addresses:
+                    raise ValidationError(f'{path} network {network}: duplicate MAC address {key[1]} on {parent}')
+                mac_addresses.add(key)
 
             if 'interface-name' in settings:
                 requested = settings['interface-name']
@@ -281,15 +356,10 @@ def verify(configuration, context):
                     raise ValidationError(f'{path} network {network}: duplicate interface-name {requested}')
                 interface_names.add(requested)
 
-            # A bridge and a host veth share the Linux namespace (for example APP-0 and APP id 0).
-            interface = config.veth_name(name, settings)
-            if interface in bridge_names:
-                raise ValidationError(f'{path} network {network}: interface {interface} conflicts with a configured container network bridge')
-
-            # Dependencies protect deletion; verify also rejects references that never existed.
-            if network not in networks:
-                raise ValidationError(f'{path}: network {network} is not configured')
-            subnets = networks[network]['subnet']
+            # DHCP selects the address, so a static assignment cannot take effect.
+            if definition.get('ipam') == 'dhcp' and settings.get('address'):
+                raise ValidationError(f'{path} network {network}: static addresses conflict with DHCP')
+            subnets = definition.get('subnet', {})
             families = set()
             for value in lookup(settings, ('address',), ()):
                 address = ipaddress.ip_address(value)
@@ -314,6 +384,10 @@ def verify(configuration, context):
                         raise ValidationError(f'{path}: address {value} is already assigned on network {network}')
                     addresses.add(key)
 
+        # Netavark publishes host ports through a bridge.
+        if container.get('port') and all(config.is_macvlan(networks[n]) for n in container.get('network', {})):
+            raise ValidationError(f'{path}: port publishing requires a bridge network attachment')
+
         for port, settings in lookup(container, ('port',), {}).items():
             location = f'{path} port {port}'
             require_fields(settings, ('protocol', 'source-port', 'destination-port'), location)
@@ -336,13 +410,13 @@ def registry_text(configuration):
             + '\nshort-name-mode = "disabled"\n')
 
 
-def render_container(name, section, image):
+def render_container(name, section, image, networks=None):
     image_user = None
     if lookup(section, ('uid',), 'auto') == 'auto' and lookup(section, ('gid',), 'auto') != 'auto':
         metadata = json.loads(cmd(['podman', 'image', 'inspect', image]))
         image_user = metadata[0].get('Config', {}).get('User', '')
     return render('containers/container.container.j2', {
-        'name': name, 'configuration': section, 'image': image, 'image_user': image_user})
+        'name': name, 'configuration': section, 'image': image, 'image_user': image_user, 'networks': networks or {}})
 
 
 def validate_units(prepared):
@@ -478,6 +552,7 @@ def generate(configuration, context):
 
     changed['name'] = config.with_dependents(affected, previous, configuration)
     forward = {'registry': registry_text(configuration), 'networks': {}, 'pods': {}, 'containers': {}}
+    networks = configuration.get('network', {})
     for name in changed['network']:
         if name in lookup(configuration, ('network',), {}):
             forward['networks'][name] = render('containers/network.network.j2', {
@@ -485,7 +560,7 @@ def generate(configuration, context):
     for name in changed['pod']:
         section = lookup(configuration, ('pod', name), None)
         if section is not None and 'disable' not in section:
-            forward['pods'][name] = render('containers/pod.pod.j2', {'name': name, 'configuration': section})
+            forward['pods'][name] = render('containers/pod.pod.j2', {'name': name, 'configuration': section, 'networks': networks})
     for name in changed['name']:
         if name in unavailable:
             continue
@@ -493,7 +568,7 @@ def generate(configuration, context):
         if section is not None and config.enabled(section, configuration):
             try:
                 image = section['image']
-                forward['containers'][name] = {'text': render_container(name, section, image),
+                forward['containers'][name] = {'text': render_container(name, section, image, networks),
                                               'environment': environment.get(name),
                                               'mounts': volume_mounts(name, section, image)}
             except RouterError as error:

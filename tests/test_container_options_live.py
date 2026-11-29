@@ -333,3 +333,24 @@ def test_dual_stack_routes_through_secondary_vrf(runtime):
         runtime.apply(runtime.generate({}))
         cmd(['ip', 'netns', 'delete', 'guest-client'])
         cmd(['ip', 'link', 'delete', 'BLUE'])
+
+def test_native_macvlan_static_dual_stack(runtime):
+    parent = 'macnet-test'
+    cmd(['ip', 'link', 'add', parent, 'type', 'dummy'])
+    try:
+        cmd(['ip', 'link', 'set', parent, 'up'])
+        network = {'driver': {'macvlan': {'source-interface': parent, 'mode': 'bridge'}},
+                   'ipam': 'host-local', 'subnet': {'198.18.77.0/24': {}, 'fd00:77::/64': {}}}
+        desired = {'network': {'MACLAN': network},
+                   'pod': {'POD': {'network': {'MACLAN': {'interface-name': 'lan0', 'mac-address': '02:ab:cd:00:00:22',
+                                                          'address': ['198.18.77.22', 'fd00:77::22']}}}},
+                   'name': {'MEMBER': {**application(), 'pod': 'POD'},
+                            'CLIENT': {**application(), 'capability': ['net-raw'], 'network': {'MACLAN': {'mac-address': '02:ab:cd:00:00:11'}}}}}
+        runtime.apply(runtime.generate(desired))
+        assert cmd(['podman', 'exec', 'MEMBER', 'cat', '/sys/class/net/lan0/address']).strip() == '02:ab:cd:00:00:22'
+        for tool, address in [('ping', '198.18.77.22'), ('ping6', 'fd00:77::22')]:
+            cmd(['podman', 'exec', 'CLIENT', tool, '-c', '3', '-W', '3', address])
+    finally:
+        runtime.apply(runtime.generate({}))
+        assert host_link(parent)['linkinfo']['info_kind'] == 'dummy'
+        cmd(['ip', 'link', 'del', parent])

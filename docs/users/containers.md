@@ -2,7 +2,7 @@
 
 For implementation and testing, see the [developer guide](../dev/containers.md).
 
-nVyR manages rootful Podman containers and Netavark bridge networks. Net-admins
+nVyR manages rootful Podman containers and Netavark bridge and macvlan networks. Net-admins
 and administrators can configure them and download images. Netavark owns the
 bridges, veth pairs, addressing, DNS, and port-publishing/NAT rules.
 The image ships Podman 6.1.4, Netavark 2.1.0 and Aardvark DNS 2.1.0 together.
@@ -79,11 +79,56 @@ image's command or prevents a process from exiting on its own. Use
 `show containers name APP detail` and `show log containers name APP` to inspect
 exit status and application output, including after a container exits.
 
+## Macvlan networks
+
+Attach a container directly to an upstream VLAN and request an IPv4 DHCP lease:
+
+```text
+set container network LAN20 driver macvlan source-interface eth1.20
+set container network LAN20 ipam dhcp
+set container name APP network LAN20 interface-name lan0
+```
+
+Commit allocates a locally administered unicast MAC for each macvlan attachment using bridge, private or VEPA mode.
+Use `show container name APP network LAN20` to see it and `save` to keep it
+across reboots and image upgrades. A DHCP server can use this MAC for a
+hardware-address reservation. For an existing reservation, specify its MAC
+before committing:
+
+```text
+set container pod SERVICES network LAN20 mac-address 02:00:00:00:20:01
+```
+
+Pod members share that attachment. Netavark supplies its own DHCP client ID,
+which changes on recreation. For example, Kea's `match-client-id: false` on
+the serving subnet lets the same MAC reclaim its lease after a recreation.
+The DHCP server supplies the gateway.
+For locally managed IPv4 or IPv6 addresses, use `ipam host-local` and configure
+the upstream subnet, gateway and an allocation range reserved for these workloads.
+
+```text
+set container network LAN95 driver macvlan source-interface eth1.95
+set container network LAN95 driver macvlan mode bridge
+set container network LAN95 ipam host-local
+set container network LAN95 subnet 10.0.95.0/24 gateway 10.0.95.1
+set container network LAN95 subnet 10.0.95.0/24 allocation-range 10.0.95.224-10.0.95.239
+set container name APP network LAN95 interface-name lan1
+```
+
+Macvlan mode defaults to `bridge`, which lets siblings on the same parent
+communicate directly. Use `private` to isolate siblings, `vepa` to pass
+sibling traffic through an external switch with reflective relay, or `passthru`
+to dedicate a parent to one endpoint using the parent's MAC. Linux isolates the host parent from its
+macvlan children. Other hosts on the VLAN can reach services at the workload
+address. The upstream port must accept each workload's MAC. Omitting the
+network driver selects the existing managed bridge.
+
 ## Networks and published ports
 
 Omit attachment `address` values for automatic allocation. One static IPv4 and one
 static IPv6 address can be selected per attachment. Multiple named networks and
-DNS aliases are supported. Subnets must not overlap between configured networks.
+DNS aliases are supported on bridges. Managed bridge subnets must be disjoint.
+Macvlan networks on separate parent interfaces can reuse a prefix.
 
 Use `allocation-range` on a subnet to limit automatic addresses for containers
 and pods. Each subnet accepts one CIDR prefix or one inclusive `start-end`
@@ -109,7 +154,7 @@ retained when those objects are removed.
 
 Netavark creates each bridge as `pd-<network>` and each host-side veth as
 `pd-<container>-<id>`. Attachment `id` defaults directly to `0`, accepts `0` through
-`9`, and must be unique within a container. A second attachment needs another ID:
+`9`, and must be unique among bridge attachments in a container. A second bridge attachment needs another ID:
 
 ```text
 set container name WEB network SERVICES id 0

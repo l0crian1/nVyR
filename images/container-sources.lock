@@ -2,7 +2,7 @@
   "source_date_epoch": 1791763200,
   "packages": {
     "podman": "6.1.4-1nvyr1",
-    "netavark": "2.1.0-1nvyr1",
+    "netavark": "2.1.0-1nvyr2",
     "aardvark-dns": "2.1.0-1nvyr1",
     "golang-github-containers-common": "0.69.2-1nvyr1"
   },
@@ -15,10 +15,6 @@
       "url": "https://codeload.github.com/containers/podman/tar.gz/refs/tags/v6.1.4",
       "sha256": "200fd9b4b6d820cae24fc99d8e290ec945512365cf3cda8283b3905c0c284ea8"
     },
-    "netavark.gz": {
-      "url": "https://github.com/containers/netavark/releases/download/v2.1.0/netavark.gz",
-      "sha256": "39fb540daf7578a793510b27b592b10f17b5d9aa3b07bc5c3f40881f12d590bd"
-    },
     "aardvark-dns.gz": {
       "url": "https://github.com/containers/aardvark-dns/releases/download/v2.1.0/aardvark-dns.gz",
       "sha256": "a7bc5252ee0e083f3f46d5bb9dc5f0abdbaa31a70a5a19012412dc8055ac2976"
@@ -30,6 +26,14 @@
     "aardvark-source.tar.gz": {
       "url": "https://codeload.github.com/containers/aardvark-dns/tar.gz/refs/tags/v2.1.0",
       "sha256": "daf871488603e659b0501224cf0731ac317809b1d1701fc061cb4f6ae39a894f"
+    },
+    "netavark-vendor.tar.gz": {
+      "url": "https://github.com/containers/netavark/releases/download/v2.1.0/netavark-v2.1.0-vendor.tar.gz",
+      "sha256": "532779573b7f4c2606e43f8471132bb9072417feed9ee06a4e309cf3fa066ab8"
+    },
+    "mozim.tar.gz": {
+      "url": "https://static.crates.io/crates/mozim/mozim-0.3.3.crate",
+      "sha256": "078aec06f40dd603e750d96b20f9bf90a34547ea472d738ca2819a3880faa783"
     }
   }
 }

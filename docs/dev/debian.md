@@ -307,7 +307,9 @@ The repository's package declarations and locks are the source of truth:
   source, packaging or patch change.
 - [`images/container-sources.lock`](../../images/container-sources.lock) and
   [`build_tools/container_packages.py`](../../build_tools/container_packages.py) define
-  Podman, Netavark, Aardvark DNS and containers-common packaging.
+  Podman, Netavark, Aardvark DNS and containers-common packaging. Netavark
+  is built offline from the pinned source, vendored crates and Mozim release.
+  Its package includes the socket-activated DHCP proxy.
 - [`images/kernel-sources.lock`](../../images/kernel-sources.lock) and
   [`build_tools/kernel_packages.py`](../../build_tools/kernel_packages.py) define the
   LTS kernel source, Debian configuration baseline and package build.

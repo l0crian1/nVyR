@@ -9,6 +9,20 @@ report has been filed or a fix merged unless the individual entry identifies it.
 Add report URLs, patch/commit IDs, affected versions,
 and retest results as they become available.
 
+## Netavark DHCP hostname padding
+
+The Netavark 2.1.0 release binary uses Mozim 0.3.2. A capture from a tagged
+uplink showed a 13-byte hostname option followed by 242 padding bytes before
+the DHCP message type. Kea on a directly attached test network answered this
+DISCOVER. On the relayed VLAN it received no offer. Removing the interior
+padding or moving the message type first at the original packet length each
+produced an offer. With the corrected proxy, both containers and pods obtained
+leases through the relay and reached the upstream gateways on three VLANs.
+
+The nVyR builder compiles Netavark 2.1.0 with the released Mozim 0.3.3 crate
+and Netavark's pinned vendor archive. Recheck the upstream binary on a relayed
+VLAN before removing this build override. [Upstream encoder fix](https://github.com/nispor/mozim/commit/bae06bdaf661a6698beb610acb10c288d735f168)
+
 ## FRR VPN static-table deletion crash
 
 FRR 10.7.1 frees the second-level static VPN route table during BGP deletion but

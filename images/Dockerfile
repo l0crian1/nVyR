@@ -1,10 +1,10 @@
-# builder-version: 0.1.9
+# builder-version: 0.1.10
 FROM debian:trixie
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     live-build debootstrap xorriso squashfs-tools \
     grub-pc-bin grub-efi-amd64-bin mtools dosfstools ca-certificates dpkg-dev wget python3 python3-yaml \
-    build-essential pkg-config libgpgme-dev libseccomp-dev libsystemd-dev libbtrfs-dev git go-md2man man-db \
+    build-essential pkg-config libgpgme-dev libseccomp-dev libsystemd-dev libbtrfs-dev git go-md2man man-db cargo-web protobuf-compiler \
     && apt-get clean
 
 # Build the pinned container stack once per builder image, outside the Windows mount.

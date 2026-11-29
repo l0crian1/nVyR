@@ -16,7 +16,7 @@ Network=host
 Network=none
 {% endif -%}
 {% for network, settings in configuration.get('network', {}).items() | sort -%}
-Network={{ container_attachment(name, network, settings) }}
+Network={{ container_attachment(name, network, settings, (networks | default({})).get(network, {})) }}
 {% endfor -%}
 {% for settings in configuration.get('port', {}).values() -%}
 PublishPort={{ container_published_port(settings) }}

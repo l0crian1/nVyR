@@ -47,6 +47,15 @@ network-settings:
           regex: {pattern: '[0-9]'}
         default: {mode: direct, value: '0'}
 
+      mac-address:
+        kind: leaf_node
+        description: Ethernet address of this attachment; generated automatically for macvlan
+        strip_kind: mac
+        validators:
+          mac: {}
+        hints:
+          mac-address: Unicast Ethernet address
+
       interface-name:
         kind: leaf_node
         description: Name of this interface inside the container or pod

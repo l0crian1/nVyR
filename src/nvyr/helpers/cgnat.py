@@ -3,7 +3,7 @@
 import ipaddress
 
 from nvyr.errors import RouterError
-from nvyr.helpers.container_config import bridge_name
+from nvyr.helpers.container_config import bridge_name, is_macvlan
 from nvyr.helpers.nftables_singletons import included_members
 from nvyr.tree import lookup
 
@@ -82,7 +82,7 @@ def interface_vrfs(configuration):
     result = {name: lookup(options, ('vrf',), 'default') for name, options in interfaces.configured(configuration)}
     result.update({name: name for name in lookup(configuration, ('vrf', 'name'), {})})
     result.update({bridge_name(name): lookup(options, ('vrf',), 'default')
-                   for name, options in lookup(configuration, ('container', 'network'), {}).items()})
+                   for name, options in lookup(configuration, ('container', 'network'), {}).items() if not is_macvlan(options)})
     return result
 
 

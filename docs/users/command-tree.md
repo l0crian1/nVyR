@@ -71,7 +71,8 @@ set
 │   │   │   ├── address <address>
 │   │   │   ├── alias <hostname>
 │   │   │   ├── id <0-9>
-│   │   │   └── interface-name <name>
+│   │   │   ├── interface-name <name>
+│   │   │   └── mac-address <mac-address>
 │   │   ├── network-container <name>
 │   │   ├── no-new-privileges
 │   │   ├── notify <healthy>
@@ -104,7 +105,13 @@ set
 │   │   ├── default-route-distance <0-4294967295>
 │   │   ├── description <text>
 │   │   ├── disable-dns
+│   │   ├── driver
+│   │   │   ├── bridge
+│   │   │   └── macvlan
+│   │   │       ├── mode <bridge|private|vepa|passthru>
+│   │   │       └── source-interface <interface>
 │   │   ├── internal
+│   │   ├── ipam <host-local|dhcp>
 │   │   ├── isolation
 │   │   │   └── disable
 │   │   ├── mtu <68-65535>
@@ -127,7 +134,8 @@ set
 │   │   │   ├── address <address>
 │   │   │   ├── alias <hostname>
 │   │   │   ├── id <0-9>
-│   │   │   └── interface-name <name>
+│   │   │   ├── interface-name <name>
+│   │   │   └── mac-address <mac-address>
 │   │   └── port <name>
 │   │       ├── destination-port <1-65535>
 │   │       ├── protocol <tcp|udp|sctp>

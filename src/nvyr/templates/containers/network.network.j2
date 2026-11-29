@@ -2,10 +2,28 @@
 [Quadlet]
 DefaultDependencies=false
 
+{% if configuration.get('ipam') == 'dhcp' -%}
+[Unit]
+Requires=netavark-dhcp-proxy.socket
+After=netavark-dhcp-proxy.socket
+
+{% endif -%}
 [Network]
 NetworkName={{ name }}
+{% if 'macvlan' in configuration.get('driver', {}) -%}
+{% set macvlan = configuration.driver.macvlan -%}
+Driver=macvlan
+InterfaceName={{ macvlan['source-interface'] }}
+{% if 'mode' in macvlan -%}
+Options=mode={{ macvlan.mode }}
+{% endif -%}
+{% else -%}
 Driver=bridge
 InterfaceName={{ container_bridge_name(name) }}
+{% endif -%}
+{% if 'ipam' in configuration -%}
+IPAMDriver={{ configuration.ipam }}
+{% endif -%}
 Label=nvyr.managed=true
 {% if 'internal' in configuration -%}
 Internal=true
@@ -33,7 +51,7 @@ Options={{ option }}={{ configuration[option] }}
 {% if container_network_ipv6(configuration) -%}
 IPv6=true
 {% endif -%}
-{% for prefix in container_network_subnets(configuration['subnet']) -%}
+{% for prefix in container_network_subnets(configuration.get('subnet', {})) -%}
 {% set settings = configuration['subnet'][prefix] -%}
 Subnet={{ prefix }}
 Gateway={{ container_network_gateway(prefix, settings) }}

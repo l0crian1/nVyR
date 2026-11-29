@@ -11,17 +11,24 @@ def bridge_name(network):
     return 'pd-' + network
 
 
+def is_macvlan(network):
+    return 'macvlan' in network.get('driver', {})
+
+
 def veth_name(container, attachment):
     return f'pd-{container}-{int(attachment.get("id", "0"))}'
 
 
 def interface_owners(configuration):
     """Map generated host interfaces to their owning native object."""
-    owners = {bridge_name(name): ('network', name) for name in configuration.get('network', {})}
+    networks = configuration.get('network', {})
+    owners = {bridge_name(name): ('network', name) for name, network in networks.items() if not is_macvlan(network)}
     for section, kind in (('name', 'container'), ('pod', 'pod')):
         for name, owner in configuration.get(section, {}).items():
             if 'disable' not in owner:
-                for attachment in owner.get('network', {}).values():
+                for network, attachment in owner.get('network', {}).items():
+                    if is_macvlan(networks.get(network, {})):
+                        continue
                     owners[veth_name(name, attachment)] = (kind, name)
     return owners
 

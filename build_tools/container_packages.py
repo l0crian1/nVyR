@@ -88,6 +88,18 @@ def package(work, destination, name, version, architecture, dependencies, binari
     return artifact
 
 
+def build_netavark(work):
+    source = work / 'netavark-2.1.0'
+    # Use upstream's fixed DHCP encoder with the release's otherwise locked vendor tree.
+    with (source / '.cargo/config.toml').open('a') as config:
+        config.write('\n[source.crates-io]\nreplace-with = "vendored"\n'
+                     f'[source.vendored]\ndirectory = "{work}/vendor"\n'
+                     f'[patch.crates-io]\nmozim = {{ path = "{work}/mozim-0.3.3" }}\n')
+    run(['cargo', 'update', '--offline', '-p', 'mozim', '--precise', '0.3.3'], cwd=source)
+    run(['cargo', 'build', '--frozen', '--release', '--bin', 'netavark'], cwd=source)
+    return source / 'target/release/netavark'
+
+
 def build(destination):
     if subprocess.check_output(['dpkg', '--print-architecture'], text=True).strip() != 'amd64':
         raise RuntimeError('The pinned container stack targets amd64 only')
@@ -128,15 +140,22 @@ def build(destination):
         policy.parent.mkdir(parents=True)
         policy.write_text(json.dumps({'default': [{'type': 'insecureAcceptAnything'}]}, indent=2) + '\n')
 
+        install(build_netavark(work), work / 'netavark/usr/lib/podman/netavark', mode=0o755)
+        aardvark = work / 'aardvark-dns/usr/lib/podman/aardvark-dns'
+        aardvark.parent.mkdir(parents=True)
+        with gzip.open(work / 'aardvark-dns.gz', 'rb') as compressed:
+            aardvark.write_bytes(compressed.read())
+        aardvark.chmod(0o755)
         for name in ('netavark', 'aardvark-dns'):
             root = work / name
-            executable = root / 'usr/lib/podman' / name
-            executable.parent.mkdir(parents=True)
-            with gzip.open(work / (name + '.gz'), 'rb') as compressed:
-                executable.write_bytes(compressed.read())
-            executable.chmod(0o755)
-            run([str(executable), '--version'])
+            run([str(root / 'usr/lib/podman' / name), '--version'])
             install(work / (name + '-2.1.0') / 'LICENSE', root / f'usr/share/doc/{name}/copyright')
+
+        units = work / 'netavark-2.1.0/contrib/systemd/system'
+        systemd = work / 'netavark/usr/lib/systemd/system'
+        install(units / 'netavark-dhcp-proxy.socket', systemd / 'netavark-dhcp-proxy.socket')
+        service = (units / 'netavark-dhcp-proxy.service.in').read_text()
+        (systemd / 'netavark-dhcp-proxy.service').write_text(service.replace('@@NETAVARK@@', '/usr/lib/podman/netavark'))
 
         # dpkg-shlibdeps expects a Debian source control file even for independently staged packages.
         (work / 'debian').mkdir()

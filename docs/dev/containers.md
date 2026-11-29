@@ -4,7 +4,11 @@ For configuration and command usage, see the [user guide](../users/containers.md
 
 ## Configuration implementation
 
-`src/nvyr/config_scripts/container.py` owns the four configuration stages:
+`src/nvyr/config_scripts/container.py` owns the container configuration lifecycle.
+
+The optional `generate_missing()` hook proposes stable Ethernet addresses for
+macvlan attachments before the candidate is verified. Configd publishes these
+values with the rest of the successful transaction.
 
 - `get_config()` gathers current and previous container configuration and configured
   VRF names. It uses `context.get_changed()` to identify affected objects and their
