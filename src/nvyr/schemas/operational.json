@@ -54559,7 +54559,7 @@
               }
             },
             "pod": {
-              "kind": "leaf_node",
+              "kind": "tag_node",
               "description": "Pod details, addresses, published ports and members",
               "hints": {
                 "name": "Configured pod name"
@@ -54579,6 +54579,20 @@
                   "--name",
                   "@4"
                 ]
+              },
+              "children": {
+                "routes": {
+                  "kind": "node",
+                  "description": "Live IPv4 and IPv6 routes in the pod network namespace",
+                  "command": {
+                    "argv": [
+                      "containers.nvyr.op",
+                      "routes",
+                      "@4",
+                      "--pod"
+                    ]
+                  }
+                }
               }
             },
             "name": {
@@ -54614,6 +54628,17 @@
                       "--name",
                       "@4",
                       "--detail"
+                    ]
+                  }
+                },
+                "routes": {
+                  "kind": "node",
+                  "description": "Live IPv4 and IPv6 routes in the container network namespace",
+                  "command": {
+                    "argv": [
+                      "containers.nvyr.op",
+                      "routes",
+                      "@4"
                     ]
                   }
                 }

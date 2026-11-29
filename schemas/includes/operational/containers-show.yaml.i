@@ -10,13 +10,19 @@ containers:
       command: ['containers.nvyr.op', 'pods']
 
     pod:
-      kind: leaf_node
+      kind: tag_node
       description: Pod details, addresses, published ports and members
       hints:
         name: Configured pod name
       suggestors:
         config-path: {path: 'container pod'}
       command: ['containers.nvyr.op', 'pods', '--name', '@4']
+      children:
+
+        routes:
+          kind: node
+          description: Live IPv4 and IPv6 routes in the pod network namespace
+          command: ['containers.nvyr.op', 'routes', '@4', '--pod']
 
     name:
       kind: tag_node
@@ -32,6 +38,11 @@ containers:
           kind: node
           description: Container state, networks, mounts and resource limits
           command: ['containers.nvyr.op', 'show', '--name', '@4', '--detail']
+
+        routes:
+          kind: node
+          description: Live IPv4 and IPv6 routes in the container network namespace
+          command: ['containers.nvyr.op', 'routes', '@4']
 
     statistics:
       kind: node

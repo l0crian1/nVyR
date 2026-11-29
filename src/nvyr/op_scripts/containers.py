@@ -175,6 +175,12 @@ def pods(name: str | None = None, raw: bool = False):
 
 
 @opmode.command
+def routes(name: str, pod: bool = False, raw: bool = False):
+    options = json.dumps({'name': name, 'pod': pod, 'raw': raw})
+    return read_output(worker_command('routes', options))
+
+
+@opmode.command
 def restart_pod(name: str):
     _worker('restart-pod', name)
 

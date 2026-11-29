@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 import fcntl
 import json
+from pathlib import Path
 import shlex
 import sys
 import time
@@ -11,7 +12,7 @@ from types import SimpleNamespace
 from tabulate import tabulate
 
 from nvyr.errors import OperationalError
-from nvyr.helpers.container_config import enabled, pod_unit_name, unit_name
+from nvyr.helpers.container_config import enabled, pod_unit_name, unit_name, veth_name
 from nvyr.config_scripts import container as container_script
 from nvyr.helpers.container_config import RUNTIME
 from nvyr.helpers.filesystem import protected_directory
@@ -56,11 +57,11 @@ def display(view, **options):
         return show(observations(), view, **options)
 
 
-def native_containers(runtime, name=None):
+def native_containers(runtime, names=None):
     """Resolve IDs first so names cannot become command-line options."""
     listed = json.loads(runtime.execute(['podman', 'ps', '-a', '--format=json']))
-    if name is not None:
-        listed = [item for item in listed if name in item['Names']]
+    if names is not None:
+        listed = [item for item in listed if not names.isdisjoint(item['Names'])]
 
     result = []
     for offset in range(0, len(listed), 64):
@@ -97,7 +98,50 @@ def uptime(started, running):
     return max(0, int((datetime.now(timezone.utc) - timestamp).total_seconds()))
 
 
-def connections(item):
+def inspect_networks(runtime, names):
+    if not names:
+        return {}
+    items = json.loads(runtime.execute(['podman', 'network', 'inspect', '--', *sorted(names)]))
+    return {network['name']: network for network in items}
+
+
+def endpoint_owner(item, network, configuration):
+    owners = network.get('containers') or {}
+    mode = item.get('HostConfig', {}).get('NetworkMode') or ''
+    owner = owners.get(item.get('Id')) or owners.get(mode.removeprefix('container:'))
+    if owner or not mode.startswith('container:'):
+        return owner or {}
+
+    # Podman indexes endpoint details under the final provider of a shared namespace.
+    name = item['Name']
+    configured = configuration.get('name', {})
+    while name in configured and 'network-container' in configured[name]:
+        name = configured[name]['network-container']
+    if configured.get(name, {}).get('pod'):
+        name = configured[name]['pod'] + '-infra'
+    return next((endpoint for endpoint in owners.values() if endpoint['name'] == name), {})
+
+
+def host_veth(owner, name, network, configuration):
+    if network.get('driver') != 'bridge':
+        return None
+    if owner.endswith('-infra') and owner[:-6] in configuration.get('pod', {}):
+        owner = owner[:-6]
+        workload = configuration['pod'][owner]
+    else:
+        workload = configuration.get('name', {}).get(owner, {})
+    attachment = workload.get('network', {}).get(name)
+    if attachment is None:
+        return None
+
+    host = veth_name(owner, attachment)
+    master = Path('/sys/class/net', host, 'master')
+    if master.is_symlink() and master.resolve().name == network.get('network_interface'):
+        return host
+    return None
+
+
+def connections(item, networks, configuration):
     result = []
     for name, network in (item.get('NetworkSettings', {}).get('Networks') or {}).items():
         # Podman also puts these namespace modes in Networks; they are not network attachments.
@@ -108,14 +152,40 @@ def connections(item):
         for field, prefix in (('IPAddress', 'IPPrefixLen'), ('GlobalIPv6Address', 'GlobalIPv6PrefixLen')):
             if network.get(field):
                 addresses.append(f"{network[field]}/{network[prefix]}")
-        result.append({'network': name, 'addresses': addresses, 'mac': network.get('MacAddress')})
+        record = {'network': name, 'addresses': addresses, 'mac': network.get('MacAddress'),
+                  'interface': None, 'host_veth': None}
+        inspected = networks.get(name, {})
+        owner = endpoint_owner(item, inspected, configuration) if inspected else {}
+        for interface, details in (owner.get('interfaces') or {}).items():
+            endpoint = dict(record, interface=interface, mac=details.get('mac_address') or record['mac'])
+            endpoint['addresses'] = [s['ipnet'] for s in details.get('subnets') or []] or addresses
+            endpoint['host_veth'] = host_veth(owner['name'], name, inspected, configuration)
+            result.append(endpoint)
+        if not owner.get('interfaces'):
+            result.append(record)
     return result
 
 
-def container_records(runtime, name=None):
+def attachment_table(records, *, owners=False):
+    headers = ['Workload' if owners else 'Network', 'Interface', 'Host veth', 'Addresses', 'MAC address']
+    rows = []
+    for item in records:
+        row = [item['container'] if owners else item['network'], item['interface'] or '—', item['host_veth'] or '—',
+               ', '.join(item['addresses']) or '—', item['mac'] or '—']
+        rows.append(row)
+    return tabulate(rows, headers=headers, disable_numparse=True)
+
+
+def container_records(runtime, name=None, *, detail=False):
     configuration = runtime.read()['configuration']
     configured = configuration.get('name', {})
-    native = {item['Name']: item for item in native_containers(runtime, name) if not item.get('IsInfra')}
+    section = configured.get(name, {})
+    relationships = dict(section.get('depends-on', {})) if detail else {}
+    if detail and section.get('network-container'):
+        provider = section['network-container']
+        relationships[provider] = {**relationships.get(provider, {}), 'network-container': {}}
+    selected = {name, *relationships} if name is not None else None
+    native = {item['Name']: item for item in native_containers(runtime, selected) if not item.get('IsInfra')}
     names = configured.keys() | native.keys()
 
     if name is not None:
@@ -123,8 +193,19 @@ def container_records(runtime, name=None):
             raise OperationalError(f'Container {name} does not exist and is not configured.')
         names = {name}
 
-    units = [unit_name(value) + '.service' for value in names if value in configured]
+    units = [unit_name(value) + '.service' for value in names | relationships.keys() if value in configured]
     properties = services.unit_properties(units) if units else {}
+    networks = {}
+    if detail:
+        network_names = set((native.get(name, {}).get('NetworkSettings', {}).get('Networks') or {})) - {'none', 'host'}
+        networks = inspect_networks(runtime, network_names)
+    dependencies = []
+    for target, flags in sorted(relationships.items()):
+        unit = properties.get(unit_name(target) + '.service', {})
+        health = native.get(target, {}).get('State', {}).get('Health') or {}
+        dependencies.append({'name': target, 'relationships': sorted(flags),
+                             'state': 'missing' if unit.get('LoadState') == 'not-found' else unit.get('ActiveState'),
+                             'health': health.get('Status')})
     records = []
     for value in sorted(names):
         item = native.get(value, {})
@@ -170,7 +251,8 @@ def container_records(runtime, name=None):
             'exit_code': state.get('ExitCode') if exited else None,
             'restarts': service['restarts'] if service else item.get('RestartCount'),
             'command': [item['Path'], *item.get('Args', [])] if item.get('Path') else [],
-            'networks': connections(item), 'network_mode': host.get('NetworkMode'), 'mounts': mounts,
+            'networks': connections(item, networks, configuration), 'network_mode': host.get('NetworkMode'), 'mounts': mounts,
+            'health': (state.get('Health') or {}).get('Status'), 'dependencies': dependencies,
             'memory_limit': host.get('Memory'), 'cpu_quota': host.get('CpuQuota'),
             'cpu_period': host.get('CpuPeriod'), 'process_limit': host.get('PidsLimit'),
             'hostname': native_config.get('Hostname'),
@@ -219,10 +301,12 @@ def pod_records(runtime, name=None):
             reason = 'Container operation requires recovery' + (': ' + reason if reason else '')
         pod_members = [member for member in members if member['pod'] == value
                        or item.get('Id') and member['pod'] == item['Id']]
+        network_names = set(infra.get('NetworkSettings', {}).get('Networks') or {}) - {'none', 'host'}
+        networks = inspect_networks(runtime, network_names) if name is not None else {}
         records.append({'name': value, 'id': item.get('Id'), 'managed': value in configured,
                         'state': state, 'reason': reason, 'description': section.get('description', ''),
                         'hostname': infra.get('Config', {}).get('Hostname'),
-                        'networks': connections(infra),
+                        'networks': connections(infra, networks, configuration),
                         'network_mode': infra.get('HostConfig', {}).get('NetworkMode'),
                         'ports': infra.get('NetworkSettings', {}).get('Ports') or {}, 'members': pod_members})
     return records
@@ -243,8 +327,7 @@ def pods_output(records, detail=False):
             ('Hostname', item['hostname']), ('Network mode', item['network_mode']), ('Detail', item['reason'])]
     output = tabulate([(key, value or '—') for key, value in rows], tablefmt='presto', disable_numparse=True) + '\n'
     if item['networks']:
-        output += '\n' + tabulate([[network['network'], ', '.join(network['addresses']) or '—', network['mac'] or '—']
-                                    for network in item['networks']], headers=['Network', 'Addresses', 'MAC address']) + '\n'
+        output += '\n' + attachment_table(item['networks']) + '\n'
     ports = [[binding['HostIp'], binding['HostPort'], destination]
              for destination, bindings in item['ports'].items() for binding in bindings or []]
     if ports:
@@ -290,11 +373,16 @@ def detail_output(record):
             ('Process limit', 'Unlimited' if record['process_limit'] in (0, -1) else record['process_limit'])]
     if record.get('network_container'):
         rows.append(('Network container', record['network_container']))
+    if record['health']:
+        rows.append(('Health', record['health']))
     output = tabulate([(key, '—' if value is None or value == '' else value) for key, value in rows],
                       tablefmt='presto', disable_numparse=True) + '\n'
     if record['networks']:
-        output += '\n' + tabulate([[item['network'], ', '.join(item['addresses']) or '—', item['mac'] or '—']
-                                   for item in record['networks']], headers=['Network', 'Addresses', 'MAC address']) + '\n'
+        output += '\n' + attachment_table(record['networks']) + '\n'
+    if record['dependencies']:
+        rows = [[dep['name'], ', '.join(dep['relationships']), dep['state'] or '—', dep['health'] or '—']
+                for dep in record['dependencies']]
+        output += '\n' + tabulate(rows, headers=['Dependency', 'Relationship', 'Service state', 'Health']) + '\n'
     if record['mounts']:
         output += '\n' + tabulate([[item['source'] or '—', item['destination'], item['type'],
                                     'Read only' if item['read_only'] else 'Read/write'] for item in record['mounts']],
@@ -317,33 +405,39 @@ def network_records(runtime, name=None):
             raise OperationalError(f'Container network {name} does not exist and is not configured.')
         names = {name}
 
-    containers = native_containers(runtime)
+    networks = inspect_networks(runtime, names & native.keys())
+    attachments = {value: [] for value in names}
+    for container in native_containers(runtime):
+        owner = container['Name']
+        if container.get('IsInfra') and owner in infra_names:
+            owner = 'pod ' + infra_names[owner]
+        for attachment in connections(container, networks, configuration):
+            if attachment['network'] in attachments:
+                attachments[attachment['network']].append({'container': owner, **attachment})
     result = []
     for value in sorted(names):
-        item = {}
-        if value in native:
-            item = json.loads(runtime.execute(['podman', 'network', 'inspect', '--', native[value]['id']]))[0]
+        item = networks.get(value, {})
 
         section = configured.get(value, {})
         options = item.get('options', {})
         driver = item.get('driver')
         vrf = options.get('vrf', section.get('vrf', 'default'))
+        access_vlan = options.get('vlan')
         if driver == 'bridge' and options.get('mode') == 'unmanaged':
             driver = 'host-bridge'
             bridge = state.get('bridges', {}).get(item.get('network_interface'), {})
             vrf = bridge.get('vrf', 'default')
-        attachments = []
-        for container in containers:
-            for attachment in connections(container):
-                if attachment['network'] == value:
-                    owner = container['Name']
-                    if container.get('IsInfra') and owner in infra_names:
-                        owner = 'pod ' + infra_names[owner]
-                    attachments.append({'container': owner, **attachment})
+            if access_vlan is None and 'vlan-filtering' in bridge:
+                access_vlan = f"bridge default (PVID {bridge.get('default-pvid', 1)})"
+        mode = None
+        if driver in ('macvlan', 'ipvlan'):
+            mode = options.get('mode') or ('bridge' if driver == 'macvlan' else 'l2')
         result.append({'name': value, 'state': 'Present' if item else 'Missing',
                        'managed': value in configured, 'interface': item.get('network_interface'),
                        'driver': driver, 'vrf': vrf,
-                       'subnets': item.get('subnets', []), 'attachments': attachments,
+                       'ipam': (item.get('ipam_options') or {}).get('driver'),
+                       'access_vlan': access_vlan, 'mode': mode,
+                       'subnets': item.get('subnets', []), 'attachments': attachments[value],
                        'dns': item.get('dns_enabled'), 'internal': item.get('internal'),
                        'mtu': item.get('options', {}).get('mtu')})
     return result
@@ -360,10 +454,16 @@ def networks_output(records, detail):
                       disable_numparse=True) + '\n'
     if detail:
         for item in records:
-            rows = [[attachment['container'], ', '.join(attachment['addresses']) or '—', attachment['mac'] or '—']
-                    for attachment in item['attachments']]
-            output += '\n' + (tabulate(rows, headers=['Container', 'Addresses', 'MAC address'])
-                               if rows else 'No containers attached.') + '\n'
+            fields = [('IPAM', item['ipam']), ('Mode', item['mode']), ('Access VLAN', item['access_vlan'])]
+            for subnet in item['subnets']:
+                allocation = subnet.get('lease_range')
+                if allocation:
+                    fields.append(('Allocation range', f"{subnet['subnet']}  {allocation['start_ip']} – {allocation['end_ip']}"))
+            fields = [(key, value) for key, value in fields if value is not None]
+            if fields:
+                output += '\n' + tabulate(fields, tablefmt='presto', disable_numparse=True) + '\n'
+            output += '\n' + (attachment_table(item['attachments'], owners=True)
+                               if item['attachments'] else 'No containers attached.') + '\n'
     return output
 
 
@@ -412,7 +512,7 @@ def show(runtime, view, *, name=None, detail=False, raw=False):
         records = pod_records(runtime, name)
         output = pods_output(records, name is not None)
     elif view == 'containers':
-        records = container_records(runtime, name)
+        records = container_records(runtime, name, detail=detail)
         output = '\n'.join(detail_output(record) for record in records) if detail else summary(records)
     elif view == 'networks':
         records = network_records(runtime, name)

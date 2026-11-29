@@ -12537,10 +12537,12 @@ operational mode
 │   ├── containers
 │   │   ├── images
 │   │   ├── name <name>
-│   │   │   └── detail
+│   │   │   ├── detail
+│   │   │   └── routes
 │   │   ├── networks
 │   │   │   └── name <name>
 │   │   ├── pod <name>
+│   │   │   └── routes
 │   │   ├── pods
 │   │   └── statistics
 │   │       └── name <name>

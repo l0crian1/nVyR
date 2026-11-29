@@ -75,6 +75,7 @@ def image_accounts(image):
 def main():
     from nvyr.config_scripts import container
     from nvyr.helpers import container_operations
+    from nvyr.helpers.container_routes import route_view
     from nvyr.op_scripts import containers as operations
 
     os.umask(0o077)
@@ -85,6 +86,9 @@ def main():
             return
         if len(sys.argv) == 3 and sys.argv[1] == 'accounts':
             print(json.dumps(image_accounts(sys.argv[2])))
+            return
+        if len(sys.argv) == 3 and sys.argv[1] == 'routes':
+            print(route_view(container_operations.read_output, **json.loads(sys.argv[2])), end='')
             return
         if len(sys.argv) == 3 and sys.argv[1] == 'connect':
             # Resolve an immutable ID; an interactive shell must not hold the apply lock.

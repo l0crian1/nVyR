@@ -66,6 +66,20 @@ that have not been created. It combines Podman state with service status so star
 failures remain visible.
 In configuration mode, use `run show containers`.
 
+Use `show containers networks name SERVICES` to see the source interface, driver
+mode or access VLAN, address allocation method and any allocation ranges.
+Each attachment shows the interface inside the workload and the host veth for
+nVyR bridge attachments. The same interface names appear in
+`show containers name APP detail` and `show containers pod WEB`. Container
+detail also reports Podman health and the current service and health states
+of its configured dependencies.
+
+`show containers name APP routes` and `show containers pod WEB routes` read
+IPv4 and IPv6 kernel routing tables in the running workload's network namespace.
+Use the interface, next hop and metric to check competing defaults or a route
+through a secondary network. The heading identifies a shared namespace provider.
+These commands use the router's copy of iproute2, including for minimal images.
+
 Interactive stdin and a terminal are enabled by default, so images such as Alpine
 can keep their default shell running without a command override. Disable either
 independently when an application needs closed stdin or separate stdout/stderr:

@@ -9,6 +9,7 @@ import pytest
 
 from nvyr.errors import OperationalError, RecoveryError, RouterError
 from nvyr.helpers import container_operations as views
+from nvyr.helpers.container_routes import route_view
 from nvyr.helpers.container_config import unit_name
 from nvyr.helpers.process import CommandResult
 from nvyr.op_scripts import containers as commands
@@ -19,6 +20,8 @@ from tests.test_login import as_role
     ('show containers', ['show']),
     ('show containers name DNS', ['show', '--name', 'DNS']),
     ('show containers name DNS detail', ['show', '--name', 'DNS', '--detail']),
+    ('show containers name DNS routes', ['routes', 'DNS']),
+    ('show containers pod WEB routes', ['routes', 'WEB', '--pod']),
     ('show containers statistics', ['statistics']),
     ('show containers statistics name DNS', ['statistics', '--name', 'DNS']),
     ('show containers networks', ['networks']),
@@ -149,7 +152,7 @@ def runtime(tmp_path, monkeypatch):
         if argv[:3] == ['podman', 'network', 'ls']:
             return json.dumps(data.networks)
         if argv[:3] == ['podman', 'network', 'inspect']:
-            return json.dumps([item for item in data.networks if item['id'] in argv[4:]])
+            return json.dumps([item for item in data.networks if item['id'] in argv[4:] or item['name'] in argv[4:]])
         if argv[:2] == ['podman', 'images']:
             return json.dumps([{'Id': 'a' * 64, 'Names': ['alpine:latest', 'alpine:test'], 'Size': 1048576},
                                {'Id': 'b' * 64, 'Names': None, 'Size': 1024}])
@@ -229,6 +232,22 @@ def test_host_bridge_network_displays_router_bridge_and_vrf(runtime):
     runtime.read = lambda: {'configuration': runtime.configuration, 'bridges': {'br95': {'vrf': 'BLUE'}}}
     record, = views.network_records(runtime, 'LAN')
     assert (record['driver'], record['interface'], record['vrf']) == ('host-bridge', 'br95', 'BLUE')
+
+
+@pytest.mark.parametrize(('driver', 'options', 'expected'), [
+    ('macvlan', {}, 'bridge'), ('ipvlan', {}, 'l2'), ('ipvlan', {'mode': 'l3s'}, 'l3s'),
+])
+def test_direct_attachment_network_mode(runtime, driver, options, expected):
+    runtime.networks[0].update(driver=driver, network_interface='eth1.20', options=options,
+                               ipam_options={'driver': 'host-local'})
+    record, = views.network_records(runtime, 'LAN')
+    assert (record['mode'], record['ipam']) == (expected, 'host-local')
+
+
+def test_routes_reject_stopped_workload_before_reading_namespace(runtime):
+    runtime.execute = lambda argv: json.dumps([native('STOPPED', 'exited')])
+    with pytest.raises(OperationalError, match='STOPPED is not running'):
+        route_view(runtime.execute, 'STOPPED', pod=False, raw=False)
 
 
 def test_configured_missing_container_does_not_inspect_other_containers(runtime):
