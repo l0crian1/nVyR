@@ -3,7 +3,7 @@
 import ipaddress
 import json
 
-from nvyr.helpers.container_config import is_macvlan, network_unit_name, veth_name
+from nvyr.helpers.container_config import network_driver, network_unit_name, veth_name
 from nvyr.helpers.validators import container_argument_words, container_memory_bytes
 
 
@@ -55,7 +55,7 @@ def network_route(prefix, settings):
 def attachment(name, network, settings, definition):
     """Encode one Netavark attachment, including its stable host-side veth name."""
     options = []
-    if not is_macvlan(definition):
+    if network_driver(definition) == 'bridge':
         options.append('host_interface_name=' + veth_name(name, settings))
     if 'mac-address' in settings:
         options.append('mac=' + settings['mac-address'])

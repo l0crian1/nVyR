@@ -107,6 +107,9 @@ set
 │   │   ├── disable-dns
 │   │   ├── driver
 │   │   │   ├── bridge
+│   │   │   ├── ipvlan
+│   │   │   │   ├── mode <l2|l3|l3s>
+│   │   │   │   └── source-interface <interface>
 │   │   │   └── macvlan
 │   │   │       ├── mode <bridge|private|vepa|passthru>
 │   │   │       └── source-interface <interface>

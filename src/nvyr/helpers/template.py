@@ -75,6 +75,7 @@ class TemplateRenderer:
                            'container_network_ipv6': container_formatters.network_ipv6,
                            'container_network_route': container_formatters.network_route,
                            'container_bridge_name': container_config.bridge_name,
+                           'container_network_driver': container_config.network_driver,
                            'container_published_port': container_formatters.published_port,
                            'container_capabilities': container_formatters.capabilities,
                            'container_image_user': container_formatters.image_user,

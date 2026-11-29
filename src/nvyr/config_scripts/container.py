@@ -76,6 +76,7 @@ def get_config(context):
                 changed['name'].add(name)
 
     return {'container': desired, 'previous': previous,
+            'macvlans': lookup(context.effective, ('interfaces', 'macvlan'), {}),
             'changed': {kind: sorted(names) for kind, names in changed.items()},
             'vrfs': list(lookup(context.effective, ('vrf', 'name'), {}))}
 
@@ -137,14 +138,16 @@ def verify_network_driver(network, path):
     # Each Podman network uses exactly one driver.
     if len(drivers) > 1:
         raise ValidationError(f'{path}: select only one network driver')
-    if config.is_macvlan(network):
-        require_fields(drivers['macvlan'], ('source-interface',), f'{path} driver macvlan')
+    driver = config.network_driver(network)
+    # Direct attachments require an explicit lower interface.
+    if driver != 'bridge':
+        require_fields(drivers[driver], ('source-interface',), f'{path} driver {driver}')
         # VRF membership and inter-bridge isolation configure a managed host bridge.
         if 'vrf' in network or 'isolation' in network:
             raise ValidationError(f'{path}: vrf and isolation require the bridge driver')
     if network.get('ipam') == 'dhcp':
-        # Netavark only supports DHCP on unmanaged bridges or VLAN drivers.
-        if not config.is_macvlan(network):
+        # The DHCP proxy keys leases by MAC, which ipvlan endpoints share.
+        if driver != 'macvlan':
             raise ValidationError(f'{path}: DHCP requires the macvlan driver')
         # The DHCP proxy installs the leased addresses and gateway itself.
         conflicts = {'subnet', 'route', 'default-route-distance', 'no-default-route', 'internal'} & network.keys()
@@ -152,13 +155,33 @@ def verify_network_driver(network, path):
             raise ValidationError(f'{path}: DHCP conflicts with {", ".join(sorted(conflicts))}')
 
 
+def verify_parent_mode(claimed, parent, driver, mode, path):
+    # A first attachment establishes the parent driver and mode.
+    if parent not in claimed:
+        claimed[parent] = (driver, mode)
+        return
+
+    previous_driver, previous_mode = claimed[parent]
+    # Macvlan and ipvlan each require the parent's receive handler.
+    if previous_driver != driver:
+        raise ValidationError(f'{path}: macvlan and ipvlan cannot share parent {parent}')
+    # The IPvlan mode belongs to the parent and applies to every sibling.
+    if driver == 'ipvlan' and previous_mode != mode:
+        raise ValidationError(f'{path}: ipvlan networks on {parent} must use the same mode')
+    # Passthru dedicates the lower device to a single endpoint.
+    if 'passthru' in (previous_mode, mode):
+        raise ValidationError(f'{path}: passthru requires exclusive use of {parent}')
+
+
 def verify(configuration, context):
     """Check relationships and constraints beyond individual schema values."""
     vrfs = configuration['vrfs']
+    macvlans = configuration['macvlans']
     configuration = configuration['container']
     verify_registries(configuration)
 
     networks = lookup(configuration, ('network',), {})
+    config.verify_ipvlan_parents(configuration, macvlans)
     claimed = {}
     for name, network in networks.items():
         path = f'container network {name}'
@@ -177,8 +200,9 @@ def verify(configuration, context):
         # Explicit subnets make the configured network reproducible across boots.
         if network.get('ipam') != 'dhcp' and not network.get('subnet'):
             raise ValidationError(f'{path}: requires at least one subnet')
-        # Only managed bridges install connected routes in the host namespace.
-        segment = lookup(network, ('driver', 'macvlan', 'source-interface'), None)
+        driver = config.network_driver(network)
+        segment = lookup(network, ('driver', driver, 'source-interface'), None)
+        # Each direct parent is a distinct segment; managed bridges install host routes.
         claimed_subnets = claimed.setdefault(segment, [])
         subnets = []
         for prefix, settings in network.get('subnet', {}).items():
@@ -222,7 +246,7 @@ def verify(configuration, context):
     mac_addresses = set()
     parent_modes = {}
     ports = []
-    bridge_names = {config.bridge_name(name) for name, network in networks.items() if not config.is_macvlan(network)}
+    bridge_names = {config.bridge_name(name) for name, network in networks.items() if config.network_driver(network) == 'bridge'}
     pods = lookup(configuration, ('pod',), {})
     containers = lookup(configuration, ('name',), {})
     ordering = TopologicalSorter()
@@ -312,22 +336,23 @@ def verify(configuration, context):
             if network not in networks:
                 raise ValidationError(f'{path}: network {network} is not configured')
             definition = networks[network]
-            macvlan = config.is_macvlan(definition)
-            if macvlan:
-                driver = definition['driver']['macvlan']
+            driver_name = config.network_driver(definition)
+            if driver_name != 'bridge':
+                driver = definition['driver'][driver_name]
                 parent = driver['source-interface']
-                # Aardvark does not provide DNS aliases on macvlan.
+                # Aardvark only registers aliases on managed bridges.
                 if settings.get('alias'):
                     raise ValidationError(f'{path} network {network}: DNS aliases require a bridge network')
-                mode = driver.get('mode', 'bridge')
+                # All IPvlan endpoints inherit the MAC of their parent.
+                if driver_name == 'ipvlan' and 'mac-address' in settings:
+                    raise ValidationError(f'{path} network {network}: ipvlan uses the parent MAC; remove mac-address')
+                mode = driver.get('mode', 'l2' if driver_name == 'ipvlan' else 'bridge')
                 # Linux assigns the parent's MAC to passthru endpoints even if Podman requests a different one.
                 if mode == 'passthru' and 'mac-address' in settings:
                     raise ValidationError(f'{path} network {network}: passthru uses the parent MAC; remove mac-address')
-                # Passthru gives one active endpoint exclusive access to the lower device.
+                # Only enabled workloads create endpoints on the lower device.
                 if 'disable' not in container:
-                    if parent in parent_modes and 'passthru' in (parent_modes[parent], mode):
-                        raise ValidationError(f'{path}: passthru requires exclusive use of {parent}')
-                    parent_modes[parent] = mode
+                    verify_parent_mode(parent_modes, parent, driver_name, mode, path)
             else:
                 parent = config.bridge_name(network)
                 identifier = str(lookup(settings, ('id',), '0'))
@@ -385,7 +410,7 @@ def verify(configuration, context):
                     addresses.add(key)
 
         # Netavark publishes host ports through a bridge.
-        if container.get('port') and all(config.is_macvlan(networks[n]) for n in container.get('network', {})):
+        if container.get('port') and all(config.network_driver(networks[n]) != 'bridge' for n in container.get('network', {})):
             raise ValidationError(f'{path}: port publishing requires a bridge network attachment')
 
         for port, settings in lookup(container, ('port',), {}).items():

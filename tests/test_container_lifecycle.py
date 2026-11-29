@@ -16,20 +16,20 @@ from nvyr.tree import ReadOnlyTree
 from tests.test_containers import FakeRuntime, configuration
 
 
-def test_get_config_gathers_only_container_settings_and_vrf_names():
+def test_get_config_gathers_container_settings_and_referenced_topology():
     effective = {'container': configuration(), 'vrf': {'name': {'BLUE': {'table': '100'}}},
                  'system': {'host-name': 'router'}}
     context = CommitContext(ReadOnlyTree(effective), ReadOnlyTree({}), 'container', ('container',),
                             previous_effective=ReadOnlyTree({}))
     gathered = container.get_config(context)
 
-    assert gathered == {'container': configuration(), 'previous': {}, 'vrfs': ['BLUE'],
+    assert gathered == {'container': configuration(), 'previous': {}, 'vrfs': ['BLUE'], 'macvlans': {},
                         'changed': {'network': ['LAN'], 'pod': [], 'name': ['APP']}}
     container.verify(gathered, context)
     desired = configuration()
     desired['network']['LAN'].update({'vrf': 'MISSING', 'disable-dns': True})
     with pytest.raises(ValidationError, match='VRF MISSING is not configured'):
-        container.verify({'container': desired, 'vrfs': ['BLUE']}, context)
+        container.verify({**gathered, 'container': desired}, context)
 
 
 def test_generation_prepares_changes_without_installing_them(tmp_path):

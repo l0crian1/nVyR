@@ -2,6 +2,7 @@
 
 from nvyr.errors import ValidationError
 from nvyr.helpers import interfaces, netlink
+from nvyr.helpers.container_config import verify_ipvlan_parents
 from nvyr.tree import lookup
 
 ROOT = ('interfaces', 'macvlan')
@@ -18,6 +19,7 @@ def apply_after(effective):
 def get_config(context):
     return {
         'macvlans': lookup(context.effective, ROOT, {}),
+        'containers': lookup(context.effective, ('container',), {}),
         'tunnels': lookup(context.effective, ('interfaces', 'vxlan'), {}),
         'inventory': dict(interfaces.configured(context.effective)),
         'vrfs': lookup(context.effective, ('vrf', 'name'), {}),
@@ -37,6 +39,7 @@ def link_definitions(profiles):
 def verify(configuration, context):
     profiles = configuration['macvlans']
     inventory = configuration['inventory']
+    verify_ipvlan_parents(configuration['containers'], profiles)
 
     # Opposing stacks have no valid order between the two configuration scripts.
     interfaces.verify_macvlan_vxlan_order(configuration['macvlans'], configuration['tunnels'])

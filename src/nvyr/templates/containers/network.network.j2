@@ -10,15 +10,15 @@ After=netavark-dhcp-proxy.socket
 {% endif -%}
 [Network]
 NetworkName={{ name }}
-{% if 'macvlan' in configuration.get('driver', {}) -%}
-{% set macvlan = configuration.driver.macvlan -%}
-Driver=macvlan
-InterfaceName={{ macvlan['source-interface'] }}
-{% if 'mode' in macvlan -%}
-Options=mode={{ macvlan.mode }}
+{% set driver = container_network_driver(configuration) -%}
+Driver={{ driver }}
+{% if driver != 'bridge' -%}
+{% set options = configuration.driver[driver] -%}
+InterfaceName={{ options['source-interface'] }}
+{% if 'mode' in options -%}
+Options=mode={{ options.mode }}
 {% endif -%}
 {% else -%}
-Driver=bridge
 InterfaceName={{ container_bridge_name(name) }}
 {% endif -%}
 {% if 'ipam' in configuration -%}

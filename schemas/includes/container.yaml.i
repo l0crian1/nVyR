@@ -78,6 +78,32 @@ container:
                   validators:
                     list: {values: 'bridge private vepa passthru'}
 
+            ipvlan:
+              kind: node
+              description: Attach workloads using the parent interface's MAC address
+              children:
+
+                source-interface:
+                  kind: leaf_node
+                  description: Parent Ethernet or VLAN interface
+                  depends: interface
+                  validators:
+                    regex: {pattern: '[a-zA-Z][a-zA-Z0-9_.-]{0,14}'}
+                  suggestors:
+                    interfaces: {}
+                  hints:
+                    interface: Parent interface
+
+                mode:
+                  kind: leaf_node
+                  description: IP delivery mode (l2 by default)
+                  choices:
+                    l2: Place workloads on the upstream subnet
+                    l3: Route workload prefixes through the parent
+                    l3s: Route workload prefixes with symmetric connection tracking
+                  validators:
+                    list: {values: 'l2 l3 l3s'}
+
         ipam:
           kind: leaf_node
           description: Address allocation method

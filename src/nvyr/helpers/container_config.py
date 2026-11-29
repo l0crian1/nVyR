@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from nvyr.errors import ValidationError
+
 
 RUNTIME = Path('/run/nvyr-containers')
 VOLUME_ROOT = '/config/containers'
@@ -11,8 +13,25 @@ def bridge_name(network):
     return 'pd-' + network
 
 
-def is_macvlan(network):
-    return 'macvlan' in network.get('driver', {})
+def network_driver(network):
+    return next(iter(network.get('driver', {})), 'bridge')
+
+
+def verify_ipvlan_parents(configuration, macvlans):
+    """Catch router MACVLAN conflicts whichever side of the configuration changed."""
+    parents = {profile.get('source-interface') for profile in macvlans.values()}
+    networks = configuration.get('network', {})
+    for kind in ('name', 'pod'):
+        for workload in configuration.get(kind, {}).values():
+            # Disabled workloads leave the parent available for other endpoints.
+            if 'disable' in workload:
+                continue
+            for name in workload.get('network', {}):
+                driver = networks.get(name, {}).get('driver', {})
+                parent = driver.get('ipvlan', {}).get('source-interface')
+                # A router macvlan already owns the receive handler required by ipvlan.
+                if parent and parent in parents:
+                    raise ValidationError(f'container network {name}: macvlan and ipvlan cannot share parent {parent}')
 
 
 def veth_name(container, attachment):
@@ -22,12 +41,12 @@ def veth_name(container, attachment):
 def interface_owners(configuration):
     """Map generated host interfaces to their owning native object."""
     networks = configuration.get('network', {})
-    owners = {bridge_name(name): ('network', name) for name, network in networks.items() if not is_macvlan(network)}
+    owners = {bridge_name(name): ('network', name) for name, network in networks.items() if network_driver(network) == 'bridge'}
     for section, kind in (('name', 'container'), ('pod', 'pod')):
         for name, owner in configuration.get(section, {}).items():
             if 'disable' not in owner:
                 for network, attachment in owner.get('network', {}).items():
-                    if is_macvlan(networks.get(network, {})):
+                    if network_driver(networks.get(network, {})) != 'bridge':
                         continue
                     owners[veth_name(name, attachment)] = (kind, name)
     return owners

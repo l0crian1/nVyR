@@ -17,7 +17,7 @@ from nvyr.op_scripts import containers as operations
 
 
 def verify_container(configuration, *, vrfs=()):
-    container.verify({'container': configuration, 'vrfs': list(vrfs)}, SimpleNamespace())
+    container.verify({'container': configuration, 'vrfs': list(vrfs), 'macvlans': {}}, SimpleNamespace())
 
 
 class ContainerHarness:

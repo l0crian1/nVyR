@@ -2,7 +2,7 @@
 
 For implementation and testing, see the [developer guide](../dev/containers.md).
 
-nVyR manages rootful Podman containers and Netavark bridge and macvlan networks. Net-admins
+nVyR manages rootful Podman containers and Netavark bridge, macvlan and ipvlan networks. Net-admins
 and administrators can configure them and download images. Netavark owns the
 bridges, veth pairs, addressing, DNS, and port-publishing/NAT rules.
 The image ships Podman 6.1.4, Netavark 2.1.0 and Aardvark DNS 2.1.0 together.
@@ -79,6 +79,35 @@ image's command or prevents a process from exiting on its own. Use
 `show containers name APP detail` and `show log containers name APP` to inspect
 exit status and application output, including after a container exits.
 
+## Choosing a network driver
+
+- **Bridge** is the default. Use it for a private application network, for example
+  a web frontend that reaches its database by a network DNS alias. Publish the
+  frontend's port on a router address. Clients need only that address, and the
+  upstream LAN needs no workload addresses. This is also the driver to use for
+  assigning a managed container bridge to a network VRF.
+- **Macvlan** puts each workload directly on an existing Ethernet segment. Use it
+  when a service should look like another host on the VLAN, particularly when
+  the upstream DHCP server should lease or reserve its address by MAC. Allow
+  multiple source MACs on the switch or hypervisor port. Clients reach the
+  service at its own IP and port.
+- **IPvlan L2** puts each workload on the upstream subnet while sharing the
+  parent's MAC. Choose it when a switch port permits one MAC or when many
+  workloads would consume too many switch MAC-table entries. Reserve addresses
+  outside the LAN's DHCP pool for Podman to allocate. For direct communication
+  between the router and a workload, a managed bridge is usually simpler:
+  Linux isolates the parent interface from its direct macvlan and ipvlan L2 children.
+- **IPvlan L3 or L3S** fits a routed deployment. Give workloads their own prefix
+  and route that prefix to nVyR from upstream. Choose **L3S** when stateful
+  firewall policy or connection accounting needs to track both directions.
+  Choose **L3** when plain routed delivery is sufficient. Both modes use the
+  parent namespace's routing table for egress and suppress workload broadcast
+  and multicast.
+
+Containers and pods use the same attachment settings. Attach the pod when its
+members should share one IP. DNS aliases and host port publication require a
+bridge. On a direct network, clients use the service's workload IP.
+
 ## Macvlan networks
 
 Attach a container directly to an upstream VLAN and request an IPv4 DHCP lease:
@@ -123,12 +152,52 @@ macvlan children. Other hosts on the VLAN can reach services at the workload
 address. The upstream port must accept each workload's MAC. Omitting the
 network driver selects the existing managed bridge.
 
+## IPvlan networks
+
+To run a DNS server directly on VLAN 95 behind a single-MAC switch port,
+reserve `10.0.95.224` through `10.0.95.239` outside upstream DHCP. Give
+the service the first address and let Podman allocate the rest automatically.
+
+```text
+set container network LAN95 driver ipvlan source-interface eth4.95
+set container network LAN95 subnet 10.0.95.0/24 gateway 10.0.95.1
+set container network LAN95 subnet 10.0.95.0/24 allocation-range 10.0.95.225-10.0.95.239
+set container name DNS network LAN95 address 10.0.95.224
+```
+
+Netavark defaults to `l2`. IPvlan uses host-local allocation for IPv4 and
+IPv6. Each attachment inherits the parent's MAC. Choose macvlan if you need
+per-workload MACs or upstream DHCP.
+
+For a routed pod, suppose nVyR reaches the upstream router through `eth4.102`
+at `10.0.102.15`. Configure the upstream router with a route for
+`192.0.2.0/24` via `10.0.102.15`. Then attach the pod on nVyR:
+
+```text
+set container network ROUTED driver ipvlan source-interface eth4.102
+set container network ROUTED driver ipvlan mode l3s
+set container network ROUTED subnet 192.0.2.0/24
+set container pod SERVICES network ROUTED address 192.0.2.20
+set container pod SERVICES network ROUTED interface-name lan0
+```
+
+The upstream route uses nVyR's **transit address**. Inside the pod, Netavark
+installs the workload default route via `192.0.2.1`. IPvlan hands egress to
+the parent namespace for routing, so this example requires no gateway with
+that address on VLAN 102. For dual stack, add the IPv6 workload prefix to
+`ROUTED` and route that prefix toward nVyR upstream as well.
+
+Linux uses one IPvlan mode per parent. Active attachments sharing a parent must agree
+on the mode. Use separate lower interfaces, such as `eth4.95` and `eth4.102`,
+to mix modes or run macvlan and ipvlan side by side.
+For packet-path details, see the [Linux IPvlan driver guide](https://docs.kernel.org/networking/ipvlan.html).
+
 ## Networks and published ports
 
 Omit attachment `address` values for automatic allocation. One static IPv4 and one
 static IPv6 address can be selected per attachment. Multiple named networks and
 DNS aliases are supported on bridges. Managed bridge subnets must be disjoint.
-Macvlan networks on separate parent interfaces can reuse a prefix.
+Direct networks on separate parent interfaces can reuse a prefix.
 
 Use `allocation-range` on a subnet to limit automatic addresses for containers
 and pods. Each subnet accepts one CIDR prefix or one inclusive `start-end`
