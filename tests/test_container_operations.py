@@ -282,13 +282,19 @@ def test_unknown_filters_are_errors(runtime):
 
 
 def test_network_inventory_and_scoped_attachments(runtime):
+    runtime.configuration['pod'] = {'WEB': {}}
+    runtime.native.append(dict(native('WEB-infra'), IsInfra=True))
+
     records = json.loads(views.show(runtime, 'networks', raw=True))
     assert records[1]['name'] == 'MISSING' and records[1]['state'] == 'Missing'
     network = records[0]
     assert network['interface'] == 'pd-LAN' and network['vrf'] == 'BLUE'
     assert network['subnets'][0]['gateway'] == '192.0.2.1'
-    assert len(network['attachments']) == 2
+    assert {(item['name'], item['type']) for item in network['attachments']} == {
+        ('DNS', 'Container'), ('STOPPED', 'Container'), ('WEB', 'Pod')}
     output = views.show(runtime, 'networks', name='LAN')
+    rows = [line.split()[:2] for line in output.splitlines()]
+    assert ['Name', 'Type'] in rows and ['WEB', 'Pod'] in rows and ['DNS', 'Container'] in rows
     assert '192.0.2.10/24' in output and '2001:db8::10/64' in output
     assert 'MISSING' not in output
 

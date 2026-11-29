@@ -167,11 +167,13 @@ def connections(item, networks, configuration):
 
 
 def attachment_table(records, *, owners=False):
-    headers = ['Container / Pod' if owners else 'Network', 'Interface', 'Host veth', 'Addresses', 'MAC address']
+    headers = ['Name', 'Type'] if owners else ['Network']
+    headers.extend(['Interface', 'Host veth', 'Addresses', 'MAC address'])
     rows = []
     for item in records:
-        row = [item['container'] if owners else item['network'], item['interface'] or '—', item['host_veth'] or '—',
-               ', '.join(item['addresses']) or '—', item['mac'] or '—']
+        row = [item['name'], item['type']] if owners else [item['network']]
+        row.extend([item['interface'] or '—', item['host_veth'] or '—',
+                    ', '.join(item['addresses']) or '—', item['mac'] or '—'])
         rows.append(row)
     return tabulate(rows, headers=headers, disable_numparse=True)
 
@@ -410,10 +412,13 @@ def network_records(runtime, name=None):
     for container in native_containers(runtime):
         owner = container['Name']
         if container.get('IsInfra') and owner in infra_names:
-            owner = 'pod ' + infra_names[owner]
+            pod = infra_names[owner]
+            identity = {'name': pod, 'type': 'Pod', 'container': 'pod ' + pod}
+        else:
+            identity = {'name': owner, 'type': 'Container', 'container': owner}
         for attachment in connections(container, networks, configuration):
             if attachment['network'] in attachments:
-                attachments[attachment['network']].append({'container': owner, **attachment})
+                attachments[attachment['network']].append({**identity, **attachment})
     result = []
     for value in sorted(names):
         item = networks.get(value, {})
