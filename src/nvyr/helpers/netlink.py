@@ -17,7 +17,7 @@ import socket
 import time
 
 from nvyr.errors import RouterError, ValidationError
-from nvyr.helpers import dhcp6, dhcp_options, vrf_rules, interface_ip, macsec, vxlan
+from nvyr.helpers import dhcp6, dhcp_options, gre, vrf_rules, interface_ip, macsec, vxlan
 
 log = logging.getLogger(__name__)
 
@@ -465,6 +465,45 @@ class Macvlan(ParentLink):
         return super().configure(kernel, spec, baseline) or changed
 
 
+class GRE(LinkType):
+    virtual = True
+    keymap = {key: field for key, field in LINK_KEYMAP.items() if key != 'mac'} | {
+        'tunnel': NetlinkKey('', ('NVYR_GRE_SETTINGS',))}
+
+    def __init__(self, kind):
+        self.kernel_kind = kind
+
+    def dependencies(self, spec):
+        dev = spec['attributes']['tunnel']['dev']
+        return super().dependencies(spec) + ((dev,) if dev else ())
+
+    def validate(self, spec, links, previous=None):
+        options = spec['attributes'].get('tunnel', {})
+        # A fixed peer must match this driver's native family.
+        if not options.get('remote') or ipaddress.ip_address(options['remote']).version != (
+                6 if self.kernel_kind.startswith('ip6') else 4):
+            raise ValidationError(f"{spec['name']}: invalid GRE remote endpoint")
+        # A supplied underlay must be a kernel interface name.
+        if options.get('dev'):
+            interface_name(options['dev'])
+
+    def create(self, kernel, spec):
+        from nvyr.helpers.bridge_netlink import write
+
+        write('ip', 'link', 'add', 'name', spec['name'], *gre.arguments(self.kernel_kind, spec['attributes']['tunnel']))
+
+    def snapshot(self, kernel, spec, device):
+        # Routed GRE uses endpoint addresses in IFLA_ADDRESS instead of Ethernet MACs.
+        return {key: value for key, value in super().snapshot(kernel, spec, device).items() if key != 'tunnel'}
+
+    def configure(self, kernel, spec, baseline):
+        attrs = dict(spec['attributes'])
+        changed = gre.configure(kernel, spec['name'], self.kernel_kind, attrs.pop('tunnel'))
+        if changed:
+            kernel.refresh(spec['name'])
+        return super().configure(kernel, dict(spec, attributes=attrs), baseline) or changed
+
+
 class VXLAN(LinkType):
     virtual = True
     kernel_kind = 'vxlan'
@@ -621,7 +660,8 @@ class Bridge(LinkType):
 
 TYPES = {'ethernet': LinkType(), 'dummy': Dummy(), 'loopback': Loopback(), 'vrf': VRF(),
          'virtual-ethernet': VirtualEthernet(), 'vlan': VLAN(), 'bridge': Bridge(), 'bond': Bond(),
-         'wireguard': WireGuard(), 'macsec': Macsec(), 'macvlan': Macvlan(), 'vxlan': VXLAN()}
+         'wireguard': WireGuard(), 'macsec': Macsec(), 'macvlan': Macvlan(), 'vxlan': VXLAN(),
+         **{kind: GRE(kind) for kind in gre.KINDS}}
 
 
 def register_type(name, driver):

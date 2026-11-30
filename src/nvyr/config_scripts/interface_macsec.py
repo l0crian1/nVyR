@@ -5,6 +5,10 @@ from nvyr.helpers import interfaces, netlink
 from nvyr.tree import lookup
 
 
+def apply_after(effective):
+    return interfaces.source_interface_owners(effective, 'macsec', ('tunnel',))
+
+
 def get_config(context):
     return {
         'interfaces': lookup(context.effective, ('interfaces', 'macsec'), {}),

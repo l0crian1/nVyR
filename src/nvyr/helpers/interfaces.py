@@ -20,6 +20,8 @@ def visible_link(device):
     """Exclude infrastructure devices using native metadata, never name prefixes."""
     link_type = device.get('link_type')
     kind = device.get('linkinfo', {}).get('info_kind')
+    if kind in {'gre', 'gretap', 'ip6gre', 'ip6gretap'}:
+        return device['linkinfo'].get('info_data', {}).get('remote') not in (None, 'any', '0.0.0.0', '::')
     # PIM register devices have no kind; Ethernet tunnels still need kind checks.
     return link_type not in {'pimreg', 'ipip', 'tunnel', 'tunnel6', 'gre', 'ipgre', 'ip6gre'} and kind not in {
         'vrf', 'ipip', 'gre', 'gretap', 'erspan', 'ip6gre', 'ip6gretap', 'ip6erspan',
@@ -241,6 +243,16 @@ def configured(configuration):
     """Shared inventory for interface consumers, independent of parent type."""
     for profiles in configuration.get('interfaces', {}).values():
         yield from instances(profiles)
+
+
+def source_interface_owners(configuration, kind, candidates=None):
+    """Order a lower link's configuration script before the tunnel or child using it."""
+    profiles = configuration.get('interfaces', {})
+    sources = {entry['source-interface'] for entry in profiles.get(kind, {}).values() if 'source-interface' in entry}
+    if not sources:
+        return ()
+    return tuple(owner for owner in (profiles if candidates is None else candidates)
+                 if owner != kind and any(name in sources for name, _ in instances(profiles.get(owner, {}))))
 
 
 def vlan_definitions(configuration):

@@ -149,6 +149,9 @@ def verify_bridges(configuration):
                 raise ValidationError(f'{member_path}: bridge interfaces and their VIFs cannot be bridge members')
 
             profile = inventory[name]
+            # Only GRETAP carries Ethernet frames across a GRE bridge port.
+            if profile.get('encapsulation', {}).keys() & {'gre', 'ip6gre'}:
+                raise ValidationError(f'{member_path}: use GRETAP for an Ethernet member port')
             # L3 configuration belongs on the bridge or its VIF, not on a switched port.
             if any(key in profile for key in ('address', 'vrf', 'dhcpv6-options', 'dhcpv6-pd')):
                 raise ValidationError(f'{member_path}: member cannot have addresses, DHCP or a direct VRF assignment')

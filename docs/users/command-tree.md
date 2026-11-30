@@ -6092,6 +6092,102 @@ set
 │   │   ├── mtu <1280-65535>
 │   │   ├── source-interface <interface>
 │   │   └── vrf <name>
+│   ├── tunnel <tunN>
+│   │   ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
+│   │   ├── description <text>
+│   │   ├── disable
+│   │   ├── encapsulation
+│   │   │   ├── gre
+│   │   │   │   ├── input
+│   │   │   │   │   ├── checksum
+│   │   │   │   │   ├── key <key>
+│   │   │   │   │   └── sequence
+│   │   │   │   ├── key <key>
+│   │   │   │   └── output
+│   │   │   │       ├── checksum
+│   │   │   │       ├── key <key>
+│   │   │   │       └── sequence
+│   │   │   ├── gretap
+│   │   │   │   ├── input
+│   │   │   │   │   ├── checksum
+│   │   │   │   │   ├── key <key>
+│   │   │   │   │   └── sequence
+│   │   │   │   ├── key <key>
+│   │   │   │   └── output
+│   │   │   │       ├── checksum
+│   │   │   │       ├── key <key>
+│   │   │   │       └── sequence
+│   │   │   ├── ip6gre
+│   │   │   │   ├── input
+│   │   │   │   │   ├── checksum
+│   │   │   │   │   ├── key <key>
+│   │   │   │   │   └── sequence
+│   │   │   │   ├── key <key>
+│   │   │   │   └── output
+│   │   │   │       ├── checksum
+│   │   │   │       ├── key <key>
+│   │   │   │       └── sequence
+│   │   │   └── ip6gretap
+│   │   │       ├── input
+│   │   │       │   ├── checksum
+│   │   │       │   ├── key <key>
+│   │   │       │   └── sequence
+│   │   │       ├── key <key>
+│   │   │       └── output
+│   │   │           ├── checksum
+│   │   │           ├── key <key>
+│   │   │           └── sequence
+│   │   ├── firewall-mark <mark>
+│   │   ├── ip
+│   │   │   ├── accept-local
+│   │   │   ├── directed-broadcast <enable|disable>
+│   │   │   ├── disable-forwarding
+│   │   │   ├── log-martians <enable|disable>
+│   │   │   ├── promote-secondaries
+│   │   │   ├── receive-redirects <enable|disable>
+│   │   │   ├── route-localnet
+│   │   │   ├── send-redirects <enable|disable>
+│   │   │   └── source-route <enable|disable>
+│   │   ├── ipv6
+│   │   │   ├── accept-router-advertisements
+│   │   │   ├── address-generation <eui64|stable-privacy>
+│   │   │   ├── autoconf
+│   │   │   ├── disable
+│   │   │   ├── duplicate-address-detection
+│   │   │   │   ├── disable
+│   │   │   │   └── probes <number>
+│   │   │   ├── hop-limit <number>
+│   │   │   ├── link-local-address <address>
+│   │   │   ├── maximum-autoconf-addresses <number>
+│   │   │   ├── neighbor-reachable-time <duration>
+│   │   │   ├── neighbor-retransmit-interval <duration>
+│   │   │   ├── neighbor-stale-time <duration>
+│   │   │   ├── no-default-link-local
+│   │   │   ├── no-default-route
+│   │   │   ├── no-ra-mtu
+│   │   │   ├── proxy-ndp
+│   │   │   ├── receive-redirects <enable|disable>
+│   │   │   ├── source-route <disable|routing-header-2>
+│   │   │   └── temporary-addresses <disable|prefer-public|prefer-temporary>
+│   │   ├── link-group <0-4294967295>
+│   │   ├── mtu <1280-65535>
+│   │   ├── outer
+│   │   │   ├── ipv4
+│   │   │   │   ├── disable-path-mtu-discovery
+│   │   │   │   ├── ignore-df
+│   │   │   │   ├── tos <inherit|0-255>
+│   │   │   │   └── ttl <inherit|1-255>
+│   │   │   └── ipv6
+│   │   │       ├── allow-local-remote
+│   │   │       ├── encapsulation-limit <none|0-255>
+│   │   │       ├── flow-label <inherit|0-1048575>
+│   │   │       ├── hop-limit <inherit|1-255>
+│   │   │       └── traffic-class <inherit|0-255>
+│   │   ├── remote-address <address>
+│   │   ├── source-address <address>
+│   │   ├── source-interface <name>
+│   │   ├── source-vrf <name>
+│   │   └── vrf <name>
 │   ├── virtual-ethernet <vethN>
 │   │   ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
 │   │   ├── description <text>
@@ -12950,6 +13046,7 @@ operational mode
 │   │   ├── queues
 │   │   ├── statistics
 │   │   ├── transceiver
+│   │   ├── tunnel [<tunN>]
 │   │   ├── vxlan [<vxlanN>]
 │   │   │   ├── fdb
 │   │   │   └── vni

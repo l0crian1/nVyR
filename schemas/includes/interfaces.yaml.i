@@ -14,3 +14,4 @@ interfaces:
     - file: interfaces/macsec.yaml.i
     - file: interfaces/macvlan.yaml.i
     - file: interfaces/vxlan.yaml.i
+    - file: interfaces/tunnel.yaml.i

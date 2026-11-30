@@ -13048,6 +13048,41 @@
                 }
               }
             },
+            "tunnel": {
+              "kind": "tag_node",
+              "optional_value": true,
+              "description": "GRE tunnel endpoints, underlay and administrative state",
+              "command": {
+                "argv": [
+                  "tunnel.nvyr.op",
+                  "show",
+                  "--interface",
+                  "@4"
+                ]
+              },
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "tun[0-9]{1,12}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "tunN": "Tunnel interface name"
+              },
+              "suggestors": [
+                {
+                  "name": "interfaces",
+                  "args": {
+                    "prefix": "tun"
+                  }
+                }
+              ]
+            },
             "detail": {
               "kind": "leaf_node",
               "description": "Detailed interface information",

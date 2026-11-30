@@ -9,11 +9,7 @@ ROOT = ('interfaces', 'macvlan')
 
 
 def apply_after(effective):
-    tunnels = lookup(effective, ('interfaces', 'vxlan'), {})
-    profiles = lookup(effective, ROOT, {})
-    if any(profile.get('source-interface') in tunnels for profile in profiles.values()):
-        return ('vxlan',)
-    return ()
+    return interfaces.source_interface_owners(effective, 'macvlan', ('vxlan', 'tunnel'))
 
 
 def get_config(context):

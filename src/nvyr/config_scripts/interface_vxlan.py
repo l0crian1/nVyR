@@ -6,6 +6,10 @@ from nvyr.tree import lookup
 ROOT = ('interfaces', 'vxlan')
 
 
+def apply_after(effective):
+    return interfaces.source_interface_owners(effective, 'vxlan', ('tunnel',))
+
+
 def get_config(context):
     return {
         'tunnels': lookup(context.effective, ROOT, {}),

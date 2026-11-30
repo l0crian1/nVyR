@@ -121,6 +121,13 @@
     ]
   },
   {
+    "script": "tunnel",
+    "priority": 13,
+    "paths": [
+      "interfaces tunnel <name>"
+    ]
+  },
+  {
     "script": "vxlan",
     "priority": 13,
     "paths": [

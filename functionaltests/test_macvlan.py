@@ -1,6 +1,6 @@
 """Verify local EVPN gateway forwarding across a move with the host's cached MAC."""
 
-from contextlib import closing, contextmanager, ExitStack
+from contextlib import ExitStack
 from importlib.resources import files
 import json
 import os
@@ -9,37 +9,23 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 import pytest
-from pyroute2 import netns
 
 from functionaltests.mpls_peer import processes
+from functionaltests.native_network import managed_links
 from functionaltests.test_evpn import attach_host, configuration, ip, run, setup_leaf, wait_for_route
 from nvyr.config_scripts import interface_bridge, interface_macvlan
 from nvyr.controller import Controller
 from nvyr.engine import Engine
 from nvyr.helpers import interfaces as link_interfaces
-from nvyr.helpers import interface_ip, vxlan
+from nvyr.helpers import vxlan
 from nvyr.modules import registry
 from nvyr.netlink_daemon import dispatch
 from nvyr.schema import Schema
 from nvyr.storage import Store
-from nvyr.helpers.dhcp import DHCP
-from nvyr.helpers.link_manager import Manager
-from nvyr.helpers.netlink import Kernel
 from nvyr.helpers.process import cmd
 from nvyr.op_scripts import interfaces
 
 GATEWAY_MAC = '02:00:00:00:10:01'
-
-
-@contextmanager
-def managed_links(namespace, directory):
-    netns.pushns(namespace)
-    try:
-        with closing(Kernel()) as kernel:
-            kernel.ip_controller = interface_ip.Controller(secret=directory / 'secret', profile=directory / 'sysctl.conf')
-            yield Manager(kernel, DHCP(directory / 'dhcp'), directory / 'state')
-    finally:
-        netns.popns()
 
 
 def configure_gateway(leaf, mode, directory):
