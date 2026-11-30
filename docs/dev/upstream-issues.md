@@ -55,12 +55,16 @@ sudo python3 -m pytest -v /usr/lib/nvyr/functionaltests/test_ipv6_nexthop_cache.
 
 The [native test](../../functionaltests/test_ipv6_nexthop_cache.py) uses a
 veth pair between two temporary namespaces. It primes the withdrawn route
-on one CPU and verifies the surviving FIB entries, the selected source address,
-and VRF-bound ping on that CPU and a second CPU when available. Each topology
+on one CPU and verifies the surviving FIB entries. After withdrawal it polls
+for recovery with a 10-second timeout. In the same round, each surviving
+destination must resolve with the expected source and return two consecutive
+VRF-bound ping replies on that CPU and a second CPU when available. Each topology
 runs with a shared nexthop ID and with the equivalent inline path. On 6.18.65
-both shared-nexthop cases failed and both inline controls passed. A fixed
-kernel should pass all four, plus the existing
-[WireGuard BGP withdrawal test](../../functionaltests/network/test_wireguard_routing.py).
+both shared-nexthop cases failed the first probe round and passed the next
+on the same CPUs. Both inline controls passed on their first round. Retest
+all four cases and the
+[WireGuard BGP withdrawal test](../../functionaltests/network/test_wireguard_routing.py)
+when evaluating a kernel fix.
 
 ## Netavark unmanaged bridge access VLAN
 

@@ -6,7 +6,6 @@ The outage case restores its native peer's link, addresses and return route.
 Incompatible with removing the
 NVYRLEFT VRF, its WireGuard interface or the native routed-peer BGP process.
 """
-from contextlib import contextmanager
 import json
 import subprocess
 
@@ -52,17 +51,19 @@ def expect_route(family, destination, gateway, *, protocol='static'):
     print(f"IPv{family} FIB: {installed[0]['dst']} via {gateway} dev wg42076 ({protocol})")
 
 
-@contextmanager
-def capture_packet(namespace, interface, expression):
+def captured_ping(namespace, interface, expression, command):
     process = subprocess.Popen(['ip', 'netns', 'exec', namespace, 'tcpdump', '-l', '-nn', '-v',
                                 '-i', interface, '-c', '1', expression],
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
         assert 'listening on' in process.stderr.readline()
-        yield
-        output, error = process.communicate(timeout=5)
-        assert process.returncode == 0 and output.strip(), (output, error)
-        print(f'Captured on {namespace}/{interface}: {output.strip()}')
+        status, output = rc_cmd(command)
+        try:
+            packet, error = process.communicate(timeout=5)
+        except subprocess.TimeoutExpired:
+            return status, output, ''
+        assert process.returncode == 0, error
+        return status, output, packet.strip()
     finally:
         if process.poll() is None:
             process.terminate()
@@ -73,13 +74,24 @@ def traffic(family, destination, *, specific=True, succeeds=True):
     namespace = 'nvyr-routed-left' if specific else 'nvyr-routed-right'
     interface = 'wg77' if specific else 'wg76'
     protocol = 'icmp and icmp[0] = 8' if family == 4 else 'icmp6 and ip6[40] = 128'
-    with capture_packet(namespace, interface, f'{protocol} and dst host {destination}'):
-        status, output = rc_cmd(['ping', f'-{family}', '-n', '-I', 'NVYRLEFT',
-                                 '-c', '2', '-i', '0.2', '-W', '1', destination])
-        if succeeds:
-            assert status == 0 and ', 0% packet loss' in output, output
-        else:
-            assert status == 1 and '100% packet loss' in output, output
+
+    def probe():
+        return captured_ping(namespace, interface, f'{protocol} and dst host {destination}',
+                             ['ping', f'-{family}', '-n', '-I', 'NVYRLEFT',
+                              '-c', '2', '-i', '0.2', '-W', '1', destination])
+
+    def reached_peer(result):
+        status, output, packet = result
+        return status == 0 and ', 0% packet loss' in output and bool(packet)
+
+    if succeeds:
+        _, _, packet = wait_for(probe, reached_peer, timeout=20,
+                                description=f'two consecutive replies from {destination} through {namespace}/{interface}')
+    else:
+        status, output, packet = probe()
+        assert status == 1 and '100% packet loss' in output, output
+        assert packet, f'Expected the conflicting request on {namespace}/{interface}'
+    print(f'Captured on {namespace}/{interface}: {packet}')
     print(f'IPv{family} {destination}: ' + ('2/2 replies' if succeeds else '0/2 replies, expected conflict'))
 
 
@@ -145,10 +157,11 @@ def test_unavailable_specific_peer_does_not_fall_back_to_broad_peer(config, case
     cmd(['ip', '-n', 'nvyr-routed-left', 'link', 'set', 'wg77', 'down'])
     try:
         # FIB fallback does not make WireGuard try another peer when its selected peer is down.
-        with capture_packet('nvyr-routed-left', 'veth42074', 'udp dst port 52077'):
-            status, output = rc_cmd(['ping', f'-{family}', '-n', '-I', 'NVYRLEFT',
-                                     '-c', '2', '-i', '0.2', '-W', '1', inside])
-            assert status == 1 and '100% packet loss' in output, output
+        status, output, packet = captured_ping('nvyr-routed-left', 'veth42074', 'udp dst port 52077',
+                                               ['ping', f'-{family}', '-n', '-I', 'NVYRLEFT',
+                                                '-c', '2', '-i', '0.2', '-W', '1', inside])
+        assert status == 1 and '100% packet loss' in output, output
+        assert packet, 'Expected an encapsulated packet toward the unavailable peer'
         print(f'IPv{family}: specific peer down, 0/2 replies despite route via broad peer')
     finally:
         cmd(['ip', '-n', 'nvyr-routed-left', 'link', 'set', 'wg77', 'up'])
@@ -159,8 +172,6 @@ def test_unavailable_specific_peer_does_not_fall_back_to_broad_peer(config, case
         cmd(['ip', '-n', 'nvyr-routed-left', '-6', 'route', 'replace', '2001:db8:77::1/128',
              'dev', 'wg77'])
 
-    wait_for(lambda: rc_cmd(['ping', f'-{family}', '-n', '-I', 'NVYRLEFT', '-c', '1', '-W', '1', inside]),
-             lambda result: result[0] == 0, timeout=20, description='specific peer recovery')
     traffic(family, inside)
 
 

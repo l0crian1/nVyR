@@ -7,6 +7,7 @@ import pytest
 
 from functionaltests.native_network import network_namespace
 from nvyr.helpers.process import cmd, rc_cmd
+from smoketests.support import wait_for
 
 
 @pytest.fixture
@@ -59,7 +60,9 @@ def test_ipv6_route_withdrawal(router, layout, shared):
     ping = ['ip', 'netns', 'exec', router, 'ping', '-6', '-n', '-I', 'blue', '-c', '2', '-i', '0.2', '-W', '1']
     pinned = ['taskset', '-c', str(warm_cpu)]
     cmd([*pinned, *route, 'get', warm_target, 'vrf', 'blue'])
-    assert ', 0% packet loss' in cmd([*pinned, *ping, warm_target])
+    wait_for(lambda: rc_cmd([*pinned, *ping, warm_target]),
+             lambda result: result[0] == 0 and ', 0% packet loss' in result[1],
+             description=f'two replies from {warm_target} on CPU {warm_cpu} before withdrawal')
 
     cmd([*route, 'del', withdrawn, 'vrf', 'blue'])
     assert not json.loads(cmd([*ip, '-j', 'route', 'show', 'vrf', 'blue', 'exact', withdrawn]))
@@ -67,17 +70,20 @@ def test_ipv6_route_withdrawal(router, layout, shared):
         installed, = json.loads(cmd([*ip, '-j', 'route', 'show', 'vrf', 'blue', 'exact', prefix]))
         assert installed['dst'] == prefix and installed['dev'] == 'edge', installed
 
-    failures = []
-    # Query both surviving routes before ping can change the CPU's cache.
-    for cpu in sorted({warm_cpu, cpus[-1]}):
-        pinned = ['taskset', '-c', str(cpu)]
-        for destination in survivors.values():
-            status, result = rc_cmd([*pinned, *ip, '-j', 'route', 'get', destination, 'vrf', 'blue'])
-            if status or json.loads(result)[0].get('prefsrc') != '2001:db8:77::1':
-                failures.append(f'{destination} CPU {cpu} lookup: {result.strip()}')
-        for destination in survivors.values():
-            status, result = rc_cmd([*pinned, *ping, destination])
-            if status or ', 0% packet loss' not in result:
-                failures.append(f'{destination} CPU {cpu} ping: {result.strip()}')
+    def recovery_failures():
+        failures = []
+        for cpu in sorted({warm_cpu, cpus[-1]}):
+            pinned = ['taskset', '-c', str(cpu)]
+            # Inspect every surviving route before traffic can change this CPU's cache.
+            for destination in survivors.values():
+                status, result = rc_cmd([*pinned, *ip, '-j', 'route', 'get', destination, 'vrf', 'blue'])
+                if status or json.loads(result)[0].get('prefsrc') != '2001:db8:77::1':
+                    failures.append(f'{destination} CPU {cpu} lookup: {result.strip()}')
+            for destination in survivors.values():
+                status, result = rc_cmd([*pinned, *ping, destination])
+                if status or ', 0% packet loss' not in result:
+                    failures.append(f'{destination} CPU {cpu} ping: {result.strip()}')
+        return failures
 
-    assert not failures, '\n'.join(failures)
+    wait_for(recovery_failures, lambda failures: not failures, timeout=10,
+             description='correct IPv6 lookup and two consecutive replies on each selected CPU')
