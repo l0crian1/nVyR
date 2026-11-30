@@ -6,12 +6,40 @@ import json
 import os
 import shlex
 import socket
+import subprocess
 import tempfile
 
 from nvyr.helpers import container_config
 from nvyr.helpers.process import cmd
 from smoketests.assertions import assert_config_names_unused, assert_container_running, assert_not_in
-from smoketests.support import configuration_case
+from smoketests.support import configuration_case, wait_for
+
+
+@contextmanager
+def tagged_dhcp_server(namespace, directory, mac):
+    """Serve one reserved address exclusively on the peer's VLAN 20 interface."""
+    subnet = {'id': 1, 'subnet': '192.0.2.0/24', 'interface': 'mvt20', 'match-client-id': False,
+              'reservations': [{'hw-address': mac, 'ip-address': '192.0.2.5'}],
+              'valid-lifetime': 45, 'renew-timer': 4, 'rebind-timer': 30,
+              'option-data': [{'name': 'routers', 'data': '192.0.2.1'},
+                              {'name': 'domain-name-servers', 'data': '192.0.2.53'}]}
+    settings = {'interfaces-config': {'interfaces': ['mvt20']}, 'subnet4': [subnet],
+                'lease-database': {'type': 'memfile', 'persist': False},
+                'loggers': [{'name': 'kea-dhcp4', 'severity': 'INFO',
+                             'output-options': [{'output': 'stdout'}]}]}
+    config_file = directory / 'server.json'
+    config_file.write_text(json.dumps({'Dhcp4': settings}))
+    log = directory / 'server.log'
+    env = os.environ | {'KEA_PIDFILE_DIR': str(directory), 'KEA_DHCP_DATA_DIR': str(directory)}
+    with log.open('w') as stdout:
+        daemon = subprocess.Popen(['ip', 'netns', 'exec', namespace, 'kea-dhcp4', '-c', str(config_file)],
+                                  env=env, stdout=stdout, stderr=subprocess.STDOUT)
+        try:
+            wait_for(log.read_text, lambda text: 'DHCP4_STARTED' in text, description='tagged DHCP server')
+            yield log
+        finally:
+            daemon.terminate()
+            daemon.wait(timeout=10)
 
 
 IDLE_SCRIPT = "trap 'exit 0' TERM INT; while :; do sleep 3600 & wait \"$!\"; done"
