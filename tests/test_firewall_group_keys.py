@@ -16,6 +16,9 @@ VALUES = {
     'packet-type': ('host', 'multicast'),
     'inbound-interface': ('eth1', 'eth2'),
     'outbound-interface': ('eth1', 'eth2'),
+    'inbound-interface-kind': ('veth', 'bridge'),
+    'outbound-interface-kind': ('vlan', 'vxlan'),
+    'inbound-port-pvid': ('10', '20'),
     'inbound-link-group': ('10', '20'),
     'outbound-link-group': ('10', '20'),
     'inbound-bridge': ('br0', 'br1'),
@@ -25,12 +28,16 @@ VALUES = {
     'arp-sender-mac': ('02:00:00:00:00:01', '02:00:00:00:00:02'),
     'arp-target-mac': ('02:00:00:00:00:01', '02:00:00:00:00:02'),
     'vlan-id': ('10', '20'),
+    'vlan-ether-type': ('ipv4', 'ipv6'),
     'vlan-priority': ('1', '2'),
     'source-mac': ('02:00:00:00:00:01', '02:00:00:00:00:02'),
     'destination-mac': ('02:00:00:00:00:01', '02:00:00:00:00:02'),
     'packet-mark': ('1-10', '5-20'),
     'connection-mark': ('1-10', '5-20'),
     'dscp': ('1-10', '5-20'),
+    'ecn': ('ect0', 'ce'),
+    'next-header': ('ipv6-frag', 'udp'),
+    'routing-header-type': ('2', '4'),
     'protocol': ('tcp', 'udp'),
     'tcp-flags': ('syn,not ack', 'syn,ack'),
     'icmp-type': ('echo-request', 'echo-reply'),
@@ -49,8 +56,11 @@ FIELDS = [field for field, metadata in NFT_KEYMAP.items() if metadata.size and f
 
 
 def families_for(field):
-    if field.startswith('arp-') or field in {'inbound-bridge', 'outbound-bridge', 'ether-type'}:
+    if field.startswith(('arp-', 'ipv4-', 'ipv6-')) or field in {
+            'inbound-bridge', 'outbound-bridge', 'inbound-port-pvid', 'ether-type'}:
         return ('bridge',)
+    if field in {'next-header', 'routing-header-type', 'nd-target-address'}:
+        return ('ipv6',)
     return ('ipv4', 'ipv6', 'inet')
 
 
@@ -70,7 +80,7 @@ def values_for(field, family):
         return '100-200', '150-250'
     if field.endswith(('-packets', '-bytes', '-average-packet-size')):
         return '1', '2'
-    return VALUES[field]
+    return VALUES[field.removeprefix('ipv4-').removeprefix('ipv6-')]
 
 
 def verify(kind, family, group):
@@ -88,6 +98,8 @@ def test_one_different_component_is_a_distinct_key(kind, family, field):
         pytest.skip('family-specific field')
 
     protocol = ('icmp' if family == 'ipv4' else 'ipv6-icmp') if field.startswith('icmp-') else 'tcp'
+    if field == 'nd-target-address':
+        protocol = 'ipv6-icmp'
     group = {'match': {'protocol': True}, 'entry': {
         'A': {'protocol': protocol}, 'B': {'protocol': protocol},
     }}

@@ -1,6 +1,10 @@
 children: # group entry fields
 
   include_schema:
+  - file: firewall/ecn.yaml.i
+  - file: firewall/nd-target-address.yaml.i
+  - file: firewall/next-header.yaml.i
+  - file: firewall/routing-header-type.yaml.i
   - file: firewall/connection-entry_ipv6.yaml.i
   - file: nftables/icmpv6-type.yaml.i
     replace:

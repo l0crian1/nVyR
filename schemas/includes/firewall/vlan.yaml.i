@@ -19,3 +19,8 @@ vlan:
         integer-range: {minimum: 0, maximum: 7}
       hints:
         0-7: VLAN priority code point
+
+    include_schema:
+    - file: firewall/ether-type.yaml.i
+      add:
+        /negatable: true

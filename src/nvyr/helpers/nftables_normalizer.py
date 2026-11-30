@@ -27,10 +27,12 @@ from nvyr.tree import lookup
 
 
 _FIELDS = {}
+_BRIDGE_FIELDS = {}
 for _family in ('ipv4', 'ipv6'):
     for _name, _definition in NFT_KEYMAP.items():
         if _definition.side == 'left':
-            _FIELDS[nft_field_expression(_name, _family)] = _name
+            index = _BRIDGE_FIELDS if _definition.path[:1] in {('ipv4',), ('ipv6',)} else _FIELDS
+            index[nft_field_expression(_name, _family)] = _name
 
 _STATUS_FLAGS = {
     1: 'expected', 2: 'seen-reply', 4: 'assured', 8: 'confirmed',
@@ -93,7 +95,7 @@ def _comment(value, *, identifier):
     return result
 
 
-def _field(expression):
+def _field(expression, *, bridge_key=False):
     if not isinstance(expression, dict) or len(expression) != 1:
         raise _Unsupported('Unknown packet field')
 
@@ -107,6 +109,11 @@ def _field(expression):
         if name in ('sport', 'dport') and (protocol in NFT_PORT_PROTOCOLS or protocol == 'th'):
             protocol = 'th'
         text = f'{protocol} {name}'
+    elif 'exthdr' in expression:
+        header = expression['exthdr']
+        text = header['name'] + ' ' + header['field'] if 'field' in header else 'exthdr ' + header['name']
+    elif 'ip option' in expression and set(expression['ip option']) == {'name'}:
+        text = 'ip option ' + expression['ip option']['name']
     elif 'meta' in expression:
         name = expression['meta']['key']
         text = name if name in ('iifname', 'oifname') else f'meta {name}'
@@ -121,20 +128,19 @@ def _field(expression):
 
     if text == 'meta sdifname':
         return 'inbound-interface'
-    if text == 'meta oifkind':
-        return 'outbound-interface-kind'
     if text == 'meta nfproto':
         return 'address-family'
-    if text == 'vlan type':
-        return 'vlan-ether-type'
+    if bridge_key and text in _BRIDGE_FIELDS:
+        return _BRIDGE_FIELDS[text]
     if text not in _FIELDS:
         raise _Unsupported('Unknown packet field')
     return _FIELDS[text]
 
 
-def _fields(expression):
+def _fields(expression, group=''):
     parts = expression.get('concat', [expression])
-    return [_field(part) for part in parts]
+    bridge_key = isinstance(group, str) and group.removeprefix('@').startswith(('bridge_map_', 'bridge_match_group_'))
+    return [_field(part, bridge_key=bridge_key) for part in parts]
 
 
 def _status(value):
@@ -250,7 +256,20 @@ def _match(match, table):
     if isinstance(expression, dict) and '&' in expression:
         expression, mask = expression['&']
 
-    fields = _fields(expression)
+    if mask in (0x1fff, 0x2000, 0x4000) and expression == {'payload': {'protocol': 'ip', 'field': 'frag-off'}}:
+        key = {0x1fff: 'fragment-offset', 0x2000: 'fragment-more-fragments', 0x4000: 'fragment-dont-fragment'}[mask]
+        fields = [key]
+        if key != 'fragment-offset' and value in (0, mask) and comparison == '==':
+            return {key: 'set' if value else 'clear'}
+        if key == 'fragment-offset':
+            mask = None
+    else:
+        fields = _fields(expression, value)
+    if fields == ['fragment-more-fragments'] and mask is None and comparison == '==' and value in (0, 1):
+        return {'fragment-more-fragments': 'set' if value else 'clear'}
+    if fields[0].startswith(('ip-option-', 'extension-header-')) and isinstance(value, bool) and comparison == '==':
+        return {fields[0]: 'exists' if value else 'missing'}
+
     if fields == ['connection-label']:
         return _label_match(value, mask, comparison)
     if mask is not None and fields != ['tcp-flags'] and (len(fields) != 1 or not NFT_KEYMAP.get(fields[0]) or
@@ -293,6 +312,10 @@ def _match(match, table):
         comparison = '=='
     if comparison != '==':
         raise _Unsupported('Unsupported comparison')
+
+    # Zone dispatch reports a literal VRF link kind; user rules can also supply a set of kinds.
+    if field in {'inbound-interface-kind', 'outbound-interface-kind'} and isinstance(value, str):
+        return {field: value}
 
     values = value['set'] if isinstance(value, dict) and set(value) == {'set'} else [value]
     if field == 'tcp-flags':
@@ -366,7 +389,7 @@ def _map_reference(mapping, table):
         return {'zone-dispatch': native, 'map-fields': _fields(mapping['key'])}
     if kind != 'map':
         raise _Unsupported('Unknown map reference')
-    return {'map': name, 'map-fields': _fields(mapping['key'])}
+    return {'map': name, 'map-fields': _fields(mapping['key'], native)}
 
 
 def _element(value, table, datatypes=(), fields=()):
@@ -715,7 +738,7 @@ def _configured_fields(group, configuration):
     datatypes = [nft_field_type(field, family)[0] for field in fields]
     native_type = group['type']
     if isinstance(native_type, dict) and 'typeof' in native_type:
-        compatible = fields == _fields(native_type['typeof'])
+        compatible = fields == _fields(native_type['typeof'], group['name'])
     else:
         compatible = datatypes == _list(native_type)
     if not compatible:
@@ -773,7 +796,7 @@ def _group(group, *, mapping, configuration):
         result['zone-hook'] = group['name'].split('_')[-1]
     native_type = group['type']
     if isinstance(native_type, dict) and 'typeof' in native_type:
-        native_fields = _fields(native_type['typeof'])
+        native_fields = _fields(native_type['typeof'], group['name'])
         family = group['name'].split('_', 1)[0]
         result['key-datatypes'] = [nft_field_type(field, family)[0] or field for field in native_fields]
         result['match-fields'] = native_fields

@@ -97,3 +97,47 @@ include_schema:
           validators:
             mac:
               unicast: false
+    /children/match/children/ipv4:
+      kind: node
+      anchor: true
+      description: IPv4 lookup fields
+      children:
+
+        ecn: {kind: leaf_node, valueless: true, description: Include ecn in lookup key}
+    /children/entry/children/ipv4:
+      kind: node
+      anchor: true
+      description: IPv4 lookup fields
+      children:
+
+        include_schema:
+        - file: firewall/ecn.yaml.i
+    /children/match/children/ipv6:
+      kind: node
+      anchor: true
+      description: IPv6 lookup fields
+      children:
+
+        ecn: {kind: leaf_node, valueless: true, description: Include ecn in lookup key}
+
+        nd-target-address: {kind: leaf_node, valueless: true, description: Include nd-target-address in lookup key}
+
+        next-header: {kind: leaf_node, valueless: true, description: Include next-header in lookup key}
+
+        routing-header-type: {kind: leaf_node, valueless: true, description: Include routing-header-type in lookup key}
+    /children/entry/children/ipv6:
+      kind: node
+      anchor: true
+      description: IPv6 lookup fields
+      children:
+
+        include_schema:
+        - file: firewall/ecn.yaml.i
+        - file: firewall/nd-target-address.yaml.i
+        - file: firewall/next-header.yaml.i
+        - file: firewall/routing-header-type.yaml.i
+    /children/match/children/inbound-port-pvid: {kind: leaf_node, valueless: true, description: Include ingress port PVID}
+    /children/entry/children/inbound-port-pvid:
+      include_schema:
+      - file: firewall/inbound-port-pvid.yaml.i
+        as: null

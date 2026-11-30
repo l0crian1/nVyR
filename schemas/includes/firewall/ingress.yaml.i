@@ -28,6 +28,7 @@ ingress:
           - /children/modify
           - /children/connection
           - /children/fib
+          - /children/outbound-interface-kind
           - /children/outbound-interface
           - /children/outbound-interface-group
           - /children/outbound-link-group
@@ -41,6 +42,11 @@ ingress:
               kind: leaf_node
               valueless: true
               description: Disable connection tracking for matching packets
+
+            /children/fragment:
+              include_schema:
+              - file: firewall/fragment_ipv4.yaml.i
+                as: null
 
             /children/vlan:
               include_schema:

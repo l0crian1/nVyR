@@ -11,6 +11,24 @@ rule:
   children: # rule
 
     include_schema:
+    - file: firewall/ecn.yaml.i
+      add:
+        /multi: true
+        /negatable: true
+    - file: firewall/nd-target-address.yaml.i
+      add:
+        /multi: true
+        /negatable: true
+    - file: firewall/next-header.yaml.i
+      replace:
+        /multi: true
+      add:
+        /negatable: true
+    - file: firewall/routing-header-type.yaml.i
+      add:
+        /multi: true
+        /negatable: true
+    - file: firewall/extension-header.yaml.i
     - file: firewall/modify.yaml.i
     - file: firewall/connection_ipv6.yaml.i
     - file: firewall/icmp-group-reference_ipv6.yaml.i

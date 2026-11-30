@@ -1,7 +1,13 @@
 children: # group entry
 
   include_schema:
+  - file: firewall/interface-kind.yaml.i
+    as: inbound-interface-kind
+  - file: firewall/interface-kind.yaml.i
+    as: outbound-interface-kind
   - file: firewall/vlan.yaml.i
+    remove:
+    - /children/ether-type/negatable
   - file: nftables/tcp-flags.yaml.i
     replace:
       /multi: false

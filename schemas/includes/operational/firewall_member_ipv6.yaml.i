@@ -2,6 +2,13 @@
 include_schema:
 - file: firewall/group-entry_ipv6.yaml.i
   remove:
+  - /inbound-interface-kind
+  - /outbound-interface-kind
+  - /ecn
+  - /vlan/children/ether-type
+  - /nd-target-address
+  - /next-header
+  - /routing-header-type
   - /description
   - /inbound-interface/depends
   - /outbound-interface/depends

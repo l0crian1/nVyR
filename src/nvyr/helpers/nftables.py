@@ -106,6 +106,7 @@ def verify_icmp(rule, path, family, mapping=None, match_group=None, excluded_gro
     # ICMP matching requires an explicit, family-specific protocol constraint.
     protocol = 'icmp' if family == 'ipv4' else 'ipv6-icmp'
     has_protocol = bool(rule.get('protocol')) or 'protocol' in match_fields({}, mapping, match_group)
+    has_protocol |= bool(fields & {'nd-target-address', 'ipv6-nd-target-address'})
     # A negated ICMP group supplies a positive header guard, not its entries' protocols.
     has_protocol = has_protocol or bool(set((excluded_group or {}).get('match', {})) & {'icmp-type', 'icmp-code'})
     if not has_protocol or match_protocols(rule, mapping, match_group, family=family) - {protocol}:

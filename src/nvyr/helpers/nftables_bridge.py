@@ -54,6 +54,9 @@ def rule_view(rule, path, groups):
             family, name = next(iter(options.items()))
             scopes.add(family)
             references.append((kind, family, name))
+            if family == 'bridge':
+                match = group_definition(groups, kind, family, name).get('match', {})
+                scopes.update(scope for scope in ('ipv4', 'ipv6') if scope in match)
             target[kind] = GROUP_NAMES[kind](family, name)
     if 'add-to-group' in flat:
         for field in ('source-address', 'destination-address'):

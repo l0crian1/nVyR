@@ -10,6 +10,7 @@ include_schema:
   - /children/match/children/connection/children/reply/children/destination-address
   - /children/match/children/source-address
   - /children/match/children/destination-address
+  - /children/match/children/ecn
   - /children/match/children/dscp
   - /children/match/children/icmp-type
   - /children/match/children/icmp-code
@@ -20,6 +21,7 @@ include_schema:
   - /children/entry/children/connection/children/reply/children/destination-address
   - /children/entry/children/icmp-type
   - /children/entry/children/icmp-code
+  - /children/entry/children/ecn
   - /children/entry/children/dscp
   - /children/entry/children/source-address
   - /children/entry/children/destination-address

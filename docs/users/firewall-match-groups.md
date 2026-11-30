@@ -416,3 +416,10 @@ for maximum values and update behavior.
 For all available connection fields and general rule options, see
 [firewall configuration](firewall.md) and the [command tree](command-tree.md).
 For entry-selected actions and translations, continue with [maps](firewall-maps.md).
+
+Interface-kind and tagged VLAN EtherType keys are available for match-groups
+and maps. Address-family groups can also key on ECN and IPv6 groups on the
+base next header, routing-header type, and ND target. Bridge-native groups
+can combine an ingress port PVID with a qualified IP field, for example
+`match inbound-port-pvid ipv6 nd-target-address`. Use those same field paths
+under `entry <id>` or `from-csv <feed> column`.

@@ -6,6 +6,16 @@ children: # firewall matches
     description: Trace matching packets through this and subsequent firewall rules
 
   include_schema:
+  - file: firewall/interface-kind.yaml.i
+    as: inbound-interface-kind
+    add:
+      /multi: true
+      /negatable: true
+  - file: firewall/interface-kind.yaml.i
+    as: outbound-interface-kind
+    add:
+      /multi: true
+      /negatable: true
   - file: nftables/tcp-flags.yaml.i
   - file: nftables/packet-length.yaml.i
   - file: firewall/fib.yaml.i

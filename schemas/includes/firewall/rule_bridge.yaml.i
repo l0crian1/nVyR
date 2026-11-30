@@ -142,13 +142,11 @@ include_schema:
       suggestors:
         interfaces: {}
     /children/ether-type:
-      kind: leaf_node
-      description: Ethernet payload protocol
-      negatable: true
-      validators:
-        regex: {pattern: '(ipv4|ipv6|arp|vlan|802\.1ad|0x[0-9A-Fa-f]{4})'}
-      hints:
-        ether-type: ipv4, ipv6, arp, vlan, 802.1ad or a hexadecimal EtherType
+      include_schema:
+      - file: firewall/ether-type.yaml.i
+        as: null
+        add:
+          /negatable: true
     /children/vlan:
       include_schema:
       - file: firewall/vlan.yaml.i
@@ -198,6 +196,11 @@ include_schema:
         include_schema:
         - file: firewall/ttl.yaml.i
           as: ttl
+        - file: firewall/ecn.yaml.i
+          add:
+            /multi: true
+            /negatable: true
+        - file: firewall/ip-option.yaml.i
         - file: nftables/icmp-type.yaml.i
           add:
             /negatable: true
@@ -282,6 +285,24 @@ include_schema:
         include_schema:
         - file: firewall/ttl.yaml.i
           as: hop-limit
+        - file: firewall/ecn.yaml.i
+          add:
+            /multi: true
+            /negatable: true
+        - file: firewall/nd-target-address.yaml.i
+          add:
+            /multi: true
+            /negatable: true
+        - file: firewall/next-header.yaml.i
+          replace:
+            /multi: true
+          add:
+            /negatable: true
+        - file: firewall/routing-header-type.yaml.i
+          add:
+            /multi: true
+            /negatable: true
+        - file: firewall/extension-header.yaml.i
         - file: nftables/icmpv6-type.yaml.i
           add:
             /negatable: true
@@ -398,3 +419,10 @@ include_schema:
             regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
           suggestors:
             config-path: {path: 'firewall group address-group ipv6'}
+    /children/inbound-port-pvid:
+      include_schema:
+      - file: firewall/inbound-port-pvid.yaml.i
+        as: null
+        add:
+          /multi: true
+          /negatable: true

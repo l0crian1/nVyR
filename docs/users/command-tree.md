@@ -263,13 +263,21 @@ set
 │   │   │           ├── inbound-bridge [not] <value>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│   │   │           ├── inbound-port-pvid [not] <0-4094>
 │   │   │           ├── ipv4
 │   │   │           │   ├── destination-address [not] <name>
 │   │   │           │   │   └── mask <value>
 │   │   │           │   ├── destination-address-group [not] <value>
 │   │   │           │   ├── destination-domain-group [not] <value>
 │   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           │   ├── icmp-code [not] <0-255>
 │   │   │           │   ├── icmp-group [not] <name>
 │   │   │           │   ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|
@@ -277,6 +285,11 @@ set
 │   │   │           │   │                    router-solicitation|time-exceeded|parameter-problem|
 │   │   │           │   │                    timestamp-request|timestamp-reply|info-request|
 │   │   │           │   │                    info-reply|address-mask-request|address-mask-reply>
+│   │   │           │   ├── ip-option
+│   │   │           │   │   ├── loose-source-route <exists|missing>
+│   │   │           │   │   ├── record-route <exists|missing>
+│   │   │           │   │   ├── router-alert <exists|missing>
+│   │   │           │   │   └── strict-source-route <exists|missing>
 │   │   │           │   ├── source-address [not] <name>
 │   │   │           │   │   └── mask <value>
 │   │   │           │   ├── source-address-group [not] <value>
@@ -291,6 +304,12 @@ set
 │   │   │           │   ├── destination-address-group [not] <value>
 │   │   │           │   ├── destination-domain-group [not] <value>
 │   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │   │           │   ├── extension-header
+│   │   │           │   │   ├── destination-options <exists|missing>
+│   │   │           │   │   ├── hop-by-hop <exists|missing>
+│   │   │           │   │   ├── mobility <exists|missing>
+│   │   │           │   │   └── routing <exists|missing>
 │   │   │           │   ├── hop-limit
 │   │   │           │   │   ├── eq [not] <0-255>
 │   │   │           │   │   ├── gt <0-255>
@@ -305,6 +324,15 @@ set
 │   │   │           │   │                    nd-neighbor-advert|nd-redirect|router-renumbering|
 │   │   │           │   │                    ind-neighbor-solicit|ind-neighbor-advert|
 │   │   │           │   │                    mld2-listener-report>
+│   │   │           │   ├── nd-target-address [not] <ipv6-address/prefix>
+│   │   │           │   ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │   │           │   │                      xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│   │   │           │   │                      ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│   │   │           │   │                      ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│   │   │           │   │                      ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│   │   │           │   │                      sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│   │   │           │   │                      shim6|wesp|rohc|ethernet|0-255>
+│   │   │           │   ├── routing-header-type [not] <0-255>
 │   │   │           │   ├── source-address [not] <name>
 │   │   │           │   │   └── mask <value>
 │   │   │           │   ├── source-address-group [not] <value>
@@ -345,6 +373,12 @@ set
 │   │   │           ├── outbound-bridge [not] <value>
 │   │   │           ├── outbound-interface [not] <name|prefix*>
 │   │   │           ├── outbound-interface-group [not] <name>
+│   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                  gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                  ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                  lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│   │   │           │                                  vti6|vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── outbound-link-group [not] <0-4294967295>
 │   │   │           ├── packet-length [not] <bytes|start-end>
 │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
@@ -369,6 +403,7 @@ set
 │   │   │           │                    [and [not] <value> ...]
 │   │   │           ├── tcp-mss [not] <0-65535|start-end>
 │   │   │           └── vlan
+│   │   │               ├── ether-type [not] <ether-type>
 │   │   │               ├── id <0-4095>
 │   │   │               └── priority <0-7>
 │   │   ├── input
@@ -483,13 +518,21 @@ set
 │   │   │           ├── inbound-bridge [not] <value>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│   │   │           ├── inbound-port-pvid [not] <0-4094>
 │   │   │           ├── ipv4
 │   │   │           │   ├── destination-address [not] <name>
 │   │   │           │   │   └── mask <value>
 │   │   │           │   ├── destination-address-group [not] <value>
 │   │   │           │   ├── destination-domain-group [not] <value>
 │   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           │   ├── icmp-code [not] <0-255>
 │   │   │           │   ├── icmp-group [not] <name>
 │   │   │           │   ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|
@@ -497,6 +540,11 @@ set
 │   │   │           │   │                    router-solicitation|time-exceeded|parameter-problem|
 │   │   │           │   │                    timestamp-request|timestamp-reply|info-request|
 │   │   │           │   │                    info-reply|address-mask-request|address-mask-reply>
+│   │   │           │   ├── ip-option
+│   │   │           │   │   ├── loose-source-route <exists|missing>
+│   │   │           │   │   ├── record-route <exists|missing>
+│   │   │           │   │   ├── router-alert <exists|missing>
+│   │   │           │   │   └── strict-source-route <exists|missing>
 │   │   │           │   ├── source-address [not] <name>
 │   │   │           │   │   └── mask <value>
 │   │   │           │   ├── source-address-group [not] <value>
@@ -511,6 +559,12 @@ set
 │   │   │           │   ├── destination-address-group [not] <value>
 │   │   │           │   ├── destination-domain-group [not] <value>
 │   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │   │           │   ├── extension-header
+│   │   │           │   │   ├── destination-options <exists|missing>
+│   │   │           │   │   ├── hop-by-hop <exists|missing>
+│   │   │           │   │   ├── mobility <exists|missing>
+│   │   │           │   │   └── routing <exists|missing>
 │   │   │           │   ├── hop-limit
 │   │   │           │   │   ├── eq [not] <0-255>
 │   │   │           │   │   ├── gt <0-255>
@@ -525,6 +579,15 @@ set
 │   │   │           │   │                    nd-neighbor-advert|nd-redirect|router-renumbering|
 │   │   │           │   │                    ind-neighbor-solicit|ind-neighbor-advert|
 │   │   │           │   │                    mld2-listener-report>
+│   │   │           │   ├── nd-target-address [not] <ipv6-address/prefix>
+│   │   │           │   ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │   │           │   │                      xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│   │   │           │   │                      ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│   │   │           │   │                      ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│   │   │           │   │                      ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│   │   │           │   │                      sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│   │   │           │   │                      shim6|wesp|rohc|ethernet|0-255>
+│   │   │           │   ├── routing-header-type [not] <0-255>
 │   │   │           │   ├── source-address [not] <name>
 │   │   │           │   │   └── mask <value>
 │   │   │           │   ├── source-address-group [not] <value>
@@ -587,6 +650,7 @@ set
 │   │   │           │                    [and [not] <value> ...]
 │   │   │           ├── tcp-mss [not] <0-65535|start-end>
 │   │   │           └── vlan
+│   │   │               ├── ether-type [not] <ether-type>
 │   │   │               ├── id <0-4095>
 │   │   │               └── priority <0-7>
 │   │   ├── name <name>
@@ -699,13 +763,21 @@ set
 │   │   │       ├── inbound-bridge [not] <value>
 │   │   │       ├── inbound-interface [not] <name|prefix*>
 │   │   │       ├── inbound-interface-group [not] <name>
+│   │   │       ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │       │                                 gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │       │                                 ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │       │                                 macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │       │                                 vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │       │                                 xfrm>
 │   │   │       ├── inbound-link-group [not] <0-4294967295>
+│   │   │       ├── inbound-port-pvid [not] <0-4094>
 │   │   │       ├── ipv4
 │   │   │       │   ├── destination-address [not] <name>
 │   │   │       │   │   └── mask <value>
 │   │   │       │   ├── destination-address-group [not] <value>
 │   │   │       │   ├── destination-domain-group [not] <value>
 │   │   │       │   ├── dscp [not] <value>
+│   │   │       │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │       │   ├── icmp-code [not] <0-255>
 │   │   │       │   ├── icmp-group [not] <name>
 │   │   │       │   ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|redirect|
@@ -713,6 +785,11 @@ set
 │   │   │       │   │                    time-exceeded|parameter-problem|timestamp-request|
 │   │   │       │   │                    timestamp-reply|info-request|info-reply|
 │   │   │       │   │                    address-mask-request|address-mask-reply>
+│   │   │       │   ├── ip-option
+│   │   │       │   │   ├── loose-source-route <exists|missing>
+│   │   │       │   │   ├── record-route <exists|missing>
+│   │   │       │   │   ├── router-alert <exists|missing>
+│   │   │       │   │   └── strict-source-route <exists|missing>
 │   │   │       │   ├── source-address [not] <name>
 │   │   │       │   │   └── mask <value>
 │   │   │       │   ├── source-address-group [not] <value>
@@ -727,6 +804,12 @@ set
 │   │   │       │   ├── destination-address-group [not] <value>
 │   │   │       │   ├── destination-domain-group [not] <value>
 │   │   │       │   ├── dscp [not] <value>
+│   │   │       │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │   │       │   ├── extension-header
+│   │   │       │   │   ├── destination-options <exists|missing>
+│   │   │       │   │   ├── hop-by-hop <exists|missing>
+│   │   │       │   │   ├── mobility <exists|missing>
+│   │   │       │   │   └── routing <exists|missing>
 │   │   │       │   ├── hop-limit
 │   │   │       │   │   ├── eq [not] <0-255>
 │   │   │       │   │   ├── gt <0-255>
@@ -740,6 +823,15 @@ set
 │   │   │       │   │                    nd-neighbor-solicit|nd-neighbor-advert|nd-redirect|
 │   │   │       │   │                    router-renumbering|ind-neighbor-solicit|
 │   │   │       │   │                    ind-neighbor-advert|mld2-listener-report>
+│   │   │       │   ├── nd-target-address [not] <ipv6-address/prefix>
+│   │   │       │   ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │   │       │   │                      xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│   │   │       │   │                      ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│   │   │       │   │                      ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│   │   │       │   │                      etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│   │   │       │   │                      mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│   │   │       │   │                      rohc|ethernet|0-255>
+│   │   │       │   ├── routing-header-type [not] <0-255>
 │   │   │       │   ├── source-address [not] <name>
 │   │   │       │   │   └── mask <value>
 │   │   │       │   ├── source-address-group [not] <value>
@@ -779,6 +871,12 @@ set
 │   │   │       ├── outbound-bridge [not] <value>
 │   │   │       ├── outbound-interface [not] <name|prefix*>
 │   │   │       ├── outbound-interface-group [not] <name>
+│   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │       │                                  gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │       │                                  ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │       │                                  macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │       │                                  vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │       │                                  xfrm>
 │   │   │       ├── outbound-link-group [not] <0-4294967295>
 │   │   │       ├── packet-length [not] <bytes|start-end>
 │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
@@ -804,6 +902,7 @@ set
 │   │   │       ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag> [and [not] <value> ...]
 │   │   │       ├── tcp-mss [not] <0-65535|start-end>
 │   │   │       └── vlan
+│   │   │           ├── ether-type [not] <ether-type>
 │   │   │           ├── id <0-4095>
 │   │   │           └── priority <0-7>
 │   │   ├── output
@@ -921,6 +1020,7 @@ set
 │   │   │           │   ├── destination-address-group [not] <value>
 │   │   │           │   ├── destination-domain-group [not] <value>
 │   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           │   ├── icmp-code [not] <0-255>
 │   │   │           │   ├── icmp-group [not] <name>
 │   │   │           │   ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|
@@ -928,6 +1028,11 @@ set
 │   │   │           │   │                    router-solicitation|time-exceeded|parameter-problem|
 │   │   │           │   │                    timestamp-request|timestamp-reply|info-request|
 │   │   │           │   │                    info-reply|address-mask-request|address-mask-reply>
+│   │   │           │   ├── ip-option
+│   │   │           │   │   ├── loose-source-route <exists|missing>
+│   │   │           │   │   ├── record-route <exists|missing>
+│   │   │           │   │   ├── router-alert <exists|missing>
+│   │   │           │   │   └── strict-source-route <exists|missing>
 │   │   │           │   ├── source-address [not] <name>
 │   │   │           │   │   └── mask <value>
 │   │   │           │   ├── source-address-group [not] <value>
@@ -942,6 +1047,12 @@ set
 │   │   │           │   ├── destination-address-group [not] <value>
 │   │   │           │   ├── destination-domain-group [not] <value>
 │   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │   │           │   ├── extension-header
+│   │   │           │   │   ├── destination-options <exists|missing>
+│   │   │           │   │   ├── hop-by-hop <exists|missing>
+│   │   │           │   │   ├── mobility <exists|missing>
+│   │   │           │   │   └── routing <exists|missing>
 │   │   │           │   ├── hop-limit
 │   │   │           │   │   ├── eq [not] <0-255>
 │   │   │           │   │   ├── gt <0-255>
@@ -956,6 +1067,15 @@ set
 │   │   │           │   │                    nd-neighbor-advert|nd-redirect|router-renumbering|
 │   │   │           │   │                    ind-neighbor-solicit|ind-neighbor-advert|
 │   │   │           │   │                    mld2-listener-report>
+│   │   │           │   ├── nd-target-address [not] <ipv6-address/prefix>
+│   │   │           │   ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │   │           │   │                      xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│   │   │           │   │                      ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│   │   │           │   │                      ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│   │   │           │   │                      ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│   │   │           │   │                      sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│   │   │           │   │                      shim6|wesp|rohc|ethernet|0-255>
+│   │   │           │   ├── routing-header-type [not] <0-255>
 │   │   │           │   ├── source-address [not] <name>
 │   │   │           │   │   └── mask <value>
 │   │   │           │   ├── source-address-group [not] <value>
@@ -996,6 +1116,12 @@ set
 │   │   │           ├── outbound-bridge [not] <value>
 │   │   │           ├── outbound-interface [not] <name|prefix*>
 │   │   │           ├── outbound-interface-group [not] <name>
+│   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                  gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                  ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                  lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│   │   │           │                                  vti6|vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── outbound-link-group [not] <0-4294967295>
 │   │   │           ├── packet-length [not] <bytes|start-end>
 │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
@@ -1020,6 +1146,7 @@ set
 │   │   │           │                    [and [not] <value> ...]
 │   │   │           ├── tcp-mss [not] <0-65535|start-end>
 │   │   │           └── vlan
+│   │   │               ├── ether-type [not] <ether-type>
 │   │   │               ├── id <0-4095>
 │   │   │               └── priority <0-7>
 │   │   ├── postrouting
@@ -1137,6 +1264,7 @@ set
 │   │   │           │   ├── destination-address-group [not] <value>
 │   │   │           │   ├── destination-domain-group [not] <value>
 │   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           │   ├── icmp-code [not] <0-255>
 │   │   │           │   ├── icmp-group [not] <name>
 │   │   │           │   ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|
@@ -1144,6 +1272,11 @@ set
 │   │   │           │   │                    router-solicitation|time-exceeded|parameter-problem|
 │   │   │           │   │                    timestamp-request|timestamp-reply|info-request|
 │   │   │           │   │                    info-reply|address-mask-request|address-mask-reply>
+│   │   │           │   ├── ip-option
+│   │   │           │   │   ├── loose-source-route <exists|missing>
+│   │   │           │   │   ├── record-route <exists|missing>
+│   │   │           │   │   ├── router-alert <exists|missing>
+│   │   │           │   │   └── strict-source-route <exists|missing>
 │   │   │           │   ├── source-address [not] <name>
 │   │   │           │   │   └── mask <value>
 │   │   │           │   ├── source-address-group [not] <value>
@@ -1158,6 +1291,12 @@ set
 │   │   │           │   ├── destination-address-group [not] <value>
 │   │   │           │   ├── destination-domain-group [not] <value>
 │   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │   │           │   ├── extension-header
+│   │   │           │   │   ├── destination-options <exists|missing>
+│   │   │           │   │   ├── hop-by-hop <exists|missing>
+│   │   │           │   │   ├── mobility <exists|missing>
+│   │   │           │   │   └── routing <exists|missing>
 │   │   │           │   ├── hop-limit
 │   │   │           │   │   ├── eq [not] <0-255>
 │   │   │           │   │   ├── gt <0-255>
@@ -1172,6 +1311,15 @@ set
 │   │   │           │   │                    nd-neighbor-advert|nd-redirect|router-renumbering|
 │   │   │           │   │                    ind-neighbor-solicit|ind-neighbor-advert|
 │   │   │           │   │                    mld2-listener-report>
+│   │   │           │   ├── nd-target-address [not] <ipv6-address/prefix>
+│   │   │           │   ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │   │           │   │                      xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│   │   │           │   │                      ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│   │   │           │   │                      ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│   │   │           │   │                      ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│   │   │           │   │                      sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│   │   │           │   │                      shim6|wesp|rohc|ethernet|0-255>
+│   │   │           │   ├── routing-header-type [not] <0-255>
 │   │   │           │   ├── source-address [not] <name>
 │   │   │           │   │   └── mask <value>
 │   │   │           │   ├── source-address-group [not] <value>
@@ -1212,6 +1360,12 @@ set
 │   │   │           ├── outbound-bridge [not] <value>
 │   │   │           ├── outbound-interface [not] <name|prefix*>
 │   │   │           ├── outbound-interface-group [not] <name>
+│   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                  gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                  ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                  lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│   │   │           │                                  vti6|vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── outbound-link-group [not] <0-4294967295>
 │   │   │           ├── packet-length [not] <bytes|start-end>
 │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
@@ -1236,6 +1390,7 @@ set
 │   │   │           │                    [and [not] <value> ...]
 │   │   │           ├── tcp-mss [not] <0-65535|start-end>
 │   │   │           └── vlan
+│   │   │               ├── ether-type [not] <ether-type>
 │   │   │               ├── id <0-4095>
 │   │   │               └── priority <0-7>
 │   │   └── prerouting
@@ -1350,13 +1505,21 @@ set
 │   │               ├── inbound-bridge [not] <value>
 │   │               ├── inbound-interface [not] <name|prefix*>
 │   │               ├── inbound-interface-group [not] <name>
+│   │               ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │               │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │               │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │               │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │               │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │               │                                 vxcan|vxlan|wireguard|xfrm>
 │   │               ├── inbound-link-group [not] <0-4294967295>
+│   │               ├── inbound-port-pvid [not] <0-4094>
 │   │               ├── ipv4
 │   │               │   ├── destination-address [not] <name>
 │   │               │   │   └── mask <value>
 │   │               │   ├── destination-address-group [not] <value>
 │   │               │   ├── destination-domain-group [not] <value>
 │   │               │   ├── dscp [not] <value>
+│   │               │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │               │   ├── icmp-code [not] <0-255>
 │   │               │   ├── icmp-group [not] <name>
 │   │               │   ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|
@@ -1364,6 +1527,11 @@ set
 │   │               │   │                    router-solicitation|time-exceeded|parameter-problem|
 │   │               │   │                    timestamp-request|timestamp-reply|info-request|
 │   │               │   │                    info-reply|address-mask-request|address-mask-reply>
+│   │               │   ├── ip-option
+│   │               │   │   ├── loose-source-route <exists|missing>
+│   │               │   │   ├── record-route <exists|missing>
+│   │               │   │   ├── router-alert <exists|missing>
+│   │               │   │   └── strict-source-route <exists|missing>
 │   │               │   ├── source-address [not] <name>
 │   │               │   │   └── mask <value>
 │   │               │   ├── source-address-group [not] <value>
@@ -1378,6 +1546,12 @@ set
 │   │               │   ├── destination-address-group [not] <value>
 │   │               │   ├── destination-domain-group [not] <value>
 │   │               │   ├── dscp [not] <value>
+│   │               │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │               │   ├── extension-header
+│   │               │   │   ├── destination-options <exists|missing>
+│   │               │   │   ├── hop-by-hop <exists|missing>
+│   │               │   │   ├── mobility <exists|missing>
+│   │               │   │   └── routing <exists|missing>
 │   │               │   ├── hop-limit
 │   │               │   │   ├── eq [not] <0-255>
 │   │               │   │   ├── gt <0-255>
@@ -1392,6 +1566,15 @@ set
 │   │               │   │                    nd-neighbor-advert|nd-redirect|router-renumbering|
 │   │               │   │                    ind-neighbor-solicit|ind-neighbor-advert|
 │   │               │   │                    mld2-listener-report>
+│   │               │   ├── nd-target-address [not] <ipv6-address/prefix>
+│   │               │   ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │               │   │                      xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│   │               │   │                      ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│   │               │   │                      ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│   │               │   │                      ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│   │               │   │                      sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│   │               │   │                      shim6|wesp|rohc|ethernet|0-255>
+│   │               │   ├── routing-header-type [not] <0-255>
 │   │               │   ├── source-address [not] <name>
 │   │               │   │   └── mask <value>
 │   │               │   ├── source-address-group [not] <value>
@@ -1454,6 +1637,7 @@ set
 │   │               │                    [and [not] <value> ...]
 │   │               ├── tcp-mss [not] <0-65535|start-end>
 │   │               └── vlan
+│   │                   ├── ether-type [not] <ether-type>
 │   │                   ├── id <0-4095>
 │   │                   └── priority <0-7>
 │   ├── description <text>
@@ -1785,9 +1969,34 @@ set
 │   │   │   │   │   ├── ether-type <value>
 │   │   │   │   │   ├── inbound-bridge <value>
 │   │   │   │   │   ├── inbound-interface <name>
+│   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │   │   │   │                           gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │   │   │   │                           ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │   │   │   │                           macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │   │   │   │                           vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │   │   │   │                           xfrm>
 │   │   │   │   │   ├── inbound-link-group <0-4294967295>
+│   │   │   │   │   ├── inbound-port-pvid <0-4094>
+│   │   │   │   │   ├── ipv4
+│   │   │   │   │   │   └── ecn <not-ect|ect0|ect1|ce>
+│   │   │   │   │   ├── ipv6
+│   │   │   │   │   │   ├── ecn <not-ect|ect0|ect1|ce>
+│   │   │   │   │   │   ├── nd-target-address <ipv6-address/prefix>
+│   │   │   │   │   │   ├── next-header <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │   │   │   │   │   │                xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|ipv6-route|
+│   │   │   │   │   │   │                ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|
+│   │   │   │   │   │   │                ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|etherip|encap|
+│   │   │   │   │   │   │                pim|ipcomp|vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│   │   │   │   │   │   │                mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet|0-255>
+│   │   │   │   │   │   └── routing-header-type <0-255>
 │   │   │   │   │   ├── outbound-bridge <value>
 │   │   │   │   │   ├── outbound-interface <name>
+│   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │   │   │   │                            gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │   │   │   │                            ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │   │   │   │                            macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │   │   │   │                            vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │   │   │   │                            xfrm>
 │   │   │   │   │   ├── outbound-link-group <0-4294967295>
 │   │   │   │   │   ├── packet-mark <0-4294967295|start-end>
 │   │   │   │   │   ├── packet-type <broadcast|host|multicast|other>
@@ -1805,6 +2014,7 @@ set
 │   │   │   │   │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
 │   │   │   │   │   │                    [and [not] <value> ...]
 │   │   │   │   │   └── vlan
+│   │   │   │   │       ├── ether-type <ether-type>
 │   │   │   │   │       ├── id <0-4095>
 │   │   │   │   │       └── priority <0-7>
 │   │   │   │   ├── from-csv <name>
@@ -1853,9 +2063,19 @@ set
 │   │   │   │   │   │   ├── ether-type <column>
 │   │   │   │   │   │   ├── inbound-bridge <column>
 │   │   │   │   │   │   ├── inbound-interface <column>
+│   │   │   │   │   │   ├── inbound-interface-kind <column>
 │   │   │   │   │   │   ├── inbound-link-group <column>
+│   │   │   │   │   │   ├── inbound-port-pvid <column>
+│   │   │   │   │   │   ├── ipv4
+│   │   │   │   │   │   │   └── ecn <column>
+│   │   │   │   │   │   ├── ipv6
+│   │   │   │   │   │   │   ├── ecn <column>
+│   │   │   │   │   │   │   ├── nd-target-address <column>
+│   │   │   │   │   │   │   ├── next-header <column>
+│   │   │   │   │   │   │   └── routing-header-type <column>
 │   │   │   │   │   │   ├── outbound-bridge <column>
 │   │   │   │   │   │   ├── outbound-interface <column>
+│   │   │   │   │   │   ├── outbound-interface-kind <column>
 │   │   │   │   │   │   ├── outbound-link-group <column>
 │   │   │   │   │   │   ├── packet-mark <column>
 │   │   │   │   │   │   ├── packet-type <column>
@@ -1867,6 +2087,7 @@ set
 │   │   │   │   │   │   ├── source-port <column>
 │   │   │   │   │   │   ├── tcp-flags <column>
 │   │   │   │   │   │   └── vlan
+│   │   │   │   │   │       ├── ether-type <column>
 │   │   │   │   │   │       ├── id <column>
 │   │   │   │   │   │       └── priority <column>
 │   │   │   │   │   ├── interval <duration>
@@ -1912,9 +2133,19 @@ set
 │   │   │   │   │   ├── ether-type
 │   │   │   │   │   ├── inbound-bridge
 │   │   │   │   │   ├── inbound-interface
+│   │   │   │   │   ├── inbound-interface-kind
 │   │   │   │   │   ├── inbound-link-group
+│   │   │   │   │   ├── inbound-port-pvid
+│   │   │   │   │   ├── ipv4
+│   │   │   │   │   │   └── ecn
+│   │   │   │   │   ├── ipv6
+│   │   │   │   │   │   ├── ecn
+│   │   │   │   │   │   ├── nd-target-address
+│   │   │   │   │   │   ├── next-header
+│   │   │   │   │   │   └── routing-header-type
 │   │   │   │   │   ├── outbound-bridge
 │   │   │   │   │   ├── outbound-interface
+│   │   │   │   │   ├── outbound-interface-kind
 │   │   │   │   │   ├── outbound-link-group
 │   │   │   │   │   ├── packet-mark
 │   │   │   │   │   ├── packet-type
@@ -1923,6 +2154,7 @@ set
 │   │   │   │   │   ├── source-port
 │   │   │   │   │   ├── tcp-flags
 │   │   │   │   │   └── vlan
+│   │   │   │   │       ├── ether-type
 │   │   │   │   │       ├── id
 │   │   │   │   │       └── priority
 │   │   │   │   └── result-type <verdict>
@@ -1972,8 +2204,20 @@ set
 │   │   │   │   │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
 │   │   │   │   │   ├── destination-port <1-65535|start-end>
 │   │   │   │   │   ├── inbound-interface <name>
+│   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │   │   │   │                           gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │   │   │   │                           ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │   │   │   │                           macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │   │   │   │                           vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │   │   │   │                           xfrm>
 │   │   │   │   │   ├── inbound-link-group <0-4294967295>
 │   │   │   │   │   ├── outbound-interface <name>
+│   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │   │   │   │                            gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │   │   │   │                            ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │   │   │   │                            macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │   │   │   │                            vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │   │   │   │                            xfrm>
 │   │   │   │   │   ├── outbound-link-group <0-4294967295>
 │   │   │   │   │   ├── packet-mark <0-4294967295|start-end>
 │   │   │   │   │   ├── packet-type <broadcast|host|multicast|other>
@@ -1991,6 +2235,7 @@ set
 │   │   │   │   │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
 │   │   │   │   │   │                    [and [not] <value> ...]
 │   │   │   │   │   └── vlan
+│   │   │   │   │       ├── ether-type <ether-type>
 │   │   │   │   │       ├── id <0-4095>
 │   │   │   │   │       └── priority <0-7>
 │   │   │   │   ├── from-csv <name>
@@ -2031,8 +2276,10 @@ set
 │   │   │   │   │   │   ├── destination-mac <column>
 │   │   │   │   │   │   ├── destination-port <column>
 │   │   │   │   │   │   ├── inbound-interface <column>
+│   │   │   │   │   │   ├── inbound-interface-kind <column>
 │   │   │   │   │   │   ├── inbound-link-group <column>
 │   │   │   │   │   │   ├── outbound-interface <column>
+│   │   │   │   │   │   ├── outbound-interface-kind <column>
 │   │   │   │   │   │   ├── outbound-link-group <column>
 │   │   │   │   │   │   ├── packet-mark <column>
 │   │   │   │   │   │   ├── packet-type <column>
@@ -2044,6 +2291,7 @@ set
 │   │   │   │   │   │   ├── source-port <column>
 │   │   │   │   │   │   ├── tcp-flags <column>
 │   │   │   │   │   │   └── vlan
+│   │   │   │   │   │       ├── ether-type <column>
 │   │   │   │   │   │       ├── id <column>
 │   │   │   │   │   │       └── priority <column>
 │   │   │   │   │   ├── interval <duration>
@@ -2081,8 +2329,10 @@ set
 │   │   │   │   │   ├── destination-mac
 │   │   │   │   │   ├── destination-port
 │   │   │   │   │   ├── inbound-interface
+│   │   │   │   │   ├── inbound-interface-kind
 │   │   │   │   │   ├── inbound-link-group
 │   │   │   │   │   ├── outbound-interface
+│   │   │   │   │   ├── outbound-interface-kind
 │   │   │   │   │   ├── outbound-link-group
 │   │   │   │   │   ├── packet-mark
 │   │   │   │   │   ├── packet-type
@@ -2091,6 +2341,7 @@ set
 │   │   │   │   │   ├── source-port
 │   │   │   │   │   ├── tcp-flags
 │   │   │   │   │   └── vlan
+│   │   │   │   │       ├── ether-type
 │   │   │   │   │       ├── id
 │   │   │   │   │       └── priority
 │   │   │   │   └── result-type <verdict>
@@ -2148,6 +2399,7 @@ set
 │   │   │   │   │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
 │   │   │   │   │   ├── destination-port <1-65535|start-end>
 │   │   │   │   │   ├── dscp <0-63|start-end>
+│   │   │   │   │   ├── ecn <not-ect|ect0|ect1|ce>
 │   │   │   │   │   ├── icmp-code <0-255>
 │   │   │   │   │   ├── icmp-type <echo-reply|destination-unreachable|source-quench|redirect|
 │   │   │   │   │   │              echo-request|router-advertisement|router-solicitation|
@@ -2155,8 +2407,20 @@ set
 │   │   │   │   │   │              timestamp-reply|info-request|info-reply|address-mask-request|
 │   │   │   │   │   │              address-mask-reply>
 │   │   │   │   │   ├── inbound-interface <name>
+│   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │   │   │   │                           gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │   │   │   │                           ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │   │   │   │                           macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │   │   │   │                           vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │   │   │   │                           xfrm>
 │   │   │   │   │   ├── inbound-link-group <0-4294967295>
 │   │   │   │   │   ├── outbound-interface <name>
+│   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │   │   │   │                            gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │   │   │   │                            ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │   │   │   │                            macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │   │   │   │                            vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │   │   │   │                            xfrm>
 │   │   │   │   │   ├── outbound-link-group <0-4294967295>
 │   │   │   │   │   ├── packet-mark <0-4294967295|start-end>
 │   │   │   │   │   ├── packet-type <broadcast|host|multicast|other>
@@ -2177,6 +2441,7 @@ set
 │   │   │   │   │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
 │   │   │   │   │   │                    [and [not] <value> ...]
 │   │   │   │   │   └── vlan
+│   │   │   │   │       ├── ether-type <ether-type>
 │   │   │   │   │       ├── id <0-4095>
 │   │   │   │   │       └── priority <0-7>
 │   │   │   │   ├── from-csv <name>
@@ -2223,11 +2488,14 @@ set
 │   │   │   │   │   │   ├── destination-mac <column>
 │   │   │   │   │   │   ├── destination-port <column>
 │   │   │   │   │   │   ├── dscp <column>
+│   │   │   │   │   │   ├── ecn <column>
 │   │   │   │   │   │   ├── icmp-code <column>
 │   │   │   │   │   │   ├── icmp-type <column>
 │   │   │   │   │   │   ├── inbound-interface <column>
+│   │   │   │   │   │   ├── inbound-interface-kind <column>
 │   │   │   │   │   │   ├── inbound-link-group <column>
 │   │   │   │   │   │   ├── outbound-interface <column>
+│   │   │   │   │   │   ├── outbound-interface-kind <column>
 │   │   │   │   │   │   ├── outbound-link-group <column>
 │   │   │   │   │   │   ├── packet-mark <column>
 │   │   │   │   │   │   ├── packet-type <column>
@@ -2242,6 +2510,7 @@ set
 │   │   │   │   │   │   ├── source-port <column>
 │   │   │   │   │   │   ├── tcp-flags <column>
 │   │   │   │   │   │   └── vlan
+│   │   │   │   │   │       ├── ether-type <column>
 │   │   │   │   │   │       ├── id <column>
 │   │   │   │   │   │       └── priority <column>
 │   │   │   │   │   ├── interval <duration>
@@ -2285,11 +2554,14 @@ set
 │   │   │   │   │   ├── destination-mac
 │   │   │   │   │   ├── destination-port
 │   │   │   │   │   ├── dscp
+│   │   │   │   │   ├── ecn
 │   │   │   │   │   ├── icmp-code
 │   │   │   │   │   ├── icmp-type
 │   │   │   │   │   ├── inbound-interface
+│   │   │   │   │   ├── inbound-interface-kind
 │   │   │   │   │   ├── inbound-link-group
 │   │   │   │   │   ├── outbound-interface
+│   │   │   │   │   ├── outbound-interface-kind
 │   │   │   │   │   ├── outbound-link-group
 │   │   │   │   │   ├── packet-mark
 │   │   │   │   │   ├── packet-type
@@ -2299,6 +2571,7 @@ set
 │   │   │   │   │   ├── source-port
 │   │   │   │   │   ├── tcp-flags
 │   │   │   │   │   └── vlan
+│   │   │   │   │       ├── ether-type
 │   │   │   │   │       ├── id
 │   │   │   │   │       └── priority
 │   │   │   │   └── result-type <verdict|address|port|address-port>
@@ -2356,6 +2629,7 @@ set
 │   │   │       │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
 │   │   │       │   ├── destination-port <1-65535|start-end>
 │   │   │       │   ├── dscp <0-63|start-end>
+│   │   │       │   ├── ecn <not-ect|ect0|ect1|ce>
 │   │   │       │   ├── icmp-code <0-255>
 │   │   │       │   ├── icmp-type <destination-unreachable|packet-too-big|time-exceeded|
 │   │   │       │   │              parameter-problem|echo-request|echo-reply|mld-listener-query|
@@ -2364,8 +2638,27 @@ set
 │   │   │       │   │              nd-neighbor-advert|nd-redirect|router-renumbering|
 │   │   │       │   │              ind-neighbor-solicit|ind-neighbor-advert|mld2-listener-report>
 │   │   │       │   ├── inbound-interface <name>
+│   │   │       │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │       │   │                           gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │       │   │                           ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │       │   │                           macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │       │   │                           vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │       │   │                           xfrm>
 │   │   │       │   ├── inbound-link-group <0-4294967295>
+│   │   │       │   ├── nd-target-address <ipv6-address/prefix>
+│   │   │       │   ├── next-header <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|xns-idp|
+│   │   │       │   │                rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|ipv6-route|ipv6-frag|
+│   │   │       │   │                idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|
+│   │   │       │   │                vmtp|eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|
+│   │   │       │   │                isis|sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│   │   │       │   │                shim6|wesp|rohc|ethernet|0-255>
 │   │   │       │   ├── outbound-interface <name>
+│   │   │       │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │       │   │                            gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │       │   │                            ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │       │   │                            macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │       │   │                            vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │       │   │                            xfrm>
 │   │   │       │   ├── outbound-link-group <0-4294967295>
 │   │   │       │   ├── packet-mark <0-4294967295|start-end>
 │   │   │       │   ├── packet-type <broadcast|host|multicast|other>
@@ -2380,12 +2673,14 @@ set
 │   │   │       │   │   ├── address <x:x:x:x:x:x>
 │   │   │       │   │   ├── jump-target <name>
 │   │   │       │   │   └── port <1-65535>
+│   │   │       │   ├── routing-header-type <0-255>
 │   │   │       │   ├── source-address <x:x:x:x:x:x[/x]|start-end>
 │   │   │       │   ├── source-mac <xx:xx:xx:xx:xx:xx>
 │   │   │       │   ├── source-port <1-65535|start-end>
 │   │   │       │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
 │   │   │       │   │                    [and [not] <value> ...]
 │   │   │       │   └── vlan
+│   │   │       │       ├── ether-type <ether-type>
 │   │   │       │       ├── id <0-4095>
 │   │   │       │       └── priority <0-7>
 │   │   │       ├── from-csv <name>
@@ -2432,11 +2727,16 @@ set
 │   │   │       │   │   ├── destination-mac <column>
 │   │   │       │   │   ├── destination-port <column>
 │   │   │       │   │   ├── dscp <column>
+│   │   │       │   │   ├── ecn <column>
 │   │   │       │   │   ├── icmp-code <column>
 │   │   │       │   │   ├── icmp-type <column>
 │   │   │       │   │   ├── inbound-interface <column>
+│   │   │       │   │   ├── inbound-interface-kind <column>
 │   │   │       │   │   ├── inbound-link-group <column>
+│   │   │       │   │   ├── nd-target-address <column>
+│   │   │       │   │   ├── next-header <column>
 │   │   │       │   │   ├── outbound-interface <column>
+│   │   │       │   │   ├── outbound-interface-kind <column>
 │   │   │       │   │   ├── outbound-link-group <column>
 │   │   │       │   │   ├── packet-mark <column>
 │   │   │       │   │   ├── packet-type <column>
@@ -2446,11 +2746,13 @@ set
 │   │   │       │   │   │   ├── address <column>
 │   │   │       │   │   │   ├── jump-target <column>
 │   │   │       │   │   │   └── port <column>
+│   │   │       │   │   ├── routing-header-type <column>
 │   │   │       │   │   ├── source-address <column>
 │   │   │       │   │   ├── source-mac <column>
 │   │   │       │   │   ├── source-port <column>
 │   │   │       │   │   ├── tcp-flags <column>
 │   │   │       │   │   └── vlan
+│   │   │       │   │       ├── ether-type <column>
 │   │   │       │   │       ├── id <column>
 │   │   │       │   │       └── priority <column>
 │   │   │       │   ├── interval <duration>
@@ -2494,20 +2796,27 @@ set
 │   │   │       │   ├── destination-mac
 │   │   │       │   ├── destination-port
 │   │   │       │   ├── dscp
+│   │   │       │   ├── ecn
 │   │   │       │   ├── icmp-code
 │   │   │       │   ├── icmp-type
 │   │   │       │   ├── inbound-interface
+│   │   │       │   ├── inbound-interface-kind
 │   │   │       │   ├── inbound-link-group
+│   │   │       │   ├── nd-target-address
+│   │   │       │   ├── next-header
 │   │   │       │   ├── outbound-interface
+│   │   │       │   ├── outbound-interface-kind
 │   │   │       │   ├── outbound-link-group
 │   │   │       │   ├── packet-mark
 │   │   │       │   ├── packet-type
 │   │   │       │   ├── protocol
+│   │   │       │   ├── routing-header-type
 │   │   │       │   ├── source-address
 │   │   │       │   ├── source-mac
 │   │   │       │   ├── source-port
 │   │   │       │   ├── tcp-flags
 │   │   │       │   └── vlan
+│   │   │       │       ├── ether-type
 │   │   │       │       ├── id
 │   │   │       │       └── priority
 │   │   │       └── result-type <verdict|address|port|address-port>
@@ -2567,9 +2876,34 @@ set
 │   │   │   │   │   ├── ether-type <value>
 │   │   │   │   │   ├── inbound-bridge <value>
 │   │   │   │   │   ├── inbound-interface <name>
+│   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │   │   │   │                           gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │   │   │   │                           ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │   │   │   │                           macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │   │   │   │                           vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │   │   │   │                           xfrm>
 │   │   │   │   │   ├── inbound-link-group <0-4294967295>
+│   │   │   │   │   ├── inbound-port-pvid <0-4094>
+│   │   │   │   │   ├── ipv4
+│   │   │   │   │   │   └── ecn <not-ect|ect0|ect1|ce>
+│   │   │   │   │   ├── ipv6
+│   │   │   │   │   │   ├── ecn <not-ect|ect0|ect1|ce>
+│   │   │   │   │   │   ├── nd-target-address <ipv6-address/prefix>
+│   │   │   │   │   │   ├── next-header <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │   │   │   │   │   │                xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|ipv6-route|
+│   │   │   │   │   │   │                ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|
+│   │   │   │   │   │   │                ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|etherip|encap|
+│   │   │   │   │   │   │                pim|ipcomp|vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│   │   │   │   │   │   │                mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet|0-255>
+│   │   │   │   │   │   └── routing-header-type <0-255>
 │   │   │   │   │   ├── outbound-bridge <value>
 │   │   │   │   │   ├── outbound-interface <name>
+│   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │   │   │   │                            gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │   │   │   │                            ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │   │   │   │                            macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │   │   │   │                            vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │   │   │   │                            xfrm>
 │   │   │   │   │   ├── outbound-link-group <0-4294967295>
 │   │   │   │   │   ├── packet-mark <0-4294967295|start-end>
 │   │   │   │   │   ├── packet-type <broadcast|host|multicast|other>
@@ -2584,6 +2918,7 @@ set
 │   │   │   │   │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
 │   │   │   │   │   │                    [and [not] <value> ...]
 │   │   │   │   │   └── vlan
+│   │   │   │   │       ├── ether-type <ether-type>
 │   │   │   │   │       ├── id <0-4095>
 │   │   │   │   │       └── priority <0-7>
 │   │   │   │   ├── from-csv <name>
@@ -2632,9 +2967,19 @@ set
 │   │   │   │   │   │   ├── ether-type <column>
 │   │   │   │   │   │   ├── inbound-bridge <column>
 │   │   │   │   │   │   ├── inbound-interface <column>
+│   │   │   │   │   │   ├── inbound-interface-kind <column>
 │   │   │   │   │   │   ├── inbound-link-group <column>
+│   │   │   │   │   │   ├── inbound-port-pvid <column>
+│   │   │   │   │   │   ├── ipv4
+│   │   │   │   │   │   │   └── ecn <column>
+│   │   │   │   │   │   ├── ipv6
+│   │   │   │   │   │   │   ├── ecn <column>
+│   │   │   │   │   │   │   ├── nd-target-address <column>
+│   │   │   │   │   │   │   ├── next-header <column>
+│   │   │   │   │   │   │   └── routing-header-type <column>
 │   │   │   │   │   │   ├── outbound-bridge <column>
 │   │   │   │   │   │   ├── outbound-interface <column>
+│   │   │   │   │   │   ├── outbound-interface-kind <column>
 │   │   │   │   │   │   ├── outbound-link-group <column>
 │   │   │   │   │   │   ├── packet-mark <column>
 │   │   │   │   │   │   ├── packet-type <column>
@@ -2643,6 +2988,7 @@ set
 │   │   │   │   │   │   ├── source-port <column>
 │   │   │   │   │   │   ├── tcp-flags <column>
 │   │   │   │   │   │   └── vlan
+│   │   │   │   │   │       ├── ether-type <column>
 │   │   │   │   │   │       ├── id <column>
 │   │   │   │   │   │       └── priority <column>
 │   │   │   │   │   ├── interval <duration>
@@ -2688,9 +3034,19 @@ set
 │   │   │   │       ├── ether-type
 │   │   │   │       ├── inbound-bridge
 │   │   │   │       ├── inbound-interface
+│   │   │   │       ├── inbound-interface-kind
 │   │   │   │       ├── inbound-link-group
+│   │   │   │       ├── inbound-port-pvid
+│   │   │   │       ├── ipv4
+│   │   │   │       │   └── ecn
+│   │   │   │       ├── ipv6
+│   │   │   │       │   ├── ecn
+│   │   │   │       │   ├── nd-target-address
+│   │   │   │       │   ├── next-header
+│   │   │   │       │   └── routing-header-type
 │   │   │   │       ├── outbound-bridge
 │   │   │   │       ├── outbound-interface
+│   │   │   │       ├── outbound-interface-kind
 │   │   │   │       ├── outbound-link-group
 │   │   │   │       ├── packet-mark
 │   │   │   │       ├── packet-type
@@ -2699,6 +3055,7 @@ set
 │   │   │   │       ├── source-port
 │   │   │   │       ├── tcp-flags
 │   │   │   │       └── vlan
+│   │   │   │           ├── ether-type
 │   │   │   │           ├── id
 │   │   │   │           └── priority
 │   │   │   ├── inet <name>
@@ -2748,8 +3105,20 @@ set
 │   │   │   │   │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
 │   │   │   │   │   ├── destination-port <1-65535|start-end>
 │   │   │   │   │   ├── inbound-interface <name>
+│   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │   │   │   │                           gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │   │   │   │                           ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │   │   │   │                           macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │   │   │   │                           vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │   │   │   │                           xfrm>
 │   │   │   │   │   ├── inbound-link-group <0-4294967295>
 │   │   │   │   │   ├── outbound-interface <name>
+│   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │   │   │   │                            gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │   │   │   │                            ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │   │   │   │                            macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │   │   │   │                            vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │   │   │   │                            xfrm>
 │   │   │   │   │   ├── outbound-link-group <0-4294967295>
 │   │   │   │   │   ├── packet-mark <0-4294967295|start-end>
 │   │   │   │   │   ├── packet-type <broadcast|host|multicast|other>
@@ -2764,6 +3133,7 @@ set
 │   │   │   │   │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
 │   │   │   │   │   │                    [and [not] <value> ...]
 │   │   │   │   │   └── vlan
+│   │   │   │   │       ├── ether-type <ether-type>
 │   │   │   │   │       ├── id <0-4095>
 │   │   │   │   │       └── priority <0-7>
 │   │   │   │   ├── from-csv <name>
@@ -2804,8 +3174,10 @@ set
 │   │   │   │   │   │   ├── destination-mac <column>
 │   │   │   │   │   │   ├── destination-port <column>
 │   │   │   │   │   │   ├── inbound-interface <column>
+│   │   │   │   │   │   ├── inbound-interface-kind <column>
 │   │   │   │   │   │   ├── inbound-link-group <column>
 │   │   │   │   │   │   ├── outbound-interface <column>
+│   │   │   │   │   │   ├── outbound-interface-kind <column>
 │   │   │   │   │   │   ├── outbound-link-group <column>
 │   │   │   │   │   │   ├── packet-mark <column>
 │   │   │   │   │   │   ├── packet-type <column>
@@ -2814,6 +3186,7 @@ set
 │   │   │   │   │   │   ├── source-port <column>
 │   │   │   │   │   │   ├── tcp-flags <column>
 │   │   │   │   │   │   └── vlan
+│   │   │   │   │   │       ├── ether-type <column>
 │   │   │   │   │   │       ├── id <column>
 │   │   │   │   │   │       └── priority <column>
 │   │   │   │   │   ├── interval <duration>
@@ -2851,8 +3224,10 @@ set
 │   │   │   │       ├── destination-mac
 │   │   │   │       ├── destination-port
 │   │   │   │       ├── inbound-interface
+│   │   │   │       ├── inbound-interface-kind
 │   │   │   │       ├── inbound-link-group
 │   │   │   │       ├── outbound-interface
+│   │   │   │       ├── outbound-interface-kind
 │   │   │   │       ├── outbound-link-group
 │   │   │   │       ├── packet-mark
 │   │   │   │       ├── packet-type
@@ -2861,6 +3236,7 @@ set
 │   │   │   │       ├── source-port
 │   │   │   │       ├── tcp-flags
 │   │   │   │       └── vlan
+│   │   │   │           ├── ether-type
 │   │   │   │           ├── id
 │   │   │   │           └── priority
 │   │   │   ├── ipv4 <name>
@@ -2916,6 +3292,7 @@ set
 │   │   │   │   │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
 │   │   │   │   │   ├── destination-port <1-65535|start-end>
 │   │   │   │   │   ├── dscp <0-63|start-end>
+│   │   │   │   │   ├── ecn <not-ect|ect0|ect1|ce>
 │   │   │   │   │   ├── icmp-code <0-255>
 │   │   │   │   │   ├── icmp-type <echo-reply|destination-unreachable|source-quench|redirect|
 │   │   │   │   │   │              echo-request|router-advertisement|router-solicitation|
@@ -2923,8 +3300,20 @@ set
 │   │   │   │   │   │              timestamp-reply|info-request|info-reply|address-mask-request|
 │   │   │   │   │   │              address-mask-reply>
 │   │   │   │   │   ├── inbound-interface <name>
+│   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │   │   │   │                           gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │   │   │   │                           ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │   │   │   │                           macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │   │   │   │                           vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │   │   │   │                           xfrm>
 │   │   │   │   │   ├── inbound-link-group <0-4294967295>
 │   │   │   │   │   ├── outbound-interface <name>
+│   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │   │   │   │                            gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │   │   │   │                            ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │   │   │   │                            macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │   │   │   │                            vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │   │   │   │                            xfrm>
 │   │   │   │   │   ├── outbound-link-group <0-4294967295>
 │   │   │   │   │   ├── packet-mark <0-4294967295|start-end>
 │   │   │   │   │   ├── packet-type <broadcast|host|multicast|other>
@@ -2940,6 +3329,7 @@ set
 │   │   │   │   │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
 │   │   │   │   │   │                    [and [not] <value> ...]
 │   │   │   │   │   └── vlan
+│   │   │   │   │       ├── ether-type <ether-type>
 │   │   │   │   │       ├── id <0-4095>
 │   │   │   │   │       └── priority <0-7>
 │   │   │   │   ├── from-csv <name>
@@ -2986,11 +3376,14 @@ set
 │   │   │   │   │   │   ├── destination-mac <column>
 │   │   │   │   │   │   ├── destination-port <column>
 │   │   │   │   │   │   ├── dscp <column>
+│   │   │   │   │   │   ├── ecn <column>
 │   │   │   │   │   │   ├── icmp-code <column>
 │   │   │   │   │   │   ├── icmp-type <column>
 │   │   │   │   │   │   ├── inbound-interface <column>
+│   │   │   │   │   │   ├── inbound-interface-kind <column>
 │   │   │   │   │   │   ├── inbound-link-group <column>
 │   │   │   │   │   │   ├── outbound-interface <column>
+│   │   │   │   │   │   ├── outbound-interface-kind <column>
 │   │   │   │   │   │   ├── outbound-link-group <column>
 │   │   │   │   │   │   ├── packet-mark <column>
 │   │   │   │   │   │   ├── packet-type <column>
@@ -3000,6 +3393,7 @@ set
 │   │   │   │   │   │   ├── source-port <column>
 │   │   │   │   │   │   ├── tcp-flags <column>
 │   │   │   │   │   │   └── vlan
+│   │   │   │   │   │       ├── ether-type <column>
 │   │   │   │   │   │       ├── id <column>
 │   │   │   │   │   │       └── priority <column>
 │   │   │   │   │   ├── interval <duration>
@@ -3043,11 +3437,14 @@ set
 │   │   │   │       ├── destination-mac
 │   │   │   │       ├── destination-port
 │   │   │   │       ├── dscp
+│   │   │   │       ├── ecn
 │   │   │   │       ├── icmp-code
 │   │   │   │       ├── icmp-type
 │   │   │   │       ├── inbound-interface
+│   │   │   │       ├── inbound-interface-kind
 │   │   │   │       ├── inbound-link-group
 │   │   │   │       ├── outbound-interface
+│   │   │   │       ├── outbound-interface-kind
 │   │   │   │       ├── outbound-link-group
 │   │   │   │       ├── packet-mark
 │   │   │   │       ├── packet-type
@@ -3057,6 +3454,7 @@ set
 │   │   │   │       ├── source-port
 │   │   │   │       ├── tcp-flags
 │   │   │   │       └── vlan
+│   │   │   │           ├── ether-type
 │   │   │   │           ├── id
 │   │   │   │           └── priority
 │   │   │   └── ipv6 <name>
@@ -3112,6 +3510,7 @@ set
 │   │   │       │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
 │   │   │       │   ├── destination-port <1-65535|start-end>
 │   │   │       │   ├── dscp <0-63|start-end>
+│   │   │       │   ├── ecn <not-ect|ect0|ect1|ce>
 │   │   │       │   ├── icmp-code <0-255>
 │   │   │       │   ├── icmp-type <destination-unreachable|packet-too-big|time-exceeded|
 │   │   │       │   │              parameter-problem|echo-request|echo-reply|mld-listener-query|
@@ -3120,8 +3519,27 @@ set
 │   │   │       │   │              nd-neighbor-advert|nd-redirect|router-renumbering|
 │   │   │       │   │              ind-neighbor-solicit|ind-neighbor-advert|mld2-listener-report>
 │   │   │       │   ├── inbound-interface <name>
+│   │   │       │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │       │   │                           gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │       │   │                           ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │       │   │                           macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │       │   │                           vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │       │   │                           xfrm>
 │   │   │       │   ├── inbound-link-group <0-4294967295>
+│   │   │       │   ├── nd-target-address <ipv6-address/prefix>
+│   │   │       │   ├── next-header <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|xns-idp|
+│   │   │       │   │                rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|ipv6-route|ipv6-frag|
+│   │   │       │   │                idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|
+│   │   │       │   │                vmtp|eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|
+│   │   │       │   │                isis|sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│   │   │       │   │                shim6|wesp|rohc|ethernet|0-255>
 │   │   │       │   ├── outbound-interface <name>
+│   │   │       │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │       │   │                            gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │       │   │                            ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │       │   │                            macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │       │   │                            vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │       │   │                            xfrm>
 │   │   │       │   ├── outbound-link-group <0-4294967295>
 │   │   │       │   ├── packet-mark <0-4294967295|start-end>
 │   │   │       │   ├── packet-type <broadcast|host|multicast|other>
@@ -3131,12 +3549,14 @@ set
 │   │   │       │   │             eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
 │   │   │       │   │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
 │   │   │       │   │             rohc|ethernet>
+│   │   │       │   ├── routing-header-type <0-255>
 │   │   │       │   ├── source-address <x:x:x:x:x:x[/x]|start-end>
 │   │   │       │   ├── source-mac <xx:xx:xx:xx:xx:xx>
 │   │   │       │   ├── source-port <1-65535|start-end>
 │   │   │       │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
 │   │   │       │   │                    [and [not] <value> ...]
 │   │   │       │   └── vlan
+│   │   │       │       ├── ether-type <ether-type>
 │   │   │       │       ├── id <0-4095>
 │   │   │       │       └── priority <0-7>
 │   │   │       ├── from-csv <name>
@@ -3183,20 +3603,27 @@ set
 │   │   │       │   │   ├── destination-mac <column>
 │   │   │       │   │   ├── destination-port <column>
 │   │   │       │   │   ├── dscp <column>
+│   │   │       │   │   ├── ecn <column>
 │   │   │       │   │   ├── icmp-code <column>
 │   │   │       │   │   ├── icmp-type <column>
 │   │   │       │   │   ├── inbound-interface <column>
+│   │   │       │   │   ├── inbound-interface-kind <column>
 │   │   │       │   │   ├── inbound-link-group <column>
+│   │   │       │   │   ├── nd-target-address <column>
+│   │   │       │   │   ├── next-header <column>
 │   │   │       │   │   ├── outbound-interface <column>
+│   │   │       │   │   ├── outbound-interface-kind <column>
 │   │   │       │   │   ├── outbound-link-group <column>
 │   │   │       │   │   ├── packet-mark <column>
 │   │   │       │   │   ├── packet-type <column>
 │   │   │       │   │   ├── protocol <column>
+│   │   │       │   │   ├── routing-header-type <column>
 │   │   │       │   │   ├── source-address <column>
 │   │   │       │   │   ├── source-mac <column>
 │   │   │       │   │   ├── source-port <column>
 │   │   │       │   │   ├── tcp-flags <column>
 │   │   │       │   │   └── vlan
+│   │   │       │   │       ├── ether-type <column>
 │   │   │       │   │       ├── id <column>
 │   │   │       │   │       └── priority <column>
 │   │   │       │   ├── interval <duration>
@@ -3240,20 +3667,27 @@ set
 │   │   │           ├── destination-mac
 │   │   │           ├── destination-port
 │   │   │           ├── dscp
+│   │   │           ├── ecn
 │   │   │           ├── icmp-code
 │   │   │           ├── icmp-type
 │   │   │           ├── inbound-interface
+│   │   │           ├── inbound-interface-kind
 │   │   │           ├── inbound-link-group
+│   │   │           ├── nd-target-address
+│   │   │           ├── next-header
 │   │   │           ├── outbound-interface
+│   │   │           ├── outbound-interface-kind
 │   │   │           ├── outbound-link-group
 │   │   │           ├── packet-mark
 │   │   │           ├── packet-type
 │   │   │           ├── protocol
+│   │   │           ├── routing-header-type
 │   │   │           ├── source-address
 │   │   │           ├── source-mac
 │   │   │           ├── source-port
 │   │   │           ├── tcp-flags
 │   │   │           └── vlan
+│   │   │               ├── ether-type
 │   │   │               ├── id
 │   │   │               └── priority
 │   │   ├── port-group <name>
@@ -3429,6 +3863,12 @@ set
 │   │   │           │                             blackhole|unreachable|prohibit>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
@@ -3462,6 +3902,12 @@ set
 │   │   │           ├── offload-target <name>
 │   │   │           ├── outbound-interface [not] <name|prefix*>
 │   │   │           ├── outbound-interface-group [not] <name>
+│   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                  gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                  ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                  lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│   │   │           │                                  vti6|vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── outbound-link-group [not] <0-4294967295>
 │   │   │           ├── packet-length [not] <bytes|start-end>
 │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
@@ -3506,6 +3952,12 @@ set
 │   │   │           ├── disable
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
@@ -3557,6 +4009,7 @@ set
 │   │   │           │                    [and [not] <value> ...]
 │   │   │           ├── tcp-mss [not] <0-65535|start-end>
 │   │   │           └── vlan
+│   │   │               ├── ether-type [not] <ether-type>
 │   │   │               ├── id <0-4095>
 │   │   │               └── priority <0-7>
 │   │   ├── input
@@ -3663,6 +4116,12 @@ set
 │   │   │           │                             blackhole|unreachable|prohibit>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
@@ -3824,6 +4283,12 @@ set
 │   │   │       │                             blackhole|unreachable|prohibit>
 │   │   │       ├── inbound-interface [not] <name|prefix*>
 │   │   │       ├── inbound-interface-group [not] <name>
+│   │   │       ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │       │                                 gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │       │                                 ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │       │                                 macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │       │                                 vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │       │                                 xfrm>
 │   │   │       ├── inbound-link-group [not] <0-4294967295>
 │   │   │       ├── jump-target <name>
 │   │   │       ├── last-used
@@ -3855,6 +4320,12 @@ set
 │   │   │       ├── nftrace
 │   │   │       ├── outbound-interface [not] <name|prefix*>
 │   │   │       ├── outbound-interface-group [not] <name>
+│   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │       │                                  gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │       │                                  ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │       │                                  macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │       │                                  vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │       │                                  xfrm>
 │   │   │       ├── outbound-link-group [not] <0-4294967295>
 │   │   │       ├── packet-length [not] <bytes|start-end>
 │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
@@ -3880,6 +4351,7 @@ set
 │   │   │       ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag> [and [not] <value> ...]
 │   │   │       ├── tcp-mss [not] <0-65535|start-end>
 │   │   │       └── vlan
+│   │   │           ├── ether-type [not] <ether-type>
 │   │   │           ├── id <0-4095>
 │   │   │           └── priority <0-7>
 │   │   ├── output
@@ -4018,6 +4490,12 @@ set
 │   │   │   │       ├── nftrace
 │   │   │   │       ├── outbound-interface [not] <name|prefix*>
 │   │   │   │       ├── outbound-interface-group [not] <name>
+│   │   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │   │       │                                  gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │   │       │                                  ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │   │       │                                  lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │   │       │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│   │   │   │       │                                  vti6|vxcan|vxlan|wireguard|xfrm>
 │   │   │   │       ├── outbound-link-group [not] <0-4294967295>
 │   │   │   │       ├── packet-length [not] <bytes|start-end>
 │   │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
@@ -4174,6 +4652,12 @@ set
 │   │   │           ├── notrack
 │   │   │           ├── outbound-interface [not] <name|prefix*>
 │   │   │           ├── outbound-interface-group [not] <name>
+│   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                  gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                  ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                  lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│   │   │           │                                  vti6|vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── outbound-link-group [not] <0-4294967295>
 │   │   │           ├── packet-length [not] <bytes|start-end>
 │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
@@ -4302,6 +4786,12 @@ set
 │   │   │           │                             blackhole|unreachable|prohibit>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
@@ -4468,6 +4958,7 @@ set
 │   │   │           ├── destination-port-group [not] <name>
 │   │   │           ├── disable
 │   │   │           ├── dscp [not] <0-63|start-end>
+│   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           ├── fib
 │   │   │           │   ├── lookup
 │   │   │           │   │   ├── destination-address
@@ -4488,7 +4979,18 @@ set
 │   │   │           │                    address-mask-request|address-mask-reply>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│   │   │           ├── ip-option
+│   │   │           │   ├── loose-source-route <exists|missing>
+│   │   │           │   ├── record-route <exists|missing>
+│   │   │           │   ├── router-alert <exists|missing>
+│   │   │           │   └── strict-source-route <exists|missing>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
 │   │   │           ├── limit
@@ -4526,6 +5028,12 @@ set
 │   │   │           ├── offload-target <name>
 │   │   │           ├── outbound-interface [not] <name|prefix*>
 │   │   │           ├── outbound-interface-group [not] <name>
+│   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                  gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                  ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                  lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│   │   │           │                                  vti6|vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── outbound-link-group [not] <0-4294967295>
 │   │   │           ├── packet-length [not] <bytes|start-end>
 │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
@@ -4587,6 +5095,14 @@ set
 │   │   │           ├── destination-port-group [not] <name>
 │   │   │           ├── disable
 │   │   │           ├── dscp [not] <0-63|start-end>
+│   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │   │           ├── fragment
+│   │   │           │   ├── dont-fragment <set|clear>
+│   │   │           │   ├── more-fragments <set|clear>
+│   │   │           │   └── offset
+│   │   │           │       ├── eq [not] <0-8191>
+│   │   │           │       ├── gt <0-8191>
+│   │   │           │       └── lt <0-8191>
 │   │   │           ├── icmp-code [not] <0-255>
 │   │   │           ├── icmp-group [not] <name>
 │   │   │           ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|redirect|
@@ -4596,7 +5112,18 @@ set
 │   │   │           │                    address-mask-request|address-mask-reply>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│   │   │           ├── ip-option
+│   │   │           │   ├── loose-source-route <exists|missing>
+│   │   │           │   ├── record-route <exists|missing>
+│   │   │           │   ├── router-alert <exists|missing>
+│   │   │           │   └── strict-source-route <exists|missing>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
 │   │   │           ├── limit
@@ -4659,6 +5186,7 @@ set
 │   │   │           │   ├── gt <0-255>
 │   │   │           │   └── lt <0-255>
 │   │   │           └── vlan
+│   │   │               ├── ether-type [not] <ether-type>
 │   │   │               ├── id <0-4095>
 │   │   │               └── priority <0-7>
 │   │   ├── input
@@ -4768,6 +5296,7 @@ set
 │   │   │           ├── destination-port-group [not] <name>
 │   │   │           ├── disable
 │   │   │           ├── dscp [not] <0-63|start-end>
+│   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           ├── fib
 │   │   │           │   ├── lookup
 │   │   │           │   │   ├── destination-address
@@ -4788,7 +5317,18 @@ set
 │   │   │           │                    address-mask-request|address-mask-reply>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│   │   │           ├── ip-option
+│   │   │           │   ├── loose-source-route <exists|missing>
+│   │   │           │   ├── record-route <exists|missing>
+│   │   │           │   ├── router-alert <exists|missing>
+│   │   │           │   └── strict-source-route <exists|missing>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
 │   │   │           ├── limit
@@ -4965,6 +5505,7 @@ set
 │   │   │       ├── destination-port-group [not] <name>
 │   │   │       ├── disable
 │   │   │       ├── dscp [not] <0-63|start-end>
+│   │   │       ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │       ├── fib
 │   │   │       │   ├── lookup
 │   │   │       │   │   ├── destination-address
@@ -4976,6 +5517,13 @@ set
 │   │   │       │       ├── outbound-interface [not] <exists|missing|interface>
 │   │   │       │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|multicast|
 │   │   │       │                             blackhole|unreachable|prohibit>
+│   │   │       ├── fragment
+│   │   │       │   ├── dont-fragment <set|clear>
+│   │   │       │   ├── more-fragments <set|clear>
+│   │   │       │   └── offset
+│   │   │       │       ├── eq [not] <0-8191>
+│   │   │       │       ├── gt <0-8191>
+│   │   │       │       └── lt <0-8191>
 │   │   │       ├── icmp-code [not] <0-255>
 │   │   │       ├── icmp-group [not] <name>
 │   │   │       ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|redirect|
@@ -4985,7 +5533,18 @@ set
 │   │   │       │                    address-mask-reply>
 │   │   │       ├── inbound-interface [not] <name|prefix*>
 │   │   │       ├── inbound-interface-group [not] <name>
+│   │   │       ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │       │                                 gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │       │                                 ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │       │                                 macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │       │                                 vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │       │                                 xfrm>
 │   │   │       ├── inbound-link-group [not] <0-4294967295>
+│   │   │       ├── ip-option
+│   │   │       │   ├── loose-source-route <exists|missing>
+│   │   │       │   ├── record-route <exists|missing>
+│   │   │       │   ├── router-alert <exists|missing>
+│   │   │       │   └── strict-source-route <exists|missing>
 │   │   │       ├── jump-target <name>
 │   │   │       ├── last-used
 │   │   │       ├── limit
@@ -5022,6 +5581,12 @@ set
 │   │   │       ├── nftrace
 │   │   │       ├── outbound-interface [not] <name|prefix*>
 │   │   │       ├── outbound-interface-group [not] <name>
+│   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │       │                                  gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │       │                                  ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │       │                                  macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │       │                                  vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │       │                                  xfrm>
 │   │   │       ├── outbound-link-group [not] <0-4294967295>
 │   │   │       ├── packet-length [not] <bytes|start-end>
 │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
@@ -5056,6 +5621,7 @@ set
 │   │   │       │   ├── gt <0-255>
 │   │   │       │   └── lt <0-255>
 │   │   │       └── vlan
+│   │   │           ├── ether-type [not] <ether-type>
 │   │   │           ├── id <0-4095>
 │   │   │           └── priority <0-7>
 │   │   ├── output
@@ -5165,6 +5731,7 @@ set
 │   │   │   │       ├── destination-port-group [not] <name>
 │   │   │   │       ├── disable
 │   │   │   │       ├── dscp [not] <0-63|start-end>
+│   │   │   │       ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │   │       ├── fib
 │   │   │   │       │   ├── lookup
 │   │   │   │       │   │   ├── destination-address
@@ -5186,6 +5753,11 @@ set
 │   │   │   │       ├── inbound-interface [not] <name|prefix*>
 │   │   │   │       ├── inbound-interface-group [not] <name>
 │   │   │   │       ├── inbound-link-group [not] <0-4294967295>
+│   │   │   │       ├── ip-option
+│   │   │   │       │   ├── loose-source-route <exists|missing>
+│   │   │   │       │   ├── record-route <exists|missing>
+│   │   │   │       │   ├── router-alert <exists|missing>
+│   │   │   │       │   └── strict-source-route <exists|missing>
 │   │   │   │       ├── jump-target <name>
 │   │   │   │       ├── last-used
 │   │   │   │       ├── limit
@@ -5222,6 +5794,12 @@ set
 │   │   │   │       ├── nftrace
 │   │   │   │       ├── outbound-interface [not] <name|prefix*>
 │   │   │   │       ├── outbound-interface-group [not] <name>
+│   │   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │   │       │                                  gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │   │       │                                  ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │   │       │                                  lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │   │       │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│   │   │   │       │                                  vti6|vxcan|vxlan|wireguard|xfrm>
 │   │   │   │       ├── outbound-link-group [not] <0-4294967295>
 │   │   │   │       ├── packet-length [not] <bytes|start-end>
 │   │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
@@ -5362,6 +5940,7 @@ set
 │   │   │           ├── destination-port-group [not] <name>
 │   │   │           ├── disable
 │   │   │           ├── dscp [not] <0-63|start-end>
+│   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           ├── fib
 │   │   │           │   ├── lookup
 │   │   │           │   │   ├── destination-address
@@ -5381,6 +5960,11 @@ set
 │   │   │           │                    timestamp-reply|info-request|info-reply|
 │   │   │           │                    address-mask-request|address-mask-reply>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│   │   │           ├── ip-option
+│   │   │           │   ├── loose-source-route <exists|missing>
+│   │   │           │   ├── record-route <exists|missing>
+│   │   │           │   ├── router-alert <exists|missing>
+│   │   │           │   └── strict-source-route <exists|missing>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
 │   │   │           ├── limit
@@ -5417,6 +6001,12 @@ set
 │   │   │           ├── notrack
 │   │   │           ├── outbound-interface [not] <name|prefix*>
 │   │   │           ├── outbound-interface-group [not] <name>
+│   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                  gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                  ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                  lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│   │   │           │                                  vti6|vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── outbound-link-group [not] <0-4294967295>
 │   │   │           ├── packet-length [not] <bytes|start-end>
 │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
@@ -5558,6 +6148,7 @@ set
 │   │   │           ├── destination-port-group [not] <name>
 │   │   │           ├── disable
 │   │   │           ├── dscp [not] <0-63|start-end>
+│   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           ├── fib
 │   │   │           │   ├── lookup
 │   │   │           │   │   ├── destination-address
@@ -5578,7 +6169,18 @@ set
 │   │   │           │                    address-mask-request|address-mask-reply>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│   │   │           ├── ip-option
+│   │   │           │   ├── loose-source-route <exists|missing>
+│   │   │           │   ├── record-route <exists|missing>
+│   │   │           │   ├── router-alert <exists|missing>
+│   │   │           │   └── strict-source-route <exists|missing>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
 │   │   │           ├── limit
@@ -5760,6 +6362,12 @@ set
 │   │   │           ├── destination-port-group [not] <name>
 │   │   │           ├── disable
 │   │   │           ├── dscp [not] <0-63|start-end>
+│   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │   │           ├── extension-header
+│   │   │           │   ├── destination-options <exists|missing>
+│   │   │           │   ├── hop-by-hop <exists|missing>
+│   │   │           │   ├── mobility <exists|missing>
+│   │   │           │   └── routing <exists|missing>
 │   │   │           ├── fib
 │   │   │           │   ├── lookup
 │   │   │           │   │   ├── destination-address
@@ -5782,6 +6390,12 @@ set
 │   │   │           │                    ind-neighbor-advert|mld2-listener-report>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
@@ -5816,10 +6430,24 @@ set
 │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
 │   │   │           │   ├── tcp-mss <clamp-to-pmtu|1-65535>
 │   │   │           │   └── ttl <0-255>
+│   │   │           ├── nd-target-address [not] <ipv6-address/prefix>
+│   │   │           ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │   │           │                      xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│   │   │           │                      ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│   │   │           │                      ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│   │   │           │                      etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│   │   │           │                      mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│   │   │           │                      rohc|ethernet|0-255>
 │   │   │           ├── nftrace
 │   │   │           ├── offload-target <name>
 │   │   │           ├── outbound-interface [not] <name|prefix*>
 │   │   │           ├── outbound-interface-group [not] <name>
+│   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                  gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                  ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                  lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│   │   │           │                                  vti6|vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── outbound-link-group [not] <0-4294967295>
 │   │   │           ├── packet-length [not] <bytes|start-end>
 │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
@@ -5838,6 +6466,7 @@ set
 │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
 │   │   │           │                    host-unreachable|tcp-reset|addr-unreachable|policy-fail|
 │   │   │           │                    reject-route>
+│   │   │           ├── routing-header-type [not] <0-255>
 │   │   │           ├── source-address [not] <x:x:x:x:x:x[/x]>
 │   │   │           │   └── mask <x:x:x:x:x:x>
 │   │   │           ├── source-address-group [not] <name>
@@ -5880,6 +6509,19 @@ set
 │   │   │           ├── destination-port-group [not] <name>
 │   │   │           ├── disable
 │   │   │           ├── dscp [not] <0-63|start-end>
+│   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │   │           ├── extension-header
+│   │   │           │   ├── destination-options <exists|missing>
+│   │   │           │   ├── fragment <exists|missing>
+│   │   │           │   ├── hop-by-hop <exists|missing>
+│   │   │           │   ├── mobility <exists|missing>
+│   │   │           │   └── routing <exists|missing>
+│   │   │           ├── fragment
+│   │   │           │   ├── more-fragments <set|clear>
+│   │   │           │   └── offset
+│   │   │           │       ├── eq [not] <0-8191>
+│   │   │           │       ├── gt <0-8191>
+│   │   │           │       └── lt <0-8191>
 │   │   │           ├── icmp-code [not] <0-255>
 │   │   │           ├── icmp-group [not] <name>
 │   │   │           ├── icmp-type [not] <destination-unreachable|packet-too-big|time-exceeded|
@@ -5891,6 +6533,12 @@ set
 │   │   │           │                    ind-neighbor-advert|mld2-listener-report>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
@@ -5917,6 +6565,14 @@ set
 │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
 │   │   │           ├── map <name>
 │   │   │           ├── match-group [not] <name>
+│   │   │           ├── nd-target-address [not] <ipv6-address/prefix>
+│   │   │           ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │   │           │                      xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│   │   │           │                      ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│   │   │           │                      ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│   │   │           │                      etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│   │   │           │                      mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│   │   │           │                      rohc|ethernet|0-255>
 │   │   │           ├── nftrace
 │   │   │           ├── notrack
 │   │   │           ├── packet-length [not] <bytes|start-end>
@@ -5936,6 +6592,7 @@ set
 │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
 │   │   │           │                    host-unreachable|tcp-reset|addr-unreachable|policy-fail|
 │   │   │           │                    reject-route>
+│   │   │           ├── routing-header-type [not] <0-255>
 │   │   │           ├── source-address [not] <x:x:x:x:x:x[/x]>
 │   │   │           │   └── mask <x:x:x:x:x:x>
 │   │   │           ├── source-address-group [not] <name>
@@ -5953,6 +6610,7 @@ set
 │   │   │           │   ├── gt <0-255>
 │   │   │           │   └── lt <0-255>
 │   │   │           └── vlan
+│   │   │               ├── ether-type [not] <ether-type>
 │   │   │               ├── id <0-4095>
 │   │   │               └── priority <0-7>
 │   │   ├── input
@@ -6062,6 +6720,12 @@ set
 │   │   │           ├── destination-port-group [not] <name>
 │   │   │           ├── disable
 │   │   │           ├── dscp [not] <0-63|start-end>
+│   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │   │           ├── extension-header
+│   │   │           │   ├── destination-options <exists|missing>
+│   │   │           │   ├── hop-by-hop <exists|missing>
+│   │   │           │   ├── mobility <exists|missing>
+│   │   │           │   └── routing <exists|missing>
 │   │   │           ├── fib
 │   │   │           │   ├── lookup
 │   │   │           │   │   ├── destination-address
@@ -6084,6 +6748,12 @@ set
 │   │   │           │                    ind-neighbor-advert|mld2-listener-report>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
@@ -6118,6 +6788,14 @@ set
 │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
 │   │   │           │   ├── tcp-mss <1-65535>
 │   │   │           │   └── ttl <0-255>
+│   │   │           ├── nd-target-address [not] <ipv6-address/prefix>
+│   │   │           ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │   │           │                      xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│   │   │           │                      ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│   │   │           │                      ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│   │   │           │                      etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│   │   │           │                      mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│   │   │           │                      rohc|ethernet|0-255>
 │   │   │           ├── nftrace
 │   │   │           ├── outbound-interface [not] <name|prefix*>
 │   │   │           ├── outbound-interface-group [not] <name>
@@ -6139,6 +6817,7 @@ set
 │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
 │   │   │           │                    host-unreachable|tcp-reset|addr-unreachable|policy-fail|
 │   │   │           │                    reject-route>
+│   │   │           ├── routing-header-type [not] <0-255>
 │   │   │           ├── source-address [not] <x:x:x:x:x:x[/x]>
 │   │   │           │   └── mask <x:x:x:x:x:x>
 │   │   │           ├── source-address-group [not] <name>
@@ -6260,6 +6939,13 @@ set
 │   │   │       ├── destination-port-group [not] <name>
 │   │   │       ├── disable
 │   │   │       ├── dscp [not] <0-63|start-end>
+│   │   │       ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │   │       ├── extension-header
+│   │   │       │   ├── destination-options <exists|missing>
+│   │   │       │   ├── fragment <exists|missing>
+│   │   │       │   ├── hop-by-hop <exists|missing>
+│   │   │       │   ├── mobility <exists|missing>
+│   │   │       │   └── routing <exists|missing>
 │   │   │       ├── fib
 │   │   │       │   ├── lookup
 │   │   │       │   │   ├── destination-address
@@ -6271,6 +6957,12 @@ set
 │   │   │       │       ├── outbound-interface [not] <exists|missing|interface>
 │   │   │       │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|multicast|
 │   │   │       │                             blackhole|unreachable|prohibit>
+│   │   │       ├── fragment
+│   │   │       │   ├── more-fragments <set|clear>
+│   │   │       │   └── offset
+│   │   │       │       ├── eq [not] <0-8191>
+│   │   │       │       ├── gt <0-8191>
+│   │   │       │       └── lt <0-8191>
 │   │   │       ├── icmp-code [not] <0-255>
 │   │   │       ├── icmp-group [not] <name>
 │   │   │       ├── icmp-type [not] <destination-unreachable|packet-too-big|time-exceeded|
@@ -6281,6 +6973,12 @@ set
 │   │   │       │                    ind-neighbor-solicit|ind-neighbor-advert|mld2-listener-report>
 │   │   │       ├── inbound-interface [not] <name|prefix*>
 │   │   │       ├── inbound-interface-group [not] <name>
+│   │   │       ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │       │                                 gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │       │                                 ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │       │                                 macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │       │                                 vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │       │                                 xfrm>
 │   │   │       ├── inbound-link-group [not] <0-4294967295>
 │   │   │       ├── jump-target <name>
 │   │   │       ├── last-used
@@ -6315,9 +7013,22 @@ set
 │   │   │       │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
 │   │   │       │   ├── tcp-mss <clamp-to-pmtu|1-65535>
 │   │   │       │   └── ttl <0-255>
+│   │   │       ├── nd-target-address [not] <ipv6-address/prefix>
+│   │   │       ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|xns-idp|
+│   │   │       │                      rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|ipv6-route|ipv6-frag|
+│   │   │       │                      idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|
+│   │   │       │                      rspf|vmtp|eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│   │   │       │                      vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|mpls-in-ip|
+│   │   │       │                      manet|hip|shim6|wesp|rohc|ethernet|0-255>
 │   │   │       ├── nftrace
 │   │   │       ├── outbound-interface [not] <name|prefix*>
 │   │   │       ├── outbound-interface-group [not] <name>
+│   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
+│   │   │       │                                  gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
+│   │   │       │                                  ip6tnl|ipip|ipoib|ipvlan|ipvtap|lowpan|macsec|
+│   │   │       │                                  macvlan|macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│   │   │       │                                  vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│   │   │       │                                  xfrm>
 │   │   │       ├── outbound-link-group [not] <0-4294967295>
 │   │   │       ├── packet-length [not] <bytes|start-end>
 │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
@@ -6335,6 +7046,7 @@ set
 │   │   │       │   └── until
 │   │   │       ├── reject-response <port-unreachable|admin-prohibited|no-route|host-unreachable|
 │   │   │       │                    tcp-reset|addr-unreachable|policy-fail|reject-route>
+│   │   │       ├── routing-header-type [not] <0-255>
 │   │   │       ├── source-address [not] <x:x:x:x:x:x[/x]>
 │   │   │       │   └── mask <x:x:x:x:x:x>
 │   │   │       ├── source-address-group [not] <name>
@@ -6351,6 +7063,7 @@ set
 │   │   │       │   ├── gt <0-255>
 │   │   │       │   └── lt <0-255>
 │   │   │       └── vlan
+│   │   │           ├── ether-type [not] <ether-type>
 │   │   │           ├── id <0-4095>
 │   │   │           └── priority <0-7>
 │   │   ├── output
@@ -6460,6 +7173,12 @@ set
 │   │   │   │       ├── destination-port-group [not] <name>
 │   │   │   │       ├── disable
 │   │   │   │       ├── dscp [not] <0-63|start-end>
+│   │   │   │       ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │   │   │       ├── extension-header
+│   │   │   │       │   ├── destination-options <exists|missing>
+│   │   │   │       │   ├── hop-by-hop <exists|missing>
+│   │   │   │       │   ├── mobility <exists|missing>
+│   │   │   │       │   └── routing <exists|missing>
 │   │   │   │       ├── fib
 │   │   │   │       │   ├── lookup
 │   │   │   │       │   │   ├── destination-address
@@ -6516,9 +7235,23 @@ set
 │   │   │   │       │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
 │   │   │   │       │   ├── tcp-mss <clamp-to-pmtu|1-65535>
 │   │   │   │       │   └── ttl <0-255>
+│   │   │   │       ├── nd-target-address [not] <ipv6-address/prefix>
+│   │   │   │       ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │   │   │       │                      xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│   │   │   │       │                      ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│   │   │   │       │                      ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│   │   │   │       │                      etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│   │   │   │       │                      mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│   │   │   │       │                      rohc|ethernet|0-255>
 │   │   │   │       ├── nftrace
 │   │   │   │       ├── outbound-interface [not] <name|prefix*>
 │   │   │   │       ├── outbound-interface-group [not] <name>
+│   │   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │   │       │                                  gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │   │       │                                  ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │   │       │                                  lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │   │       │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│   │   │   │       │                                  vti6|vxcan|vxlan|wireguard|xfrm>
 │   │   │   │       ├── outbound-link-group [not] <0-4294967295>
 │   │   │   │       ├── packet-length [not] <bytes|start-end>
 │   │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
@@ -6537,6 +7270,7 @@ set
 │   │   │   │       ├── reject-response <port-unreachable|admin-prohibited|no-route|
 │   │   │   │       │                    host-unreachable|tcp-reset|addr-unreachable|policy-fail|
 │   │   │   │       │                    reject-route>
+│   │   │   │       ├── routing-header-type [not] <0-255>
 │   │   │   │       ├── source-address [not] <x:x:x:x:x:x[/x]>
 │   │   │   │       │   └── mask <x:x:x:x:x:x>
 │   │   │   │       ├── source-address-group [not] <name>
@@ -6658,6 +7392,12 @@ set
 │   │   │           ├── destination-port-group [not] <name>
 │   │   │           ├── disable
 │   │   │           ├── dscp [not] <0-63|start-end>
+│   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │   │           ├── extension-header
+│   │   │           │   ├── destination-options <exists|missing>
+│   │   │           │   ├── hop-by-hop <exists|missing>
+│   │   │           │   ├── mobility <exists|missing>
+│   │   │           │   └── routing <exists|missing>
 │   │   │           ├── fib
 │   │   │           │   ├── lookup
 │   │   │           │   │   ├── destination-address
@@ -6711,10 +7451,24 @@ set
 │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
 │   │   │           │   ├── tcp-mss <clamp-to-pmtu|1-65535>
 │   │   │           │   └── ttl <0-255>
+│   │   │           ├── nd-target-address [not] <ipv6-address/prefix>
+│   │   │           ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │   │           │                      xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│   │   │           │                      ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│   │   │           │                      ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│   │   │           │                      etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│   │   │           │                      mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│   │   │           │                      rohc|ethernet|0-255>
 │   │   │           ├── nftrace
 │   │   │           ├── notrack
 │   │   │           ├── outbound-interface [not] <name|prefix*>
 │   │   │           ├── outbound-interface-group [not] <name>
+│   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                  gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                  ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                  lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│   │   │           │                                  vti6|vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── outbound-link-group [not] <0-4294967295>
 │   │   │           ├── packet-length [not] <bytes|start-end>
 │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
@@ -6733,6 +7487,7 @@ set
 │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
 │   │   │           │                    host-unreachable|tcp-reset|addr-unreachable|policy-fail|
 │   │   │           │                    reject-route>
+│   │   │           ├── routing-header-type [not] <0-255>
 │   │   │           ├── source-address [not] <x:x:x:x:x:x[/x]>
 │   │   │           │   └── mask <x:x:x:x:x:x>
 │   │   │           ├── source-address-group [not] <name>
@@ -6855,6 +7610,12 @@ set
 │   │   │           ├── destination-port-group [not] <name>
 │   │   │           ├── disable
 │   │   │           ├── dscp [not] <0-63|start-end>
+│   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│   │   │           ├── extension-header
+│   │   │           │   ├── destination-options <exists|missing>
+│   │   │           │   ├── hop-by-hop <exists|missing>
+│   │   │           │   ├── mobility <exists|missing>
+│   │   │           │   └── routing <exists|missing>
 │   │   │           ├── fib
 │   │   │           │   ├── lookup
 │   │   │           │   │   ├── destination-address
@@ -6877,6 +7638,12 @@ set
 │   │   │           │                    ind-neighbor-advert|mld2-listener-report>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
+│   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
+│   │   │           │                                 gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│   │   │           │                                 ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│   │   │           │                                 lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|vti|vti6|
+│   │   │           │                                 vxcan|vxlan|wireguard|xfrm>
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
@@ -6910,6 +7677,14 @@ set
 │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
 │   │   │           │   ├── tcp-mss <1-65535>
 │   │   │           │   └── ttl <0-255>
+│   │   │           ├── nd-target-address [not] <ipv6-address/prefix>
+│   │   │           ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│   │   │           │                      xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│   │   │           │                      ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│   │   │           │                      ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│   │   │           │                      etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│   │   │           │                      mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│   │   │           │                      rohc|ethernet|0-255>
 │   │   │           ├── nftrace
 │   │   │           ├── notrack
 │   │   │           ├── outbound-link-group [not] <0-4294967295>
@@ -6930,6 +7705,7 @@ set
 │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
 │   │   │           │                    host-unreachable|tcp-reset|addr-unreachable|policy-fail|
 │   │   │           │                    reject-route>
+│   │   │           ├── routing-header-type [not] <0-255>
 │   │   │           ├── source-address [not] <x:x:x:x:x:x[/x]>
 │   │   │           │   └── mask <x:x:x:x:x:x>
 │   │   │           ├── source-address-group [not] <name>

@@ -16,6 +16,7 @@ ipv4:
         include_schema:
         - file: firewall/filter.yaml.i
           remove:
+          - /children/rule/children/outbound-interface-kind
           - /children/rule/children/modify/children/tcp-mss/choices
           replace:
             /children/rule/children/modify/children/tcp-mss/validators:
@@ -44,6 +45,8 @@ ipv4:
 
         include_schema:
         - file: firewall/filter.yaml.i
+          remove:
+          - /children/rule/children/inbound-interface-kind
         - file: firewall/output_raw.yaml.i
 
     prerouting:

@@ -27,6 +27,7 @@ bridge:
               as: null
             - file: firewall/rule_bridge.yaml.i
               remove:
+              - /children/outbound-interface-kind
               - /children/outbound-interface
               - /children/outbound-bridge
               - /children/outbound-interface-group
@@ -45,6 +46,7 @@ bridge:
               as: null
             - file: firewall/rule_bridge.yaml.i
               remove:
+              - /children/outbound-interface-kind
               - /children/outbound-interface
               - /children/outbound-bridge
               - /children/outbound-interface-group
@@ -89,7 +91,9 @@ bridge:
                 /default-action/validators/list/values: accept drop
             - file: firewall/rule_bridge.yaml.i
               remove:
+              - /children/inbound-interface-kind
               - /children/inbound-interface
+              - /children/inbound-port-pvid
               - /children/inbound-bridge
               - /children/inbound-interface-group
               - /children/inbound-link-group
@@ -115,7 +119,9 @@ bridge:
                 /default-action/validators/list/values: accept drop
             - file: firewall/rule_bridge.yaml.i
               remove:
+              - /children/inbound-interface-kind
               - /children/inbound-interface
+              - /children/inbound-port-pvid
               - /children/inbound-bridge
               - /children/inbound-interface-group
               - /children/inbound-link-group

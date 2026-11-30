@@ -1,6 +1,7 @@
 children: # group entry fields
 
   include_schema:
+  - file: firewall/ecn.yaml.i
   - file: firewall/connection-entry_ipv4.yaml.i
   - file: nftables/icmp-type.yaml.i
     replace:

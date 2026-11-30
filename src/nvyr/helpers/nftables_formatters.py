@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from nvyr.helpers import interface_patterns, nftables_helpers, nftables_timeouts, cgnat
 from nvyr.helpers.validators import duration_seconds, limit_amount, RATE_UNITS, DURATION_UNITS, LOG_FLAGS
 from nvyr.helpers.validators import tcp_flags_mask, tcp_flag_values, tcp_flag_requirements
-from nvyr.helpers.validators import connection_quantity, connection_label_mask
+from nvyr.helpers.validators import connection_quantity, connection_label_mask, protocol_number
 from nvyr.helpers.nftables_singletons import NFT_SINGLETON_GROUPS, included_members
 from nvyr.tree import lookup
 from nvyr.helpers import nftables_modify
@@ -50,6 +50,11 @@ NFT_KEYMAP = {
     'packet-type': NftKey('meta pkttype', 'left', datatype='pkt_type', size=1, dynamic=True),
     'inbound-interface': NftKey('iifname', 'left', multi=True, datatype='ifname', size=16, dynamic=True),
     'outbound-interface': NftKey('oifname', 'left', multi=True, datatype='ifname', size=16, dynamic=True),
+    'inbound-interface-kind': NftKey('meta iifkind', 'left', multi=True, datatype='ifname', size=16,
+                                     hooks=frozenset({'ingress', 'prerouting', 'input', 'forward'})),
+    'outbound-interface-kind': NftKey('meta oifkind', 'left', multi=True, datatype='ifname', size=16,
+                                      hooks=frozenset({'forward', 'output', 'postrouting'})),
+    'inbound-port-pvid': NftKey('meta ibrpvid', 'left', multi=True, size=2),
     'inbound-link-group': NftKey('meta iifgroup', 'left', multi=True, datatype='devgroup', size=4, dynamic=True),
     'outbound-link-group': NftKey('meta oifgroup', 'left', multi=True, datatype='devgroup', size=4, dynamic=True),
     'inbound-bridge': NftKey('meta ibrname', 'left', multi=True, datatype='ifname', size=16, dynamic=True),
@@ -61,6 +66,8 @@ NFT_KEYMAP = {
     'arp-sender-mac': NftKey('arp saddr ether', 'left', datatype='ether_addr', size=6, path=('arp', 'sender-mac')),
     'arp-target-mac': NftKey('arp daddr ether', 'left', datatype='ether_addr', size=6, path=('arp', 'target-mac')),
     'vlan-id': NftKey('vlan id', 'left', size=2, path=('vlan', 'id'), hooks=frozenset({'ingress'})),
+    'vlan-ether-type': NftKey('vlan type', 'left', datatype='ether_type', size=2,
+                             path=('vlan', 'ether-type'), hooks=frozenset({'ingress'})),
     'vlan-priority': NftKey('vlan pcp', 'left', size=1, path=('vlan', 'priority'), hooks=frozenset({'ingress'})),
     'source-mac': NftKey('ether saddr', 'left', multi=True, mask_kind='mac', datatype='ether_addr', size=6, dynamic=True),
     'destination-mac': NftKey('ether daddr', 'left', multi=True, mask_kind='mac', datatype='ether_addr', size=6, dynamic=True),
@@ -69,11 +76,15 @@ NFT_KEYMAP = {
     'packet-mark': NftKey('meta mark', 'left', multi=True, datatype='mark', size=4, dynamic=True),
     'connection-mark': NftKey('ct mark', 'left', multi=True, datatype='mark', size=4, dynamic=True, path=('connection', 'mark'), interval=True),
     'dscp': NftKey('{family} dscp', 'left', multi=True, datatype='dscp', size=1, dynamic=True),
+    'ecn': NftKey('{family} ecn', 'left', multi=True, datatype='ecn', size=1),
+    'next-header': NftKey('ip6 nexthdr', 'left', multi=True, datatype='inet_proto', size=1),
+    'routing-header-type': NftKey('rt type', 'left', multi=True, size=1),
     'ttl': NftKey('{ttl}', 'left', comparisons=True),
     'protocol': NftKey('meta l4proto', 'left', multi=True, datatype='inet_proto', size=1, dynamic=True),
     'tcp-flags': NftKey('tcp flags', 'left', multi=True, operator='==', datatype='tcp_flag', size=1, dynamic=True),
     'packet-length': NftKey('meta length', 'left', multi=True),
     'icmp-type': NftKey('{icmp} type', 'left', multi=True, datatype={4: 'icmp_type', 6: 'icmpv6_type'}, size=1, dynamic=True),
+    'nd-target-address': NftKey('icmpv6 taddr', 'left', multi=True, datatype='ipv6_addr', size=16, interval=True),
     'icmp-code': NftKey('{icmp} code', 'left', multi=True, datatype={4: 'icmp_code', 6: 'icmpv6_code'}, size=1, dynamic=True),
     'source-port': NftKey('th sport', 'left', multi=True, datatype='inet_service', size=2, dynamic=True),
     'destination-port': NftKey('th dport', 'left', multi=True, datatype='inet_service', size=2, dynamic=True),
@@ -84,6 +95,33 @@ NFT_KEYMAP = {
     'last-used': NftKey('last', 'right', flag=True),
     'notrack': NftKey('notrack', 'right', flag=True),
 }
+
+# Bridge-native tuples can combine a bridge port field and a qualified IP header.
+for _family, _header, _names in (
+    ('ipv4', 'ip', ('ecn',)),
+    ('ipv6', 'ip6', ('ecn', 'next-header', 'routing-header-type', 'nd-target-address')),
+):
+    for _name in _names:
+        _base = NFT_KEYMAP[_name]
+        NFT_KEYMAP[f'{_family}-{_name}'] = replace(
+            _base, expression=_base.expression.format(family=_header), path=(_family, _name))
+
+
+for _name, _option in (('loose-source-route', 'lsrr'), ('strict-source-route', 'ssrr'),
+                       ('record-route', 'rr'), ('router-alert', 'ra')):
+    NFT_KEYMAP['ip-option-' + _name] = NftKey('ip option ' + _option, 'left', path=('ip-option', _name))
+
+for _name, _header in (('hop-by-hop', 'hbh'), ('destination-options', 'dst'), ('routing', 'rt'),
+                       ('mobility', 'mh'), ('fragment', 'frag')):
+    NFT_KEYMAP['extension-header-' + _name] = NftKey(
+        'exthdr ' + _header, 'left', path=('extension-header', _name),
+        hooks=frozenset({'ingress'}) if _name == 'fragment' else NFT_PACKET_HOOKS)
+
+for _name, _expression in (('offset', '{fragment_offset}'), ('more-fragments', '{more_fragments}'),
+                           ('dont-fragment', 'ip frag-off & 0x4000')):
+    NFT_KEYMAP['fragment-' + _name] = NftKey(
+        _expression, 'left', comparisons=_name == 'offset', path=('fragment', _name), hooks=frozenset({'ingress'}))
+
 
 # Conntrack fields use the same keymap and native ordering as packet matches.
 for _name, _expression, _datatype, _size, _interval in (
@@ -266,6 +304,8 @@ def nft_field_expression(name, family):
         raise ValueError(f'{name} is not a family-neutral field')
     return NFT_KEYMAP[name].expression.format(
         family='ip' if family == 'ipv4' else 'ip6',
+        fragment_offset='ip frag-off & 0x1fff' if family == 'ipv4' else 'frag frag-off',
+        more_fragments='ip frag-off & 0x2000' if family == 'ipv4' else 'frag more-fragments',
         ttl='ip ttl' if family == 'ipv4' else 'ip6 hoplimit',
         icmp='icmp' if family == 'ipv4' else 'icmpv6',
     )
@@ -308,7 +348,12 @@ def nft_group_protocols(family, fields, result_type=None):
     return None
 
 
+ND_TARGET_TYPES = ('nd-neighbor-solicit', 'nd-neighbor-advert')
+ND_TARGET_GUARD = 'icmpv6 type { ' + ', '.join(ND_TARGET_TYPES) + ' }'
+
+
 def nft_group_guard(family, fields, result_type=None):
+    fields = set(fields)
     connection_ports = {name for name in fields if name.startswith('connection-') and name.endswith('-port')}
     protocols = ', '.join(sorted(NFT_PORT_PROTOCOLS))
     guard = f'ct protocol {{ {protocols} }} ' if connection_ports else ''
@@ -316,6 +361,8 @@ def nft_group_guard(family, fields, result_type=None):
     if packet_protocols:
         value = next(iter(packet_protocols)) if len(packet_protocols) == 1 else '{ ' + ', '.join(sorted(packet_protocols)) + ' }'
         guard += f'meta l4proto {value} '
+    if fields & {'nd-target-address', 'ipv6-nd-target-address'}:
+        guard += ND_TARGET_GUARD + ' '
     return guard
 
 
@@ -328,7 +375,8 @@ def nft_map_results(configuration):
 
 
 def _nft_group_value(name, value):
-    if name in {'source-address', 'destination-address', 'arp-sender-address', 'arp-target-address'} or (name.startswith('connection-') and name.endswith('-address')):
+    if name in {'source-address', 'destination-address', 'arp-sender-address', 'arp-target-address',
+                'nd-target-address', 'ipv6-nd-target-address'} or (name.startswith('connection-') and name.endswith('-address')):
         if '/' in value:
             return str(ipaddress.ip_network(value, strict=False))
 
@@ -528,7 +576,10 @@ def _nft_group(family, name, configuration, global_options, *, kind, chain_famil
     imported_intervals = 'from-csv' in configuration and 'dynamic' not in configuration and interval_fields
     configured_intervals = any('/' in nft_field_value(entry, field) or '-' in nft_field_value(entry, field)
                                for entry in entries.values() for field in interval_fields)
-    if imported_intervals or configured_intervals:
+    # PVID is a host-endian u16. nft 1.1.7 encodes a singleton verdict map's
+    # elements in network order. Its interval backend converts the lookup too.
+    pvid_interval_map = kind == 'map' and fields == ['inbound-port-pvid']
+    if imported_intervals or configured_intervals or pvid_interval_map:
         lines.append('    flags interval;')
         if imported_intervals and kind == 'set' and len(fields) == 1:
             lines.append('    auto-merge;')
@@ -572,13 +623,17 @@ def _nft_map_result(family, kind, result):
 
 
 def _nft_value(key, value):
-    if key == 'icmp-code':
+    if key in {'icmp-code', 'inbound-port-pvid', 'routing-header-type', 'ipv6-routing-header-type', 'fragment-offset'}:
         return str(int(value))
 
-    if key == 'ether-type':
+    if key in {'next-header', 'ipv6-next-header'}:
+        return str(protocol_number(value))
+
+    if key in {'ether-type', 'vlan-ether-type'}:
         return {'ipv4': 'ip', 'ipv6': 'ip6', 'vlan': 'vlan', '802.1ad': '0x88a8'}.get(value, value)
 
-    if key in {'inbound-interface', 'outbound-interface', 'inbound-bridge', 'outbound-bridge', 'connection-helper'}:
+    if key in {'inbound-interface', 'outbound-interface', 'inbound-bridge', 'outbound-bridge',
+               'inbound-interface-kind', 'outbound-interface-kind', 'connection-helper'}:
         return '"' + value + '"'
 
     if key == 'connection-status':
@@ -990,6 +1045,14 @@ def _nft_matches(family, matches, fields, side, log_prefix, *, negative=False,
         if key == 'inbound-interface' and nft_slave_match(matches.get('not', {}) if negative else matches, interface_context):
             expression = 'meta sdifname'
         comparison = '!=' if negative else entry.operator
+
+        if key == 'nd-target-address' and not matches.get('icmp-type'):
+            parts.append(ND_TARGET_GUARD)
+        if key in {'fragment-dont-fragment', 'fragment-more-fragments'}:
+            mask = '0x4000' if key == 'fragment-dont-fragment' else '0x2000'
+            set_value = mask if family == 'ipv4' else '1'
+            parts.append(f"{expression} == {set_value if value == 'set' else '0'}")
+            continue
 
         if key == 'connection-label':
             parts.append(nft_connection_labels(value, negative))

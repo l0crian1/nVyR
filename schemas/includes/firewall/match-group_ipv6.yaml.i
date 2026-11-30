@@ -13,6 +13,10 @@ ipv6:
     - file: firewall/dynamic.yaml.i
     - file: firewall/group-options.yaml.i
       as: null
+      add:
+        /match/children/nd-target-address: {kind: leaf_node, valueless: true, description: Include nd-target-address in lookup key}
+        /match/children/next-header: {kind: leaf_node, valueless: true, description: Include next-header in lookup key}
+        /match/children/routing-header-type: {kind: leaf_node, valueless: true, description: Include routing-header-type in lookup key}
 
     entry:
       kind: tag_node

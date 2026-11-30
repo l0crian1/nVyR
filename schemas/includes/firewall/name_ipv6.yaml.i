@@ -13,6 +13,17 @@ name:
       as: null
     - file: firewall/rule_ipv6.yaml.i
       add:
+        /children/fragment:
+          include_schema:
+          - file: firewall/fragment_ipv6.yaml.i
+            as: null
+        /children/extension-header/children/fragment:
+          kind: leaf_node
+          description: IPv6 Fragment header presence at ingress
+          validators:
+            list: {values: exists missing}
+          choices: {exists: Header is present, missing: Header is absent}
+
         /children/vlan:
           include_schema:
           - file: firewall/vlan.yaml.i

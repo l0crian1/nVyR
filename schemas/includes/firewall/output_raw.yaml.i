@@ -8,5 +8,6 @@ raw:
       as: null
     - file: firewall/rule_raw.yaml.i
       remove:
+      - /children/inbound-interface-kind
       - /children/inbound-interface
       - /children/inbound-interface-group

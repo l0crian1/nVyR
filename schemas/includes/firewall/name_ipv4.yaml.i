@@ -13,6 +13,11 @@ name:
       as: null
     - file: firewall/rule.yaml.i
       add:
+        /children/fragment:
+          include_schema:
+          - file: firewall/fragment_ipv4.yaml.i
+            as: null
+
         /children/vlan:
           include_schema:
           - file: firewall/vlan.yaml.i

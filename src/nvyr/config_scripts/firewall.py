@@ -14,9 +14,10 @@ from nvyr.helpers.template import render
 from nvyr.helpers.nftables_formatters import (
     NAT_FAMILIES, NFT_KEYMAP, NFT_FILTER_HOOKS, nft_group_fields, nft_field_type, singleton_groups, limit_refill_seconds,
     nft_group_tcp_mask, nft_present_fields, nft_field_value, NFT_RULE_LIMIT_PATHS,
-    NFT_PORT_PROTOCOLS, NFT_NAT_PORT_PROTOCOLS, NFT_FAMILY_FIELDS, nft_map_results,
+    NFT_PORT_PROTOCOLS, NFT_NAT_PORT_PROTOCOLS, NFT_FAMILY_FIELDS, ND_TARGET_TYPES, nft_map_results,
     nft_interface_contexts, nft_slave_matches,
 )
+from nvyr.helpers.validators import protocol_number
 from nvyr.helpers.validators import ICMP_KEYMAP, ICMP_TYPES, limit_amount, DURATION_UNITS, duration_seconds
 from nvyr.helpers.validators import tcp_flag_values
 from nvyr.tree import lookup
@@ -106,7 +107,8 @@ def _group_interval(field, value, family):
         number = connection_quantity(value, kind)
         return number, number
 
-    if field in {'source-address', 'destination-address', 'arp-sender-address', 'arp-target-address'} or (field.startswith('connection-') and field.endswith('-address')):
+    if field in {'source-address', 'destination-address', 'arp-sender-address', 'arp-target-address',
+                  'nd-target-address', 'ipv6-nd-target-address'} or (field.startswith('connection-') and field.endswith('-address')):
         if '/' in value:
             network = ipaddress.ip_network(value, strict=False)
             return int(network.network_address), int(network.broadcast_address)
@@ -115,6 +117,7 @@ def _group_interval(field, value, family):
         return int(ipaddress.ip_address(parts[0])), int(ipaddress.ip_address(parts[-1]))
 
     if field in {'source-port', 'destination-port', 'packet-mark', 'connection-mark', 'dscp', 'vlan-id', 'vlan-priority',
+                 'inbound-port-pvid', 'routing-header-type', 'ipv6-routing-header-type',
                  'inbound-link-group', 'outbound-link-group'} or (field.startswith('connection-') and field.endswith(('-port', '-zone', '-id'))):
         parts = value.split('-')
         return int(parts[0]), int(parts[-1])
@@ -126,7 +129,11 @@ def _group_interval(field, value, family):
     if field == 'icmp-code':
         return int(value), int(value)
 
-    if field == 'ether-type':
+    if field in {'next-header', 'ipv6-next-header'}:
+        number = protocol_number(value)
+        return number, number
+
+    if field in {'ether-type', 'vlan-ether-type'}:
         number = {'ipv4': 0x0800, 'ipv6': 0x86dd, 'arp': 0x0806, 'vlan': 0x8100, '802.1ad': 0x88a8}.get(value)
         number = int(value, 16) if number is None else number
         return number, number
@@ -311,6 +318,17 @@ def _verify_group(family, name, configuration, group_kind, named_chains):
     # Groups and meter keys obey the same concatenation storage limits.
     verify_key_size(fields, family, path)
 
+    if family == 'bridge':
+        match = configuration['match']
+        # A single Ethernet payload cannot supply two incompatible protocol headers.
+        if sum(scope in match for scope in ('arp', 'ipv4', 'ipv6')) > 1:
+            raise ValidationError(f'{path}: select one packet payload family per bridge lookup')
+
+    if set(fields) & {'nd-target-address', 'ipv6-nd-target-address'}:
+        # An ND message cannot supply TCP flags or transport ports.
+        if set(fields) & {'source-port', 'destination-port', 'tcp-flags'}:
+            raise ValidationError(f'{path}: nd-target-address cannot be combined with transport fields')
+
     kind = lookup(configuration, ('result-type',), None)
     # Inet maps supply firewall verdicts; NAT results belong to family-specific maps.
     if family == 'inet' and group_kind == 'map' and kind not in {None, 'verdict'}:
@@ -356,6 +374,11 @@ def _verify_group(family, name, configuration, group_kind, named_chains):
         # Only maps have results; match-groups supply membership tests.
         if group_kind == 'map':
             _verify_map_result(lookup(entry, ('result',), {}), entry_path, kind, named_chains, family)
+
+        if set(fields) & {'nd-target-address', 'ipv6-nd-target-address'}:
+            # A tuple with an incompatible transport or ICMP type can never select an ND target.
+            if entry.get('protocol', 'ipv6-icmp') != 'ipv6-icmp' or entry.get('icmp-type', 'nd-neighbor-solicit') not in ND_TARGET_TYPES:
+                raise ValidationError(f'{entry_path}: nd-target-address requires an ICMPv6 Neighbor Solicitation or Advertisement')
 
         # Port keys require an explicit transport with source/destination ports.
         if set(fields) & {'source-port', 'destination-port'} and lookup(entry, ('protocol',), None) not in NFT_PORT_PROTOCOLS:
@@ -460,7 +483,7 @@ def verify_rule(rule, path, named_chains, flowtables=None, maps=None, match_grou
     name = ' '.join(path)
     # An empty VLAN node cannot contribute a packet match.
     if 'vlan' in rule and not rule['vlan']:
-        raise ValidationError(f'{name}: vlan requires id or priority')
+        raise ValidationError(f'{name}: vlan requires id, priority or ether-type')
 
     selected = None
     if 'map' in rule:
@@ -481,6 +504,17 @@ def verify_rule(rule, path, named_chains, flowtables=None, maps=None, match_grou
     # Check indirect and negated matches too, so inet never selects an IP family.
     if path[1] == 'inet' and fields & NFT_FAMILY_FIELDS:
         raise ValidationError(f'{name}: inet matches must be family-neutral')
+
+    for node in ('fragment', 'ip-option', 'extension-header'):
+        # An empty header selector would install a broader rule than its CLI suggests.
+        if node in rule and not any(field.startswith(node + '-') for field in fields):
+            raise ValidationError(f'{name}: {node} requires a match field')
+
+    if 'offset' in rule.get('fragment', {}):
+        offset = rule['fragment']['offset']
+        # Empty comparisons emit no expression in the native rule.
+        if not offset:
+            raise ValidationError(f'{name}: fragment offset requires a comparison')
 
     # Only rules with setters need literal, transport and direct-hook checks.
     if 'modify' in rule:
@@ -568,6 +602,15 @@ def _verify_rule_matches(rule, path, mapping=None, match_group=None, excluded_gr
     # FIB queries need a complete, unambiguous lookup and result selection.
     if 'fib' in rule:
         verify_fib(rule['fib'], path)
+
+    if fields & {'nd-target-address', 'ipv6-nd-target-address'}:
+        # The target occupies this offset only for Neighbor Solicitation and Advertisement.
+        types = set(rule.get('icmp-type', ()))
+        if types.difference(ND_TARGET_TYPES):
+            raise ValidationError(f'{name}: nd-target-address requires Neighbor Solicitation or Advertisement')
+        # A conflicting transport cannot satisfy the generated ND type guard.
+        if set(rule.get('protocol', ())) - {'ipv6-icmp'} or fields & {'tcp-flags', 'tcp-mss', 'source-port', 'destination-port'}:
+            raise ValidationError(f'{name}: nd-target-address requires ICMPv6')
 
     # ICMP type/code pairs and explicit protocols must describe the same header.
     if fields & {'icmp-type', 'icmp-code'}:

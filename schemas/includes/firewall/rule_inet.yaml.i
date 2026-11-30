@@ -27,6 +27,8 @@ include_schema:
   - /children/source-domain-group
   - /children/destination-domain-group
   - /children/ttl
+  - /children/ip-option
+  - /children/ecn
   - /children/dscp
   - /children/source-address
   - /children/destination-address

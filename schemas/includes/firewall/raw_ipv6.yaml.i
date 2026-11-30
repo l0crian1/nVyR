@@ -9,6 +9,7 @@ raw:
     - file: firewall/rule_raw_ipv6.yaml.i
       remove:
       - /children/modify/children/tcp-mss/choices
+      - /children/outbound-interface-kind
       - /children/outbound-interface
       - /children/outbound-interface-group
       replace:

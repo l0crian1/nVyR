@@ -12,6 +12,10 @@ ipv6:
     - file: firewall/from-csv.yaml.i
     - file: firewall/map-options.yaml.i
       as: null
+      add:
+        /match/children/nd-target-address: {kind: leaf_node, valueless: true, description: Include nd-target-address in lookup key}
+        /match/children/next-header: {kind: leaf_node, valueless: true, description: Include next-header in lookup key}
+        /match/children/routing-header-type: {kind: leaf_node, valueless: true, description: Include routing-header-type in lookup key}
     - file: firewall/map-result_ipv6.yaml.i
       as: default-result
       replace:

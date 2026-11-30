@@ -119,6 +119,14 @@ set firewall bridge forward filter rule 20 counter
 set firewall bridge forward filter rule 20 action drop
 ```
 
+Use `inbound-interface-kind veth` with `inbound-bridge br0` to select all veth
+ports of br0. The kind is a Linux link kind from the CLI's enumerated choices.
+Ordinary physical NICs typically supply no kind, even for a negated match.
+Use `inbound-port-pvid` for a port's configured default VLAN on a VLAN-aware
+bridge. A tagged frame can have a different `vlan id`. The outer `ether-type`
+identifies the Ethernet payload, while `vlan ether-type` reads the protocol
+inside the tag.
+
 Specify the family when selecting a match-group or verdict map. For example,
 `match-group ipv4 CLIENTS` restricts the lookup to IPv4 even if the only key is
 a MAC address. `inet` covers both IPv4 and IPv6. `bridge` also admits non-IP
@@ -237,6 +245,32 @@ show firewall group map inet SERVICES
 show firewall group match-group inet LOCAL_SERVICE
 show log firewall inet forward filter rule 10
 ```
+
+## Packet header matches
+
+Both IP families support `ecn` with `not-ect`, `ect0`, `ect1`, and `ce`.
+IPv4 can test the presence or absence of record-route, loose or strict source
+route and router-alert options. IPv6 `next-header` reads the base header;
+`protocol` resolves the upper-layer protocol through extension headers.
+Use `extension-header` to test header presence and `routing-header-type` to
+select a routing header by number. An `nd-target-address` match applies to
+Neighbor Solicitations and Advertisements. On bridge rules use the `ipv4` or
+`ipv6` subtree for these fields.
+
+Use ingress to inspect individual fragments before reassembly. The offset is
+in eight-byte units. For example, this counts first fragments on eth1:
+
+```text
+set firewall ipv4 ingress filter interface eth1
+set firewall ipv4 ingress filter rule 10 fragment offset eq 0
+set firewall ipv4 ingress filter rule 10 fragment more-fragments set
+set firewall ipv4 ingress filter rule 10 counter action continue
+```
+
+A nonzero offset selects subsequent fragments, including the last one. IPv4
+also exposes the Don't Fragment bit. IPv6 `extension-header fragment exists`
+includes atomic fragments (offset zero and M clear). A named chain using
+these fields can only be called from ingress.
 
 ## Ingress filtering
 

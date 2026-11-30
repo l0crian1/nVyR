@@ -11,6 +11,11 @@ rule:
   children: # rule
 
     include_schema:
+    - file: firewall/ecn.yaml.i
+      add:
+        /multi: true
+        /negatable: true
+    - file: firewall/ip-option.yaml.i
     - file: firewall/modify.yaml.i
     - file: firewall/connection_ipv4.yaml.i
     - file: firewall/icmp-group-reference_ipv4.yaml.i

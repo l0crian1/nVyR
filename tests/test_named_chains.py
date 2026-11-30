@@ -35,10 +35,19 @@ def test_named_schema_reuses_all_filter_options(family, engine, controller, sess
     input_filter = deepcopy(root['input']['children']['filter']['children'])
     ingress_rule = root['ingress']['children']['filter']['children']['rule']
 
-    # Named chains also serve ingress callers, where VLAN headers are available.
-    vlan = named['rule']['children'].pop('vlan')
-    assert vlan == ingress_rule['children']['vlan']
-    assert 'vlan' not in input_filter['rule']['children']
+    # Named chains also serve ingress callers that inspect on-wire VLAN tags and fragments.
+    for field in ('vlan', 'fragment'):
+        assert named['rule']['children'].pop(field) == ingress_rule['children'][field]
+        assert field not in input_filter['rule']['children']
+    if family == 'ipv6':
+        extensions = named['rule']['children']['extension-header']['children']
+        assert extensions.pop('fragment') == ingress_rule['children']['extension-header']['children']['fragment']
+
+    # Forward callers can also select an outbound interface kind.
+    forward_rule = root['forward']['children']['filter']['children']['rule']['children']
+    named_rule = named['rule']['children']
+    for branch, expected in ((named_rule, forward_rule), (named_rule['not']['children'], forward_rule['not']['children'])):
+        assert branch.pop('outbound-interface-kind') == expected['outbound-interface-kind']
 
     # Named chains expose route-based MSS clamping for FORWARD/OUTPUT callers;
     # INPUT exposes only explicit sizes. All remaining filter options are shared.

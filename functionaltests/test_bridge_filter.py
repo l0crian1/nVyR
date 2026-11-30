@@ -323,3 +323,169 @@ def test_vlan_selectivity_and_recreated_port(lab):
         ping(a, '198.18.20.3')
     finally:
         run('ip', 'netns', 'exec', router, 'nft', 'flush', 'ruleset')
+
+
+@pytest.mark.parametrize('family,destination', [('ipv4', '192.0.1.3'), ('ipv6', '2001:db8:1::3')])
+def test_wire_fragments_at_ingress(lab, family, destination):
+    router, sender, _, _ = lab
+    def numbered_rule(fragment):
+        return {'destination-address': {destination: {}}, 'action': 'continue', 'counter': {}, 'fragment': fragment}
+
+    rules = {
+        '1': numbered_rule({'offset': {'eq': '0'}, 'more-fragments': 'set'}),
+        '2': numbered_rule({'offset': {'gt': '0'}, 'more-fragments': 'set'}),
+        '3': numbered_rule({'offset': {'gt': '0'}, 'more-fragments': 'clear'}),
+    }
+    if family == 'ipv6':
+        rules['4'] = {'destination-address': {destination: {}}, 'action': 'continue', 'counter': {},
+                      'next-header': ['ipv6-frag'], 'extension-header': {'fragment': 'exists'}}
+    else:
+        rules['4'] = numbered_rule({'dont-fragment': 'set'})
+
+    tree = {'firewall': {family: {'ingress': {'filter': {'interface': ['left'], 'rule': rules}}}}}
+    apply(router, tree)
+    command = ['ip', 'netns', 'exec', sender, 'ping', '-n', '-c', '1', '-W', '2']
+    # One small datagram and one that requires three fragments on a 1500-byte link.
+    run(*command, '-M', 'do', destination)
+    run(*command, '-M', 'dont', '-s', '3500', destination)
+    listing = run('ip', 'netns', 'exec', router, 'nft', '-j', 'list', 'ruleset')
+    installed = normalize(json.loads(listing.stdout), configuration=tree)['tables']['inet']['nvyr_filter']
+    for rule in installed['chains'][family + '_ingress']['rules']:
+        assert 'unsupported' not in rule, rule
+    counts = [packets(router, family + '_ingress', number, 'inet') for number in (1, 2, 3, 4)]
+    assert counts == [1, 1, 1, 3 if family == 'ipv6' else 1]
+
+
+def test_bridge_nd_target_and_interface_kind(lab):
+    router, sender, _, _ = lab
+    target = '2001:db8:1::3'
+    definition = {'match': {'inbound-interface-kind': True, 'ipv6': {'nd-target-address': True}},
+                  'entry': {'peer': {'inbound-interface-kind': 'veth', 'ipv6': {'nd-target-address': target}}}}
+    rules = {
+        '1': {'action': 'continue', 'counter': {}, 'match-group': {'bridge': 'PEER'}},
+        '2': {'action': 'continue', 'counter': {}, 'inbound-interface-kind': ['bridge'],
+              'ipv6': {'nd-target-address': [target]}},
+        '3': {'action': 'continue', 'counter': {}, 'inbound-bridge': ['br1'],
+              'ipv6': {'nd-target-address': [target]}},
+    }
+    tree = {'firewall': {'group': {'match-group': {'bridge': {'PEER': definition}}},
+                         'bridge': {'forward': {'filter': {'rule': rules}}}}}
+    apply(router, tree)
+    ping(sender, target)
+    # Both the solicitation and the advertisement name the target. Echo traffic does not.
+    assert packets(router, 'bridge_forward', 1) == 2
+    assert packets(router, 'bridge_forward', 2) == 0
+    assert packets(router, 'bridge_forward', 3) == 2
+
+
+def test_ingress_port_pvid_and_vlan_payload(lab):
+    router, sender, peer, _ = lab
+    run('ip', '-n', router, 'link', 'set', 'br1', 'type', 'bridge', 'vlan_filtering', '1')
+    for port in ('left', 'right'):
+        run('ip', 'netns', 'exec', router, 'bridge', 'vlan', 'add', 'vid', '20', 'dev', port, 'pvid', 'untagged')
+        run('ip', 'netns', 'exec', router, 'bridge', 'vlan', 'add', 'vid', '95', 'dev', port)
+    for ns, host in ((sender, 2), (peer, 3)):
+        run('ip', '-n', ns, 'link', 'add', 'link', 'eth0', 'name', 'tag95', 'type', 'vlan', 'id', '95')
+        run('ip', '-n', ns, 'link', 'set', 'tag95', 'up')
+        run('ip', '-n', ns, 'addr', 'add', f'198.18.95.{host}/24', 'dev', 'tag95')
+    mapping = {'match': {'inbound-port-pvid': True}, 'result-type': 'verdict',
+               'entry': {'access': {'inbound-port-pvid': '20', 'result': {'action': 'jump', 'jump-target': 'PVID'}}}}
+    rules = {
+        '1': {'action': 'continue', 'counter': {}, 'inbound-port-pvid': ['20']},
+        '2': {'action': 'continue', 'counter': {}, 'vlan': {'id': '95', 'ether-type': 'ipv4'}},
+        '3': {'action': 'continue', 'counter': {}, 'inbound-port-pvid': ['95']},
+    }
+    # A jump counts only packets that hit the map entry.
+    rules['4'] = {'map': {'bridge': 'PORTS'}}
+    group = {'match': {'inbound-port-pvid': True, 'ipv4': {'ecn': True}},
+             'entry': {'plain': {'inbound-port-pvid': '20', 'ipv4': {'ecn': 'not-ect'}}}}
+    rules['5'] = {'match-group': {'bridge': 'VLAN_ECN'}, 'counter': {}, 'action': 'continue'}
+    tree = {'firewall': {'group': {'map': {'bridge': {'PORTS': mapping}}, 'match-group': {'bridge': {'VLAN_ECN': group}}},
+                         'bridge': {'prerouting': {'filter': {'rule': rules}},
+                                    'name': {'PVID': {'rule': {'1': {'action': 'return', 'counter': {}}}}}}}}
+    apply(router, tree)
+    ping(sender, '192.0.1.3')
+    assert packets(router, 'bridge_prerouting', 1) > 0
+    assert packets(router, 'bridge_prerouting', 5) >= 2
+    assert packets(router, 'bridge_prerouting', 2) == 0
+    listing = run('ip', 'netns', 'exec', router, 'nft', '-j', 'list', 'table', 'bridge', 'nvyr_filter')
+    normalized = normalize(json.loads(listing.stdout), configuration=tree)['tables']['bridge']['nvyr_filter']
+    assert normalized['maps']['bridge_map_PORTS']['entries'][0]['key'] == [20]
+    before = packets(router, 'bridge_name_PVID', 1)
+    assert before > 0
+    ping(sender, '198.18.95.3')
+    assert packets(router, 'bridge_prerouting', 2) >= 2
+    assert packets(router, 'bridge_name_PVID', 1) > before
+    assert packets(router, 'bridge_prerouting', 3) == 0
+
+
+def test_ipv4_ecn_and_options(lab):
+    router, sender, _, _ = lab
+    destination = '192.0.1.3'
+    rules = {
+        '1': {'action': 'continue', 'counter': {}, 'ecn': ['ce'], 'ip-option': {'record-route': 'exists'}},
+        '2': {'action': 'continue', 'counter': {}, 'ecn': ['not-ect'], 'ip-option': {'record-route': 'missing'}},
+    }
+    for rule in rules.values():
+        rule['destination-address'] = {destination: {}}
+    tree = {'firewall': {'ipv4': {'ingress': {'filter': {'interface': ['left'], 'rule': rules}}}}}
+    apply(router, tree)
+    ping(sender, destination)
+    run('ip', 'netns', 'exec', sender, 'ping', '-c', '1', '-W', '2', '-R', '-Q', '3', destination)
+    assert [packets(router, 'ipv4_ingress', n, 'inet') for n in (1, 2)] == [1, 1]
+
+
+def test_ipv6_base_header_and_upper_protocol(lab):
+    router, sender, _, _ = lab
+    destination = '2001:db8:1::3'
+    mapping = {'result-type': 'verdict', 'match': {'next-header': True, 'ecn': True},
+               'entry': {'opts': {'next-header': 'ipv6-opts', 'ecn': 'ect0',
+                                  'result': {'action': 'jump', 'jump-target': 'OPTS'}}}}
+    rules = {
+        '1': {'map': 'HEADERS'},
+        '2': {'action': 'continue', 'counter': {}, 'protocol': ['udp'], 'extension-header': {'destination-options': 'exists'}},
+        '3': {'action': 'continue', 'counter': {}, 'next-header': ['17'], 'protocol': ['udp']},
+    }
+    for rule in rules.values():
+        rule['destination-address'] = {destination: {}}
+    tree = {'firewall': {'group': {'map': {'ipv6': {'HEADERS': mapping}}},
+                         'ipv6': {'ingress': {'filter': {'interface': ['left'], 'rule': rules}},
+                                  'name': {'OPTS': {'rule': {'1': {'action': 'return', 'counter': {}}}}}}}}
+    apply(router, tree)
+    program = """
+import socket
+import sys
+with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as client:
+    client.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_TCLASS, 2)
+    client.sendto(b'plain', (sys.argv[1], 49155))
+    options = bytes([17, 0, 1, 4, 0, 0, 0, 0])
+    client.sendmsg([b'options'], [(socket.IPPROTO_IPV6, socket.IPV6_DSTOPTS, options)], 0, (sys.argv[1], 49155))
+"""
+    run('ip', 'netns', 'exec', sender, 'python3', '-c', program, destination)
+    assert packets(router, 'ipv6_name_OPTS', 1, 'inet') == 1
+    assert [packets(router, 'ipv6_ingress', n, 'inet') for n in (2, 3)] == [1, 1]
+
+
+def test_ipv6_routing_header_type(lab):
+    router, sender, peer, _ = lab
+    rules = {'1': {'action': 'continue', 'counter': {}, 'ipv6': {'routing-header-type': ['4']}},
+             '2': {'action': 'continue', 'counter': {}, 'ipv6': {'routing-header-type': ['2']}}}
+    apply(router, {'firewall': {'bridge': {'forward': {'filter': {'rule': rules}}}}})
+    mac = json.loads(run('ip', '-n', peer, '-j', 'link', 'show', 'eth0').stdout)[0]['address']
+    # Send a one-segment SRH with no next header. A plain IPv6 ping is the control.
+    program = """
+from ipaddress import IPv6Address
+import socket
+import struct
+import sys
+destination = IPv6Address('2001:db8:1::3').packed
+srh = struct.pack('!BBBBBBH', 59, 2, 4, 0, 0, 0, 0) + destination
+ip = struct.pack('!IHBB', 6 << 28, len(srh), 43, 64) + IPv6Address('2001:db8:1::2').packed + destination
+with socket.socket(socket.AF_PACKET, socket.SOCK_RAW) as link:
+    link.bind(('eth0', 0))
+    ethernet = bytes.fromhex(sys.argv[1].replace(':', '')) + link.getsockname()[4] + bytes.fromhex('86dd')
+    link.send(ethernet + ip + srh)
+"""
+    ping(sender, '2001:db8:1::3')
+    run('ip', 'netns', 'exec', sender, 'python3', '-c', program, mac)
+    assert [packets(router, 'bridge_forward', n) for n in (1, 2)] == [1, 0]

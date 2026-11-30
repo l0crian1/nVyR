@@ -28,6 +28,7 @@ include_schema:
       - file: firewall/rule_inet.yaml.i
         as: null
         remove:
+        - /children/outbound-interface-kind
         - /children/modify/children/tcp-mss/choices
         replace:
           /children/modify/children/tcp-mss/validators:
@@ -51,6 +52,8 @@ include_schema:
       include_schema:
       - file: firewall/rule_inet.yaml.i
         as: null
+        remove:
+        - /children/inbound-interface-kind
 
     /children/output/children/raw/children/rule:
       include_schema:
@@ -60,6 +63,7 @@ include_schema:
         remove:
         - /children/connection/children/timeout-group
         - /children/modify/children/connection-mark
+        - /children/inbound-interface-kind
         - /children/inbound-interface
         - /children/inbound-interface-group
         - /children/inbound-link-group
@@ -77,6 +81,7 @@ include_schema:
         remove:
         - /children/connection/children/timeout-group
         - /children/modify/children/connection-mark
+        - /children/outbound-interface-kind
         - /children/outbound-interface
         - /children/outbound-interface-group
         - /children/outbound-link-group
@@ -99,6 +104,7 @@ include_schema:
         - /children/modify
         - /children/connection
         - /children/fib
+        - /children/outbound-interface-kind
         - /children/outbound-interface
         - /children/outbound-interface-group
         - /children/outbound-link-group

@@ -28,6 +28,7 @@ ingress:
           - /children/modify
           - /children/connection
           - /children/fib
+          - /children/outbound-interface-kind
           - /children/outbound-interface
           - /children/outbound-interface-group
           - /children/outbound-link-group
@@ -41,6 +42,17 @@ ingress:
               kind: leaf_node
               valueless: true
               description: Disable connection tracking for matching packets
+
+            /children/fragment:
+              include_schema:
+              - file: firewall/fragment_ipv6.yaml.i
+                as: null
+            /children/extension-header/children/fragment:
+              kind: leaf_node
+              description: IPv6 Fragment header presence at ingress
+              validators:
+                list: {values: exists missing}
+              choices: {exists: Header is present, missing: Header is absent}
 
             /children/vlan:
               include_schema:

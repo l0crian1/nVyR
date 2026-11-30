@@ -110,7 +110,15 @@ children: # group options
             valueless: true
             description: Match the outer VLAN identifier
 
+          ether-type: {kind: leaf_node, valueless: true, description: Include VLAN payload EtherType}
+
           priority:
             kind: leaf_node
             valueless: true
             description: Match the outer VLAN priority code point
+
+      inbound-interface-kind: {kind: leaf_node, valueless: true, description: Include inbound-interface-kind in lookup key}
+
+      outbound-interface-kind: {kind: leaf_node, valueless: true, description: Include outbound-interface-kind in lookup key}
+
+      ecn: {kind: leaf_node, valueless: true, description: Include ecn in lookup key}
