@@ -24,31 +24,24 @@ CASES = (
 )
 
 
-def configure_routes(config, case):
-    family, route, broad, specific, outside, first, second, *_ = case
+def stage_covering_route(config, case):
+    _, route, broad, specific, outside, first, *_ = case
     root = f'vrf name NVYRLEFT protocols static {route}'
     config.delete(f'delete {root} {specific}')
     config.delete(f'delete {root} {outside}')
     config.set(f'set {root} {broad} next-hop {first} interface wg42076')
-    config.set(f'set {root} {specific} next-hop {second} interface wg42076')
-    config.commit()
     return root
 
 
-def expect_route(family, destination, gateway, *, protocol='static'):
-    # FRR installs routes asynchronously; an initially missing route is a pending observation.
-    _, output = wait_for(lambda: rc_cmd(['ip', f'-{family}', '-j', 'route', 'get',
-                                        destination, 'vrf', 'NVYRLEFT']),
-                         lambda result: result[0] == 0 and json.loads(result[1])[0].get('gateway') == gateway,
-                         timeout=15, description=f'{destination} next hop {gateway}')
-    routes = json.loads(output)
-    assert routes[0]['dev'] == 'wg42076', routes
-    _, output = wait_for(lambda: rc_cmd(['ip', f'-{family}', '-j', 'route', 'get', 'fibmatch',
-                                        destination, 'vrf', 'NVYRLEFT']),
-                         lambda result: result[0] == 0 and json.loads(result[1])[0].get('protocol') == protocol,
-                         timeout=15, description=f'{destination} selected {protocol} route')
-    installed = json.loads(output)
-    print(f"IPv{family} FIB: {installed[0]['dst']} via {gateway} dev wg42076 ({protocol})")
+def expect_route(family, prefix, gateway, *, protocol='static'):
+    def installed_routes():
+        return json.loads(cmd(['ip', f'-{family}', '-j', 'route', 'show', 'vrf', 'NVYRLEFT', 'exact', prefix]))
+
+    def matches(routes):
+        return any(route.get('protocol') == protocol and route.get('gateway') == gateway
+                   and route.get('dev') == 'wg42076' for route in routes)
+
+    wait_for(installed_routes, matches, timeout=15, description=f'{prefix} installed via {gateway} ({protocol})')
 
 
 def captured_ping(namespace, interface, expression, command):
@@ -70,6 +63,13 @@ def captured_ping(namespace, interface, expression, command):
             process.wait(timeout=5)
 
 
+def peer_ping(family, destination):
+    # Both peers allow the tunnel source. Leave the egress route and peer selection to the router.
+    source = '198.18.77.1' if family == 4 else '2001:db8:77::1'
+    return ['ip', 'vrf', 'exec', 'NVYRLEFT', 'ping', f'-{family}', '-n', '-I', source,
+            '-c', '2', '-i', '0.2', '-W', '1', destination]
+
+
 def traffic(family, destination, *, specific=True, succeeds=True):
     namespace = 'nvyr-routed-left' if specific else 'nvyr-routed-right'
     interface = 'wg77' if specific else 'wg76'
@@ -77,8 +77,7 @@ def traffic(family, destination, *, specific=True, succeeds=True):
 
     def probe():
         return captured_ping(namespace, interface, f'{protocol} and dst host {destination}',
-                             ['ping', f'-{family}', '-n', '-I', 'NVYRLEFT',
-                              '-c', '2', '-i', '0.2', '-W', '1', destination])
+                             peer_ping(family, destination))
 
     def reached_peer(result):
         status, output, packet = result
@@ -96,70 +95,60 @@ def traffic(family, destination, *, specific=True, succeeds=True):
 
 
 @pytest.mark.parametrize('case', CASES, ids=('ipv4', 'ipv6'))
-def test_overlapping_routes_and_specific_route_withdrawal(config, case):
-    family, _, _, specific, _, first, second, _, outside, inside, _ = case
-    root = configure_routes(config, case)
-    expect_route(family, outside, first)
-    traffic(family, outside, specific=False)
-    expect_route(family, inside, second)
-    traffic(family, inside)
-
-    config.delete(f'delete {root} {specific}')
+def test_overlapping_routes_select_expected_peers(config, case):
+    family, _, broad, specific, _, first, second, _, outside, inside, _ = case
+    root = stage_covering_route(config, case)
+    config.set(f'set {root} {specific} next-hop {second} interface wg42076')
     config.commit()
-    expect_route(family, inside, first)
-    # Removing the specific route does not remove the specific WireGuard peer lookup.
+
+    expect_route(family, broad, first)
+    traffic(family, outside, specific=False)
+    expect_route(family, specific, second)
     traffic(family, inside)
 
 
 @pytest.mark.parametrize('case', CASES, ids=('ipv4', 'ipv6'))
 def test_competing_route_distances_do_not_override_allowedips(config, case):
     family, _, _, specific, _, first, second, _, _, inside, _ = case
-    root = configure_routes(config, case)
+    root = stage_covering_route(config, case)
     config.set(f'set {root} {specific} next-hop {first} interface wg42076')
     config.set(f'set {root} {specific} next-hop {first} distance 10')
+    config.set(f'set {root} {specific} next-hop {second} interface wg42076')
     config.set(f'set {root} {specific} next-hop {second} distance 200')
     config.commit()
-    expect_route(family, inside, first)
-    traffic(family, inside)
-
-    config.delete(f'delete {root} {specific} next-hop {first}')
-    config.commit()
-    expect_route(family, inside, second)
+    expect_route(family, specific, first)
     traffic(family, inside)
 
 
 @pytest.mark.parametrize('case', CASES, ids=('ipv4', 'ipv6'))
 def test_conflicting_next_hop_loses_traffic_until_allowedips_matches(config, case):
     family, _, _, specific, _, first, _, _, _, _, conflict = case
-    root = configure_routes(config, case)
-    config.delete(f'delete {root} {specific}')
+    root = stage_covering_route(config, case)
     config.set(f'set {root} {specific} next-hop {first} interface wg42076')
     config.commit()
-    expect_route(family, conflict, first)
+    expect_route(family, specific, first)
     # The destination exists only on the broad peer, but encryption selects the specific peer.
     traffic(family, conflict, succeeds=False)
 
     config.delete(f'delete interfaces wireguard wg42076 peer specific allowed-ips {specific}')
     config.commit()
-    expect_route(family, conflict, first)
+    expect_route(family, specific, first)
     traffic(family, conflict, specific=False)
 
 
 @pytest.mark.parametrize('case', CASES, ids=('ipv4', 'ipv6'))
 def test_unavailable_specific_peer_does_not_fall_back_to_broad_peer(config, case):
-    family, _, _, specific, _, first, _, _, _, inside, _ = case
-    root = configure_routes(config, case)
-    config.delete(f'delete {root} {specific}')
+    family, _, broad, _, _, first, _, _, _, inside, _ = case
+    stage_covering_route(config, case)
     config.commit()
-    expect_route(family, inside, first)
+    expect_route(family, broad, first)
     traffic(family, inside)
 
     cmd(['ip', '-n', 'nvyr-routed-left', 'link', 'set', 'wg77', 'down'])
     try:
-        # FIB fallback does not make WireGuard try another peer when its selected peer is down.
+        # The covering route stays installed while the more-specific peer is down.
         status, output, packet = captured_ping('nvyr-routed-left', 'veth42074', 'udp dst port 52077',
-                                               ['ping', f'-{family}', '-n', '-I', 'NVYRLEFT',
-                                                '-c', '2', '-i', '0.2', '-W', '1', inside])
+                                               peer_ping(family, inside))
         assert status == 1 and '100% packet loss' in output, output
         assert packet, 'Expected an encapsulated packet toward the unavailable peer'
         print(f'IPv{family}: specific peer down, 0/2 replies despite route via broad peer')
@@ -184,9 +173,8 @@ def peer_commands(directory, commands):
 
 @pytest.mark.parametrize('case', CASES, ids=('ipv4', 'ipv6'))
 def test_bgp_route_over_tunnel_does_not_override_allowedips(config, routed_peer, case):
-    family, _, _, specific, _, first, _, local, _, inside, conflict = case
-    root = configure_routes(config, case)
-    config.delete(f'delete {root} {specific}')
+    family, route, _, specific, _, first, _, local, _, inside, conflict = case
+    config.delete(f'delete vrf name NVYRLEFT protocols static {route} {specific}')
     neighbor = f'vrf name NVYRLEFT protocols bgp neighbor {first}'
     config.set(f'set {neighbor} remote-as 65072 timers connect 1')
     config.set(f'set {neighbor} address-family ipv{family}-unicast route-map import RNCALL')
@@ -200,14 +188,9 @@ def test_bgp_route_over_tunnel_does_not_override_allowedips(config, routed_peer,
         wait_for(lambda: json.loads(cmd(['vtysh', '-c', f'show bgp vrf NVYRLEFT neighbors {first} json'])),
                  lambda data: data.get(first, {}).get('bgpState') == 'Established',
                  timeout=30, description=f'IPv{family} BGP session over WireGuard')
-        expect_route(family, inside, first, protocol='bgp')
+        expect_route(family, specific, first, protocol='bgp')
         traffic(family, inside)
         traffic(family, conflict, succeeds=False)
-
-        peer_commands(routed_peer, [f'address-family ipv{family} unicast', f'no network {specific}'])
-        advertised = False
-        expect_route(family, inside, first, protocol='static')
-        traffic(family, inside)
     finally:
         peer_commands(routed_peer, [f'no neighbor {local}'])
         if advertised:

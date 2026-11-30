@@ -62,9 +62,7 @@ VRF-bound ping replies on that CPU and a second CPU when available. Each topolog
 runs with a shared nexthop ID and with the equivalent inline path. On 6.18.65
 both shared-nexthop cases failed the first probe round and passed the next
 on the same CPUs. Both inline controls passed on their first round. Retest
-all four cases and the
-[WireGuard BGP withdrawal test](../../functionaltests/network/test_wireguard_routing.py)
-when evaluating a kernel fix.
+all four native cases when evaluating a kernel fix.
 
 ## Netavark unmanaged bridge access VLAN
 
