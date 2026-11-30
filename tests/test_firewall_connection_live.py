@@ -123,7 +123,7 @@ from nvyr.helpers.nftables_formatters import NFT_KEYMAP
 groups = {}
 rules = {}
 for number, (name, field) in enumerate(NFT_KEYMAP.items(), 1):
-    if not field.path or name == 'connection-label':
+    if field.path[:1] != ('connection',) or name == 'connection-label':
         continue
     match = {}
     node = match

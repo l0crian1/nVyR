@@ -52,6 +52,14 @@ NFT_KEYMAP = {
     'outbound-interface': NftKey('oifname', 'left', multi=True, datatype='ifname', size=16, dynamic=True),
     'inbound-link-group': NftKey('meta iifgroup', 'left', multi=True, datatype='devgroup', size=4, dynamic=True),
     'outbound-link-group': NftKey('meta oifgroup', 'left', multi=True, datatype='devgroup', size=4, dynamic=True),
+    'inbound-bridge': NftKey('meta ibrname', 'left', multi=True, datatype='ifname', size=16, dynamic=True),
+    'outbound-bridge': NftKey('meta obrname', 'left', multi=True, datatype='ifname', size=16, dynamic=True),
+    'ether-type': NftKey('ether type', 'left', datatype='ether_type', size=2, dynamic=True),
+    'arp-operation': NftKey('arp operation', 'left', size=2, path=('arp', 'operation')),
+    'arp-sender-address': NftKey('arp saddr ip', 'left', datatype='ipv4_addr', size=4, path=('arp', 'sender-address')),
+    'arp-target-address': NftKey('arp daddr ip', 'left', datatype='ipv4_addr', size=4, path=('arp', 'target-address')),
+    'arp-sender-mac': NftKey('arp saddr ether', 'left', datatype='ether_addr', size=6, path=('arp', 'sender-mac')),
+    'arp-target-mac': NftKey('arp daddr ether', 'left', datatype='ether_addr', size=6, path=('arp', 'target-mac')),
     'vlan-id': NftKey('vlan id', 'left', size=2, path=('vlan', 'id'), hooks=frozenset({'ingress'})),
     'vlan-priority': NftKey('vlan pcp', 'left', size=1, path=('vlan', 'priority'), hooks=frozenset({'ingress'})),
     'source-mac': NftKey('ether saddr', 'left', multi=True, mask_kind='mac', datatype='ether_addr', size=6, dynamic=True),
@@ -202,7 +210,7 @@ NFT_FILTER_HOOKS = {
     'prerouting': ('prerouting', 'raw'),
     'output_raw': ('output', 'raw'),
 }
-NFT_HOOK_LABELS = {'ingress': 'ING', 'input': 'INP', 'output': 'OUT', 'forward': 'FWD', 'prerouting': 'PRE'}
+NFT_HOOK_LABELS = {'ingress': 'ING', 'input': 'INP', 'output': 'OUT', 'forward': 'FWD', 'prerouting': 'PRE', 'postrouting': 'POST'}
 NFT_COMPARISONS = {'eq': '==', 'lt': '<', 'gt': '>'}
 NFT_VERDICT_LABELS = {'accept': 'A', 'drop': 'D', 'reject': 'R', 'continue': 'C',
                       'return': 'R', 'jump': 'J', 'offload': 'O', 'map': 'M'}
@@ -320,7 +328,7 @@ def nft_map_results(configuration):
 
 
 def _nft_group_value(name, value):
-    if name in {'source-address', 'destination-address'} or (name.startswith('connection-') and name.endswith('-address')):
+    if name in {'source-address', 'destination-address', 'arp-sender-address', 'arp-target-address'} or (name.startswith('connection-') and name.endswith('-address')):
         if '/' in value:
             return str(ipaddress.ip_network(value, strict=False))
 
@@ -479,15 +487,15 @@ def nft_singleton_group(kind, family, name, configuration, global_options=None, 
     return '\n'.join(lines)
 
 
-def nft_map(family, name, configuration, global_options=None):
-    return _nft_group(family, name, configuration, global_options, kind='map')
+def nft_map(family, name, configuration, global_options=None, *, chain_family=None):
+    return _nft_group(family, name, configuration, global_options, kind='map', chain_family=chain_family)
 
 
 def nft_match_group(family, name, configuration, global_options=None):
     return _nft_group(family, name, configuration, global_options, kind='set')
 
 
-def _nft_group(family, name, configuration, global_options, *, kind):
+def _nft_group(family, name, configuration, global_options, *, kind, chain_family=None):
     """Render the same typed keys, comments and tracking for maps and sets."""
     fields = nft_group_fields(configuration)
     types = [nft_field_type(field, family)[0] for field in fields]
@@ -515,7 +523,7 @@ def _nft_group(family, name, configuration, global_options, *, kind):
 
     # Prefixes and ranges need interval storage; exact groups avoid that overhead.
     interval_fields = [field for field in fields if NFT_KEYMAP[field].interval or field in {
-        'source-address', 'destination-address', 'source-port', 'destination-port',
+        'source-address', 'destination-address', 'arp-sender-address', 'arp-target-address', 'source-port', 'destination-port',
         'packet-mark', 'connection-mark', 'dscp'}]
     imported_intervals = 'from-csv' in configuration and 'dynamic' not in configuration and interval_fields
     configured_intervals = any('/' in nft_field_value(entry, field) or '-' in nft_field_value(entry, field)
@@ -537,10 +545,10 @@ def _nft_group(family, name, configuration, global_options, *, kind):
                                  for field in fields)
                 element = key + ' comment ' + nft_comment(identifier, entry.get('description', ''))
                 if kind == 'map':
-                    element += ' : ' + _nft_map_result(family, configuration['result-type'], entry['result'])
+                    element += ' : ' + _nft_map_result(chain_family or family, configuration['result-type'], entry['result'])
                 elements.append('        ' + element)
         if kind == 'map' and 'default-result' in configuration:
-            value = _nft_map_result(family, configuration['result-type'], configuration['default-result'])
+            value = _nft_map_result(chain_family or family, configuration['result-type'], configuration['default-result'])
             elements.append('        * comment ' + nft_comment('default', '') + ' : ' + value)
         lines.extend(['    elements = {', ',\n'.join(elements), '    };'])
 
@@ -567,7 +575,10 @@ def _nft_value(key, value):
     if key == 'icmp-code':
         return str(int(value))
 
-    if key in {'inbound-interface', 'outbound-interface', 'connection-helper'}:
+    if key == 'ether-type':
+        return {'ipv4': 'ip', 'ipv6': 'ip6', 'vlan': 'vlan', '802.1ad': '0x88a8'}.get(value, value)
+
+    if key in {'inbound-interface', 'outbound-interface', 'inbound-bridge', 'outbound-bridge', 'connection-helper'}:
         return '"' + value + '"'
 
     if key == 'connection-status':
@@ -747,7 +758,9 @@ def nft_state_policy(policies, global_options=None, hook=None):
 
 
 def nft_log_prefix(family, entrypoint, number, verdict):
-    if entrypoint in NFT_FILTER_HOOKS:
+    if family == 'bridge' and entrypoint in NFT_HOOK_LABELS:
+        label = f'{NFT_HOOK_LABELS[entrypoint]}-filter'
+    elif entrypoint in NFT_FILTER_HOOKS:
         hook, stage = NFT_FILTER_HOOKS[entrypoint]
         label = f'{NFT_HOOK_LABELS[hook]}-{stage}'
     else:
@@ -902,7 +915,7 @@ def nft_fib(configuration):
 
 
 def _nft_parts(family, rule, log_prefix, match_groups=None, limits=(), icmp_groups=None,
-               interface_context=None, log_groups=None):
+               interface_context=None, log_groups=None, *, qualified=False):
     """Shared match/statement rendering for filtering and NAT."""
     parts = []
     fields_by_polarity = {
@@ -940,7 +953,7 @@ def _nft_parts(family, rule, log_prefix, match_groups=None, limits=(), icmp_grou
                     guard = nft_group_guard(family, nft_group_fields(configuration)).rstrip()
                     if guard and guard not in parts:
                         parts.insert(0, guard)
-                    name = nft_match_group_name(family, matches['match-group'])
+                    name = matches['match-group'] if qualified else nft_match_group_name(family, matches['match-group'])
                     comparison = operator or ' =='
                     parts.append(nft_group_lookup(family, configuration) + comparison + ' @' + name)
 
@@ -1037,10 +1050,10 @@ def _nft_matches(family, matches, fields, side, log_prefix, *, negative=False,
     return parts
 
 
-def nft_group_update(family, update, match_groups):
+def nft_group_update(family, update, match_groups, *, qualified=False):
     """Extract an exact packet key and refresh its learned member's expiry."""
     if 'match-group' in update:
-        name = nft_match_group_name(family, update['match-group'])
+        name = update['match-group'] if qualified else nft_match_group_name(family, update['match-group'])
         configuration = match_groups[update['match-group']]
         key = nft_group_lookup(family, configuration)
         guard = nft_group_guard(family, nft_group_fields(configuration))
@@ -1115,9 +1128,11 @@ def nft_limit_key(family, options):
     return ' . '.join(parts)
 
 
-def nft_rule_limits(family, hook, number, rule, limit_groups=None):
+def nft_rule_limits(family, hook, number, rule, limit_groups=None, *, chain_family=None):
     """Native matches; per-key state lives in a bounded dynamic set."""
     statements = []
+    owner = chain_family or family
+    group_family = 'inet' if owner == 'bridge' else family
     for kind, path in NFT_RULE_LIMIT_PATHS.items():
         options = lookup(rule, path, None)
         if options is None:
@@ -1126,7 +1141,7 @@ def nft_rule_limits(family, hook, number, rule, limit_groups=None):
         if group is not None:
             options = limit_groups[group]
             if 'per' not in options:
-                statements.append('limit name ' + nft_limit_group_name(family, group))
+                statements.append('limit name ' + nft_limit_group_name(group_family, group))
                 continue
         if kind == 'connection-limit':
             expression = 'ct count over ' + options['over']
@@ -1136,7 +1151,7 @@ def nft_rule_limits(family, hook, number, rule, limit_groups=None):
         if 'per' in options:
             fields = options['per'].split(',')
             key = nft_limit_key(family, options)
-            name = nft_limit_group_name(family, group) if group is not None else nft_limit_name(f'{family}_{hook}', number, kind)
+            name = nft_limit_group_name(group_family, group) if group is not None else nft_limit_name(f'{owner}_{hook}', number, kind)
             operation = 'update' if kind == 'limit' else 'add'
             guard = nft_group_guard(family, fields)
             expression = guard + f'{operation} @{name} {{ {key} {expression} }}'
@@ -1145,7 +1160,7 @@ def nft_rule_limits(family, hook, number, rule, limit_groups=None):
 
 
 def nft_rule(family, hook, number, rule, global_options=None, maps=None, match_groups=None,
-             limit_groups=None, icmp_groups=None, interface_context=None, log_groups=None):
+             limit_groups=None, icmp_groups=None, interface_context=None, log_groups=None, *, chain_family=None, guard=''):
     """Render matches, statements, verdict and comment from a configuration rule."""
     if 'disable' in rule:
         return ''
@@ -1157,16 +1172,18 @@ def nft_rule(family, hook, number, rule, global_options=None, maps=None, match_g
             rule[key] = {} if key == 'counter' else True
 
     action = 'map' if 'map' in rule else rule['action']
-    limits = nft_rule_limits(family, hook, number, rule, limit_groups)
-    parts = _nft_parts(family, rule, nft_log_prefix(family, hook, number, action), match_groups,
-                       limits, icmp_groups, interface_context, log_groups)
+    owner = chain_family or family
+    limits = nft_rule_limits(family, hook, number, rule, limit_groups, chain_family=chain_family)
+    parts = _nft_parts(family, rule, nft_log_prefix(owner, hook, number, action), match_groups,
+                       limits, icmp_groups, interface_context, log_groups, qualified=chain_family is not None)
     if action == 'map':
         configuration = maps[rule['map']]
         parts.insert(0, nft_group_guard(family, nft_group_fields(configuration), configuration.get('result-type')).rstrip())
         parts = [part for part in parts if part]
-        verdict = nft_group_lookup(family, configuration) + ' vmap @' + nft_map_name(family, rule['map'])
+        name = rule['map'] if chain_family else nft_map_name(family, rule['map'])
+        verdict = nft_group_lookup(family, configuration) + ' vmap @' + name
     elif action == 'jump':
-        verdict = 'jump ' + nft_named_chain(family, rule['jump-target'])
+        verdict = 'jump ' + nft_named_chain(owner, rule['jump-target'])
     elif action == 'reject':
         verdict = nft_reject(family, nft_reject_response(rule, global_options))
     elif action == 'offload':
@@ -1178,11 +1195,13 @@ def nft_rule(family, hook, number, rule, global_options=None, maps=None, match_g
         parts.append(nftables_timeouts.statement(family, rule['connection']['timeout-group']))
 
     if 'add-to-group' in rule:
-        parts.append(nft_group_update(family, rule['add-to-group'], match_groups))
+        parts.append(nft_group_update(family, rule['add-to-group'], match_groups, qualified=chain_family is not None))
 
     if 'modify' in rule:
         parts.extend(nftables_modify.statements(family, rule['modify']))
 
+    if guard:
+        parts.insert(0, guard)
     parts.extend((verdict, 'comment ' + nft_comment(number, rule.get('description', ''))))
 
     return ' '.join(parts)

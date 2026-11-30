@@ -27,13 +27,15 @@ def select(service, *, root=ROOT, name='', vrf='default', family='', hook='', st
         else:
             paths = lambda: sorted((root / 'firewall').glob('*.log'))
         if family:
-            if family not in ('ipv4', 'ipv6', 'inet'):
-                raise OperationalError('Expected IPv4, IPv6 or inet.')
+            if family not in ('ipv4', 'ipv6', 'inet', 'bridge'):
+                raise OperationalError('Expected IPv4, IPv6, inet or bridge.')
             prefix = r'\[' + family + '-'
             if chain:
                 prefix += re.escape('name_' + identifier(chain)) + '-'
             elif hook:
-                if hook not in NFT_HOOK_LABELS or stage and (hook, stage) not in NFT_FILTER_HOOKS.values():
+                hooks = ({(h, 'filter') for h in ('prerouting', 'input', 'forward', 'output', 'postrouting')}
+                         if family == 'bridge' else set(NFT_FILTER_HOOKS.values()))
+                if not any(h == hook and (not stage or priority == stage) for h, priority in hooks):
                     raise OperationalError('Unsupported firewall hook or priority.')
                 prefix += NFT_HOOK_LABELS[hook] + '-'
                 prefix += re.escape(stage) + '-' if stage else '(?:filter|raw)-'

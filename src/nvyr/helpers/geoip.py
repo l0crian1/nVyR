@@ -22,7 +22,7 @@ from urllib.request import Request, urlopen
 import zlib
 
 from nvyr.errors import BusyError, OperationalError, RecoveryError, recovery_required
-from nvyr.helpers import access, geoip_config, nftables
+from nvyr.helpers import access, geoip_config, nftables, nftables_bridge
 from nvyr.helpers.nftables_formatters import nft_singleton_name
 from nvyr.storage import atomic_json, sync_directory
 
@@ -127,17 +127,17 @@ def read_rows(path, expected_hash, selections=None):
     return selected
 
 
-def elements(selections, members, table='nvyr_filter'):
+def elements(selections, members, table='nvyr_filter', *, table_family='inet'):
     """Keep flush and every insertion together in one nftables transaction."""
     lines = []
     for family, name in sorted(selections):
         native = nft_singleton_name('address-group', family, name)
-        lines.append(f'flush set inet {table} {native}')
+        lines.append(f'flush set {table_family} {table} {native}')
         values = members[family, name]
         # Splitting the input lines does not split the kernel transaction.
         for offset in range(0, len(values), 1000):
             body = ', '.join(values[offset:offset + 1000])
-            lines.append(f'add element inet {table} {native} {{ {body} }}')
+            lines.append(f'add element {table_family} {table} {native} {{ {body} }}')
     return '\n'.join(lines) + '\n'
 
 
@@ -217,13 +217,14 @@ class Manager:
             self.record('active', metadata | {'applied': now()})
 
     def apply(self, rendered, context, rebuild, *, configuration=None, table='nvyr_filter',
-              owner='firewall', check_only=False):
+              owner='firewall', check_only=False, bridge_rebuild=()):
         configuration = context.effective if configuration is None else configuration
         groups = geoip_config.groups(configuration)
+        bridge = {key for key in groups if ('set', nft_singleton_name('address-group', *key)) in bridge_rebuild}
         selections = {key: countries for key, countries in groups.items()
                       if ('set', nft_singleton_name('address-group', *key)) in rebuild}
         accounting = 'connection-accounting' in configuration.get('firewall', {}).get('global-options', {})
-        if not selections:
+        if not selections and not bridge:
             nftables.manager.apply(rendered, context.state_directory, accounting=accounting,
                                    owner=owner, check_only=check_only)
             return
@@ -232,18 +233,18 @@ class Manager:
             metadata = self.cached(recovery=context.recovery, report=context.report)
 
             if metadata is None:
-                members = {key: [] for key in selections}
+                members = {key: [] for key in selections.keys() | bridge}
             else:
                 # Populate groups left empty by earlier commits before marking this table active.
                 if self.metadata('active') is None:
                     selections = groups
 
                 try:
-                    members = read_rows(self.database(metadata), metadata['sha1'], selections)
+                    members = read_rows(self.database(metadata), metadata['sha1'], {key: groups[key] for key in selections.keys() | bridge})
                 except (OSError, EOFError, ValueError, csv.Error, zlib.error) as error:
                     raise OperationalError(f'Cannot read GeoIP cache: {error}') from error
 
-            nftables.manager.apply(rendered + '\n' + elements(selections, members, table),
+            nftables.manager.apply(rendered + '\n' + elements(selections, members, table) + elements(bridge, members, table, table_family='bridge'),
                                    context.state_directory, accounting=accounting,
                                    owner=owner, check_only=check_only)
             if not check_only and metadata is not None:
@@ -276,6 +277,10 @@ class Manager:
                     for table, selections in scopes.items():
                         members = read_rows(self.database(release), release['sha1'], selections)
                         updates.append(elements(selections, members, table))
+                        refs = nftables_bridge.references(engine.running)
+                        bridge = [key for key in selections if ('set', nft_singleton_name('address-group', *key)) in refs]
+                        if bridge:
+                            updates.append(elements(bridge, members, table, table_family='bridge'))
                     nftables.manager.apply('\n'.join(updates), engine.store.directory, owner='geoip')
                     for table in scopes:
                         self.publish(release, table)

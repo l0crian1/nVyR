@@ -11,7 +11,7 @@ import dns.exception
 import dns.resolver
 
 from nvyr.errors import BusyError, ValidationError
-from nvyr.helpers import access, nftables
+from nvyr.helpers import access, nftables, nftables_bridge
 from nvyr.helpers.nftables_formatters import nft_singleton_name
 from nvyr.storage import atomic_json
 
@@ -67,8 +67,8 @@ def members(definitions, name, family, cache):
     return sorted(values, key=ipaddress.ip_address)
 
 
-def elements(family, name, addresses):
-    target = 'inet nvyr_filter ' + nft_singleton_name('domain-group', family, name)
+def elements(family, name, addresses, table_family='inet'):
+    target = table_family + ' nvyr_filter ' + nft_singleton_name('domain-group', family, name)
     lines = ['flush set ' + target]
     if addresses:
         lines.append('add element ' + target + ' { ' + ', '.join(addresses) + ' }')
@@ -148,11 +148,12 @@ class Manager:
             }
         return result
 
-    def prepare(self, configuration, context, rebuild):
+    def prepare(self, configuration, context, rebuild, *, bridge_rebuild=()):
         """Return membership statements and a cache to publish only after the firewall loads."""
         selections = groups(configuration)
+        needed = set(rebuild) | set(bridge_rebuild)
         selected = {(family, name) for family, definitions in selections.items() for name in definitions
-                    if ('set', nft_singleton_name('domain-group', family, name)) in rebuild}
+                    if ('set', nft_singleton_name('domain-group', family, name)) in needed}
         if not selected:
             return '', None
         with self.lock:
@@ -171,7 +172,9 @@ class Manager:
             cache.update(self.resolve(missing, cache, context.report))
         lines = []
         for family, name in sorted(selected):
-            lines.append(elements(family, name, members(selections[family], name, family, cache)))
+            addresses = members(selections[family], name, family, cache)
+            key = ('set', nft_singleton_name('domain-group', family, name))
+            lines.extend(elements(family, name, addresses, af) for af in nftables_bridge.table_families(key, rebuild, bridge_rebuild))
         return ''.join(lines), cache
 
     @staticmethod
@@ -220,13 +223,15 @@ class Manager:
             current = self.read(messages.append)
             updated = current | resolved
             changes = []
+            bridge_refs = nftables_bridge.references(engine.running)
             for af, definitions in selections.items():
                 for group in definitions:
                     before = members(definitions, group, af, current)
                     after = members(definitions, group, af, updated)
                     # Refresh including parents and other groups sharing these DNS names.
                     if before != after:
-                        changes.append(elements(af, group, after))
+                        key = ('set', nft_singleton_name('domain-group', af, group))
+                        changes.extend(elements(af, group, after, scope) for scope in nftables_bridge.table_families(key, None, bridge_refs))
             if changes:
                 nftables.manager.apply(''.join(changes), engine.store.directory, owner='domain-groups')
             self.publish(updated, messages.append)

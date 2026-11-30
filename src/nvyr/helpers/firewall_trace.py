@@ -70,11 +70,13 @@ def rule_path(table, chain, comment):
         family, suffix = 'inet', chain
     else:
         family, separator, suffix = chain.partition('_')
-        if not separator or family not in ('ipv4', 'ipv6', 'inet'):
+        if not separator or family not in ('ipv4', 'ipv6', 'inet', 'bridge'):
             return None
 
     if suffix.startswith('name_'):
         path = f'{prefix} {family} name {suffix[5:]}'
+    elif family == 'bridge' and suffix in ('input', 'forward', 'output', 'prerouting', 'postrouting'):
+        path = f'{prefix} bridge {suffix} filter'
     elif suffix in hooks:
         hook = 'output' if suffix == 'output_raw' else suffix
         priority = 'raw' if suffix in ('prerouting', 'output_raw') else 'filter'
@@ -99,7 +101,7 @@ def object_paths(expression, prefix='firewall'):
     names = re.findall(r'@([A-Za-z_][A-Za-z0-9_-]*)', expression)
     names.extend(re.findall(r'\b(?:counter|quota|limit) name "?([A-Za-z_][A-Za-z0-9_-]*)', expression))
     for name in names:
-        family = re.fullmatch(r'(ipv4|ipv6|inet)_(map|match_group|icmp_group|address_group|domain_group|limit_group)_(.+)', name)
+        family = re.fullmatch(r'(ipv4|ipv6|inet|bridge)_(map|match_group|icmp_group|address_group|domain_group|limit_group)_(.+)', name)
         singleton = re.fullmatch(r'(interface_group|port_group|mac_group|counter_group|quota_group)_(.+)', name)
         if family:
             nfproto, kind, identifier = family.groups()

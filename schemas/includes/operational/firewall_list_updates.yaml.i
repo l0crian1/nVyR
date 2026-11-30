@@ -213,6 +213,31 @@ group:
               hints:
                 name: Attachment name
 
+        bridge:
+          kind: tag_node
+          description: Refresh match-group attachments
+          unattended: true
+          stream: true
+          command: ["firewall_lists.nvyr.op", "update", "match-group", "--family", "bridge", "--name", "@6"]
+          validators:
+            regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
+          hints:
+            name: Configured group name
+          suggestors:
+            config-path: {path: 'firewall group match-group bridge'}
+          children:
+
+            from-csv:
+              kind: tag_node
+              description: Refresh one named attachment
+              unattended: true
+              stream: true
+              command: ["firewall_lists.nvyr.op", "update", "match-group", "--family", "bridge", "--name", "@6", "--attachment", "@8"]
+              validators:
+                regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
+              hints:
+                name: Attachment name
+
     map:
       kind: node
       description: Refresh map
@@ -288,6 +313,30 @@ group:
               unattended: true
               stream: true
               command: ["firewall_lists.nvyr.op", "update", "map", "--family", "inet", "--name", "@6", "--attachment", "@8"]
+              validators:
+                regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
+              hints:
+                name: Attachment name
+        bridge:
+          kind: tag_node
+          description: Refresh map attachments
+          unattended: true
+          stream: true
+          command: ["firewall_lists.nvyr.op", "update", "map", "--family", "bridge", "--name", "@6"]
+          validators:
+            regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
+          hints:
+            name: Configured group name
+          suggestors:
+            config-path: {path: 'firewall group map bridge'}
+          children:
+
+            from-csv:
+              kind: tag_node
+              description: Refresh one named attachment
+              unattended: true
+              stream: true
+              command: ["firewall_lists.nvyr.op", "update", "map", "--family", "bridge", "--name", "@6", "--attachment", "@8"]
               validators:
                 regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
               hints:

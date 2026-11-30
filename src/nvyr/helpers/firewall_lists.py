@@ -21,7 +21,7 @@ import threading
 import time
 
 from nvyr.errors import BusyError, RouterError, ValidationError, Warning, recovery_required
-from nvyr.helpers import access, nftables, task_schedule
+from nvyr.helpers import access, nftables, nftables_bridge, task_schedule
 from nvyr.helpers import nftables_formatters as nft
 from nvyr.schema import Schema
 from nvyr.storage import atomic_json
@@ -45,7 +45,7 @@ def groups(configuration):
     root = lookup(configuration, ('firewall', 'group'), {})
     for kind in KINDS:
         if kind in ('map', 'match-group'):
-            families = ('ipv4', 'ipv6', 'inet')
+            families = ('ipv4', 'ipv6', 'inet', 'bridge')
         elif kind == 'address-group':
             families = ('ipv4', 'ipv6')
         else:
@@ -215,8 +215,11 @@ def verify_entry(entry, identity, definition, configuration, jump_checks):
                 maps = dict(lookup(configuration, ('firewall', 'group', 'map', family), {}))
                 maps[name] = candidate
                 try:
-                    firewall._verify_hook_constraints(configuration, family, named, maps,
-                        lookup(configuration, ('firewall', 'group', 'match-group', family), {}))
+                    if family != 'bridge':
+                        firewall._verify_hook_constraints(configuration, family, named, maps,
+                            lookup(configuration, ('firewall', 'group', 'match-group', family), {}))
+                    else:
+                        nftables_bridge.verify(configuration, None, map_target=(nft.nft_map_name(family, name), target))
                     jump_checks[target] = None
                 except ValidationError as error:
                     jump_checks[target] = str(error)
@@ -309,7 +312,7 @@ def remove_overlapping_map_keys(entries, emit):
     discard()
 
 
-def elements(identity, definition, records, emit):
+def elements(identity, definition, records, emit, *, table_family='inet', configuration=None):
     merged = {}
     ambiguous = set()
     for attachment, record in sorted(records.items()):
@@ -337,6 +340,7 @@ def elements(identity, definition, records, emit):
             emit(f'{identity}: {len(merged) - capacity} entries exceed the dynamic group size {capacity}; skipping excess entries')
             merged = dict(sorted(merged.items())[:capacity])
     values = []
+    bridge_jumps = {}
     for key, entry in sorted(merged.items()):
         comment = ', '.join(sorted(entry['origins']))
         # Native comments have a 128-byte limit; source names are ASCII schema tokens.
@@ -344,16 +348,33 @@ def elements(identity, definition, records, emit):
             comment = comment[:125] + '...'
         text = entry['key'] + ' comment ' + json.dumps(comment)
         if entry['result'] is not None:
-            text += ' : ' + entry['result']
+            verdict = entry['result']
+            if table_family == 'bridge' and verdict.startswith('jump '):
+                target = verdict.removeprefix(f'jump {identity[1]}_name_')
+                if identity[1] != 'bridge':
+                    # Imported jumps resolve independently in the two tables. A missing
+                    # bridge target must never remove a valid routed firewall verdict.
+                    if target not in bridge_jumps:
+                        try:
+                            nftables_bridge.verify(configuration, None, map_target=(object_id(identity)[1], target))
+                            bridge_jumps[target] = True
+                        except ValidationError as error:
+                            emit(f'{identity[2]}: skipping bridge entries jumping to {target}: {error}')
+                            bridge_jumps[target] = False
+                    if not bridge_jumps[target]:
+                        continue
+                verdict = 'jump bridge_name_' + target
+            text += ' : ' + verdict
         values.append(text)
+    count = len(values)
     if identity[0] == 'map' and 'default-result' in definition:
-        values.append('* : ' + nft._nft_map_result(identity[1], definition['result-type'], definition['default-result']))
+        values.append('* : ' + nft._nft_map_result('bridge' if table_family == 'bridge' else identity[1], definition['result-type'], definition['default-result']))
     kind, name = object_id(identity)
-    target = 'inet nvyr_filter ' + name
+    target = f'{table_family} nvyr_filter {name}'
     lines = [f'flush {kind} {target}']
     if values:
         lines.append('add element ' + target + ' { ' + ', '.join(values) + ' }')
-    return '\n'.join(lines) + '\n', len(merged)
+    return '\n'.join(lines) + '\n', count
 
 
 def schedule_options(options):
@@ -433,7 +454,9 @@ class Manager:
             previous = cache.get(group_key, {})
             # Structural settings affect parsing, including protocol/field and dynamic restrictions.
             structure = {key: value for key, value in definition.items() if key != attachment_node(identity[0])}
-            constraints = digest(lookup(configuration, ('firewall', identity[1]), {})) if identity[0] == 'map' else ''
+            constraints = ''
+            if identity[0] == 'map':
+                constraints = digest(lookup(configuration, ('firewall', identity[1]), {}))
             records = {}
             for attachment, options in definition[attachment_node(identity[0])].items():
                 signature = digest([structure, options['source'], options.get('column', {})])
@@ -485,19 +508,32 @@ class Manager:
                     report(label + ': ' + summary, output)
         return updated
 
-    def prepare(self, configuration, context, rebuild):
+    def prepare(self, configuration, context, rebuild, *, bridge_rebuild=()):
         selections = groups(configuration)
         if not selections and not self.directory.exists():
             return '', None
         before = self.checkpoint(context.state_directory, recovery=context.recovery)
         cache = self.collect(configuration, before, output=context.report, recovery=context.recovery)
         statements = []
+        bridge_refs = nftables_bridge.references(configuration) if any(key[0] == 'map' for key in selections) else {}
         for identity, definition in selections.items():
-            if object_id(identity) in rebuild:
-                text, count = elements(identity, definition, cache['/'.join(identity)],
-                                       lambda message: report(message, context.report, warning=True))
+            group_key = '/'.join(identity)
+            records = cache[group_key]
+            key = object_id(identity)
+            tables = nftables_bridge.table_families(key, rebuild, bridge_rebuild)
+            # A changed jump target can invalidate a cached CSV row without changing
+            # the map declaration. Publish the new membership to every installed copy.
+            previous = before.get(group_key, {})
+            if identity[0] == 'map' and any(
+                    name in previous and any(record.get(field) != previous[name].get(field) for field in ('entries', 'ambiguous'))
+                    for name, record in records.items()):
+                tables = nftables_bridge.table_families(key, None, bridge_refs)
+            for table_family in tables:
+                text, count = elements(identity, definition, records,
+                                       lambda message: report(message, context.report, warning=True),
+                                       table_family=table_family, configuration=configuration)
                 statements.append(text)
-                report(f'{"/".join(identity)}: prepared {count} unique elements', context.report)
+                report(f'{"/".join(identity)}: prepared {count} unique elements in {table_family}', context.report)
         return ''.join(statements), cache
 
     def publish(self, cache):
@@ -545,23 +581,27 @@ class Manager:
                     raise BusyError('Configuration changed during retrieval; retry the list update')
                 statements = []
                 counts = {}
+                bridge_refs = nftables_bridge.references(configuration)
                 for identity, definition in groups(configuration).items():
                     key = '/'.join(identity)
                     old = before.get(key, {})
                     records = after[key]
                     if {name: value.get('hash') for name, value in records.items()} == {name: value.get('hash') for name, value in old.items()}:
                         continue
-                    text, count = elements(identity, definition, records,
-                                           lambda message: report(message, output, warning=True))
-                    statements.append(text)
-                    counts[key] = count
+                    for table_family in nftables_bridge.table_families(object_id(identity), None, bridge_refs):
+                        text, count = elements(identity, definition, records,
+                                               lambda message: report(message, output, warning=True),
+                                               table_family=table_family, configuration=configuration)
+                        statements.append(text)
+                        counts.setdefault(key, {})[table_family] = count
                 if statements:
                     nftables.manager.apply(''.join(statements), engine.store.directory, owner='firewall-lists')
                 if after != before:
                     self.publish(after)
-                for key, count in counts.items():
-                    report(f'{key}: installed {count} unique elements', output)
-                report(f'Refresh complete; replaced membership in {len(statements)} group(s)', output)
+                for key, tables in counts.items():
+                    for table_family, count in tables.items():
+                        report(f'{key}: installed {count} unique elements in {table_family}', output)
+                report(f'Refresh complete; replaced membership in {len(counts)} group(s)', output)
             return {'text': ''.join(messages)}
         except (RouterError, OSError) as error:
             report(f'Refresh failed: {error}', output, warning=True)

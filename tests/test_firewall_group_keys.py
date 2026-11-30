@@ -18,6 +18,12 @@ VALUES = {
     'outbound-interface': ('eth1', 'eth2'),
     'inbound-link-group': ('10', '20'),
     'outbound-link-group': ('10', '20'),
+    'inbound-bridge': ('br0', 'br1'),
+    'outbound-bridge': ('br0', 'br1'),
+    'ether-type': ('ipv4', 'arp'),
+    'arp-operation': ('request', 'reply'),
+    'arp-sender-mac': ('02:00:00:00:00:01', '02:00:00:00:00:02'),
+    'arp-target-mac': ('02:00:00:00:00:01', '02:00:00:00:00:02'),
     'vlan-id': ('10', '20'),
     'vlan-priority': ('1', '2'),
     'source-mac': ('02:00:00:00:00:01', '02:00:00:00:00:02'),
@@ -42,6 +48,12 @@ VALUES = {
 FIELDS = [field for field, metadata in NFT_KEYMAP.items() if metadata.size and field != 'connection-label']
 
 
+def families_for(field):
+    if field.startswith('arp-') or field in {'inbound-bridge', 'outbound-bridge', 'ether-type'}:
+        return ('bridge',)
+    return ('ipv4', 'ipv6', 'inet')
+
+
 def put_field(target, field, value):
     path = NFT_KEYMAP[field].path or (field,)
     for component in path[:-1]:
@@ -50,6 +62,8 @@ def put_field(target, field, value):
 
 
 def values_for(field, family):
+    if field.startswith('arp-') and field.endswith('-address'):
+        return '192.0.2.1', '192.0.2.2'
     if field.endswith('-address'):
         return ('192.0.2.0/24', '192.0.2.1') if family == 'ipv4' else ('2001:db8::/64', '2001:db8::1')
     if field.startswith('connection-') and field.endswith(('-port', '-zone')):
@@ -67,8 +81,8 @@ def verify(kind, family, group):
 
 
 @pytest.mark.parametrize('kind', ['map', 'match-group'])
-@pytest.mark.parametrize('family', ['ipv4', 'ipv6', 'inet'])
-@pytest.mark.parametrize('field', FIELDS)
+@pytest.mark.parametrize('field,family', [
+    (field, family) for field in FIELDS for family in families_for(field)])
 def test_one_different_component_is_a_distinct_key(kind, family, field):
     if family == 'inet' and field in NFT_FAMILY_FIELDS:
         pytest.skip('family-specific field')
@@ -77,6 +91,9 @@ def test_one_different_component_is_a_distinct_key(kind, family, field):
     group = {'match': {'protocol': True}, 'entry': {
         'A': {'protocol': protocol}, 'B': {'protocol': protocol},
     }}
+    if family == 'bridge':
+        group = {'match': {'inbound-interface': True}, 'entry': {
+            'A': {'inbound-interface': 'eth0'}, 'B': {'inbound-interface': 'eth0'}}}
     put_field(group['match'], field, True)
     first, second = values_for(field, family)
     put_field(group['entry']['A'], field, first)

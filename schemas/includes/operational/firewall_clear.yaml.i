@@ -51,6 +51,32 @@ clear:
           suggestors:
             config-path: {path: 'firewall group quota-group'}
 
+        bridge:
+          kind: node
+          description: Reset named state in the bridge table
+          children:
+            counter:
+              kind: leaf_node
+              description: Reset a named firewall counter
+              command: ['firewall.nvyr.op', 'clear_counter', '@5', '--table_family', 'bridge']
+              validators:
+                regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
+              hints:
+                name: Counter group name
+              suggestors:
+                config-path: {path: 'firewall group counter-group'}
+
+            quota:
+              kind: leaf_node
+              description: Reset a named firewall quota's consumed bytes
+              command: ['firewall.nvyr.op', 'clear_quota', '@5', '--table_family', 'bridge']
+              validators:
+                regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
+              hints:
+                name: Quota group name
+              suggestors:
+                config-path: {path: 'firewall group quota-group'}
+
         group:
           kind: node
           description: Clear learned members from dynamic groups
@@ -172,6 +198,34 @@ clear:
 
                         include_schema:
                         - file: operational/firewall_member_inet.yaml.i
+                          as: null
+
+                bridge:
+                  kind: tag_node
+                  description: Dynamic Bridge group name
+                  validators:
+                    regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
+                  hints:
+                    name: Dynamic group name
+                  suggestors:
+                    dynamic-firewall-groups: {kind: match-group, family: bridge}
+                  children:
+
+                    learned:
+                      kind: leaf_node
+                      valueless: true
+                      description: Clear all learned members
+                      command: ['firewall.nvyr.op', 'clear_group', '@line']
+
+                    member:
+                      kind: node
+                      anchor: true
+                      description: Remove one exact learned combination of match fields
+                      command: ['firewall.nvyr.op', 'clear_group', '@line']
+                      children:
+
+                        include_schema:
+                        - file: operational/firewall_member_bridge.yaml.i
                           as: null
 
                 ipv6:

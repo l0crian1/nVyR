@@ -1017,6 +1017,299 @@ log:
                 config-path:
                   path: firewall inet name
 
+        bridge:
+          kind: node
+          description: Ethernet bridge packet logs
+          command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge"]
+
+          children:
+
+            follow:
+              kind: node
+              description: Follow new log entries until Ctrl-C
+              command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--follow"]
+              stream: true
+
+            input:
+              kind: node
+              description: input packet logs
+              command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "input"]
+
+              children:
+
+                follow:
+                  kind: node
+                  description: Follow new log entries until Ctrl-C
+                  command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "input", "--follow"]
+                  stream: true
+
+                filter:
+                  kind: node
+                  description: filter packet logs
+                  command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "input", "--stage", "filter"]
+
+                  children:
+
+                    follow:
+                      kind: node
+                      description: Follow new log entries until Ctrl-C
+                      command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "input", "--stage", "filter", "--follow"]
+                      stream: true
+
+                    rule:
+                      kind: tag_node
+                      description: Logs from one exact rule
+                      hints:
+                        1-999999: Firewall rule number
+                      command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "input", "--stage", "filter", "--rule", "@8"]
+
+                      children:
+
+                        follow:
+                          kind: node
+                          description: Follow new log entries until Ctrl-C
+                          command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "input", "--stage", "filter", "--rule", "@8", "--follow"]
+                          stream: true
+                      validators:
+                        integer-range:
+                          minimum: 1
+                          maximum: 999999
+                      suggestors:
+                        config-path:
+                          path: firewall bridge input filter rule
+
+            forward:
+              kind: node
+              description: forward packet logs
+              command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "forward"]
+
+              children:
+
+                follow:
+                  kind: node
+                  description: Follow new log entries until Ctrl-C
+                  command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "forward", "--follow"]
+                  stream: true
+
+                filter:
+                  kind: node
+                  description: filter packet logs
+                  command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "forward", "--stage", "filter"]
+
+                  children:
+
+                    follow:
+                      kind: node
+                      description: Follow new log entries until Ctrl-C
+                      command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "forward", "--stage", "filter", "--follow"]
+                      stream: true
+
+                    rule:
+                      kind: tag_node
+                      description: Logs from one exact rule
+                      hints:
+                        1-999999: Firewall rule number
+                      command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "forward", "--stage", "filter", "--rule", "@8"]
+
+                      children:
+
+                        follow:
+                          kind: node
+                          description: Follow new log entries until Ctrl-C
+                          command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "forward", "--stage", "filter", "--rule", "@8", "--follow"]
+                          stream: true
+                      validators:
+                        integer-range:
+                          minimum: 1
+                          maximum: 999999
+                      suggestors:
+                        config-path:
+                          path: firewall bridge forward filter rule
+
+            output:
+              kind: node
+              description: output packet logs
+              command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "output"]
+
+              children:
+
+                follow:
+                  kind: node
+                  description: Follow new log entries until Ctrl-C
+                  command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "output", "--follow"]
+                  stream: true
+
+                filter:
+                  kind: node
+                  description: filter packet logs
+                  command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "output", "--stage", "filter"]
+
+                  children:
+
+                    follow:
+                      kind: node
+                      description: Follow new log entries until Ctrl-C
+                      command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "output", "--stage", "filter", "--follow"]
+                      stream: true
+
+                    rule:
+                      kind: tag_node
+                      description: Logs from one exact rule
+                      hints:
+                        1-999999: Firewall rule number
+                      command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "output", "--stage", "filter", "--rule", "@8"]
+
+                      children:
+
+                        follow:
+                          kind: node
+                          description: Follow new log entries until Ctrl-C
+                          command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "output", "--stage", "filter", "--rule", "@8", "--follow"]
+                          stream: true
+                      validators:
+                        integer-range:
+                          minimum: 1
+                          maximum: 999999
+                      suggestors:
+                        config-path:
+                          path: firewall bridge output filter rule
+
+            prerouting:
+              kind: node
+              description: prerouting packet logs
+              command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "prerouting"]
+
+              children:
+
+                follow:
+                  kind: node
+                  description: Follow new log entries until Ctrl-C
+                  command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "prerouting", "--follow"]
+                  stream: true
+
+                filter:
+                  kind: node
+                  description: filter packet logs
+                  command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "prerouting", "--stage", "filter"]
+
+                  children:
+
+                    follow:
+                      kind: node
+                      description: Follow new log entries until Ctrl-C
+                      command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "prerouting", "--stage", "filter", "--follow"]
+                      stream: true
+
+                    rule:
+                      kind: tag_node
+                      description: Logs from one exact rule
+                      hints:
+                        1-999999: Firewall rule number
+                      command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "prerouting", "--stage", "filter", "--rule", "@8"]
+
+                      children:
+
+                        follow:
+                          kind: node
+                          description: Follow new log entries until Ctrl-C
+                          command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "prerouting", "--stage", "filter", "--rule", "@8", "--follow"]
+                          stream: true
+                      validators:
+                        integer-range:
+                          minimum: 1
+                          maximum: 999999
+                      suggestors:
+                        config-path:
+                          path: firewall bridge prerouting filter rule
+
+            postrouting:
+              kind: node
+              description: postrouting packet logs
+              command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "postrouting"]
+
+              children:
+
+                follow:
+                  kind: node
+                  description: Follow new log entries until Ctrl-C
+                  command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "postrouting", "--follow"]
+                  stream: true
+
+                filter:
+                  kind: node
+                  description: filter packet logs
+                  command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "postrouting", "--stage", "filter"]
+
+                  children:
+
+                    follow:
+                      kind: node
+                      description: Follow new log entries until Ctrl-C
+                      command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "postrouting", "--stage", "filter", "--follow"]
+                      stream: true
+
+                    rule:
+                      kind: tag_node
+                      description: Logs from one exact rule
+                      hints:
+                        1-999999: Firewall rule number
+                      command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "postrouting", "--stage", "filter", "--rule", "@8"]
+
+                      children:
+
+                        follow:
+                          kind: node
+                          description: Follow new log entries until Ctrl-C
+                          command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--hook", "postrouting", "--stage", "filter", "--rule", "@8", "--follow"]
+                          stream: true
+                      validators:
+                        integer-range:
+                          minimum: 1
+                          maximum: 999999
+                      suggestors:
+                        config-path:
+                          path: firewall bridge postrouting filter rule
+
+            name:
+              kind: tag_node
+              description: Named chain logs
+              hints:
+                name: Configured named firewall chain
+              command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--chain", "@6"]
+
+              children:
+
+                follow:
+                  kind: node
+                  description: Follow new log entries until Ctrl-C
+                  command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--chain", "@6", "--follow"]
+                  stream: true
+
+                rule:
+                  kind: tag_node
+                  description: Logs from one named-chain rule
+                  hints:
+                    1-999999: Rule number within this named chain
+                  command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--chain", "@6", "--rule", "@8"]
+
+                  children:
+
+                    follow:
+                      kind: node
+                      description: Follow new log entries until Ctrl-C
+                      command: ["logs.nvyr.op", "show", "firewall", "--family", "bridge", "--chain", "@6", "--rule", "@8", "--follow"]
+                      stream: true
+                  validators:
+                    integer-range:
+                      minimum: 1
+                      maximum: 999999
+              validators:
+                regex:
+                  pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'
+              suggestors:
+                config-path:
+                  path: firewall bridge name
+
         ipv6:
           kind: node
           description: IPv6 packet logs

@@ -10,6 +10,7 @@ lookups, their benefit over long rule lists, and how to inspect matching traffic
 
 - [Family-neutral inet rules](#family-neutral-inet-rules), [rules and negation](#configuration), [named chains](#named-chains-and-jumps),
   [zones](firewall-zones.md), and [VRF/link-group matching](#linux-link-groups-and-vrf-ingress-interfaces).
+- [Bridge filtering](#bridge-filtering) for Ethernet frames switched between bridge ports.
 - [Maps](#named-maps), [match-groups](#match-groups), [single-field groups](#single-field-groups),
   [ICMP groups](#icmp-groups), [dynamic groups](#dynamic-address-and-match-groups),
   [list/CSV-backed groups](firewall-lists.md), and [GeoIP groups](firewall-geoip.md).
@@ -79,6 +80,72 @@ and commit when finished:
 delete firewall ipv4 prerouting raw rule 10 nftrace
 commit
 ```
+
+## Bridge filtering
+
+Use `firewall bridge forward filter` for traffic switched between two ports on the
+same Linux bridge. This includes two containers on a Podman bridge. To filter traffic
+routed between different container networks, use the IPv4, IPv6 or inet forward filter.
+
+For example, this rule blocks IPv4 TCP port 443 from one port to another on `br0`.
+The interface selectors identify the individual ports. The bridge selector identifies
+their master. Port names are matched at packet time, including after a veth is recreated.
+
+```text
+set firewall bridge forward filter rule 10 inbound-bridge br0
+set firewall bridge forward filter rule 10 inbound-interface veth-app
+set firewall bridge forward filter rule 10 outbound-interface veth-db
+set firewall bridge forward filter rule 10 ipv4 destination-address 192.0.2.20
+set firewall bridge forward filter rule 10 protocol tcp destination-port 443
+set firewall bridge forward filter rule 10 counter action drop
+```
+
+The five bridge hooks are `prerouting`, `input`, `forward`, `output` and
+`postrouting`. Input covers frames delivered locally. Output covers frames
+originating locally. Prerouting and postrouting let a rule act before the
+bridge's forwarding decision or immediately before transmission. Each configured
+hook has its own numbered rules and default action. Use `firewall bridge name`
+for shared chains. A jump target must support every hook that can reach it.
+
+Bridge rules can inspect ARP fields, Ethernet addresses, EtherTypes, visible VLAN
+tags and the enclosed IP packet. For example, the following logs and drops ARP
+replies claiming the gateway address on an untrusted access port.
+
+```text
+set firewall bridge forward filter rule 20 inbound-interface eth2
+set firewall bridge forward filter rule 20 arp operation reply sender-address 192.0.2.1
+set firewall bridge forward filter rule 20 log
+set firewall bridge forward filter rule 20 counter
+set firewall bridge forward filter rule 20 action drop
+```
+
+Specify the family when selecting a match-group or verdict map. For example,
+`match-group ipv4 CLIENTS` restricts the lookup to IPv4 even if the only key is
+a MAC address. `inet` covers both IPv4 and IPv6. `bridge` also admits non-IP
+frames, including ARP. One rule can reference an IP family alongside compatible
+bridge or inet objects. IPv4 and IPv6 references require separate rules.
+
+Referenced sets and maps are installed in the bridge table. List, CSV, DNS and
+GeoIP refreshes update the installed copies together. A verdict map's jump
+resolves to a named chain in each table where the map is used. If an imported
+CSV row names a chain that exists only in the routed firewall, the bridge copy
+skips that row with a warning. The routed copy keeps its verdict. Learned members, quota
+usage and counters belong to the table that observed the packet. To inspect the
+bridge copies and see which rule actually matched, use the following commands.
+
+```text
+show firewall bridge group detail
+show firewall bridge forward filter rule 10 detail
+show log firewall bridge forward filter rule 20
+```
+
+Configured bridge input and forward filters inherit global established, related
+and invalid state policies. Output inherits established and related. Global
+invalid is omitted from output so locally generated control frames can reach
+the numbered rules. Global flowtable enrollment applies to routed forwarding.
+Linux supports an explicit bridge reject in prerouting and input. If a global
+state policy requests reject in bridge forward or output, nVyR warns at commit
+and drops matching traffic in that hook.
 
 ## Family-neutral inet rules
 

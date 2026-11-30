@@ -8,7 +8,7 @@ from tabulate import tabulate
 
 from nvyr import opmode
 from nvyr.errors import OperationalError
-from nvyr.helpers import nftables_timeouts
+from nvyr.helpers import nftables_timeouts, nftables_bridge
 from nvyr.helpers.nftables_formatters import (
     NFT_FILTER_HOOKS, nft_counter_group_name, nft_limit_group_name, nft_quota_group_name,
 )
@@ -23,7 +23,7 @@ MISSING = '—'
 RULE_HEADERS = ['Rule', 'Action', 'Packets', 'Bytes', 'Last used', 'Description']
 
 
-def _load_table(*, read_configuration=True):
+def _load_table(*, read_configuration=True, table_family='inet'):
     """Read installed objects once; running configuration supplies group column names."""
     configuration = None
     if read_configuration:
@@ -47,7 +47,11 @@ def _load_table(*, read_configuration=True):
     except (ValueError, KeyError, TypeError) as error:
         raise OperationalError(f'Cannot interpret firewall data: {error}') from None
 
-    return normalized['tables'].get('inet', {}).get('nvyr_filter', {})
+    tables = normalized['tables']
+    table = tables.get(table_family, {}).get('nvyr_filter', {})
+    if table_family == 'inet' and 'nvyr_filter' in tables.get('bridge', {}):
+        table = {**table, 'bridge-table': tables['bridge']['nvyr_filter']}
+    return table
 
 
 def _label(field):
@@ -85,7 +89,7 @@ def _value(value, field, private):
         return text
     if field in ('description', 'prefix'):
         return strip_value(text, private)
-    if field in ('source-mac', 'destination-mac', 'mac', 'ether_addr'):
+    if field in ('source-mac', 'destination-mac', 'arp-sender-mac', 'arp-target-mac', 'mac', 'ether_addr'):
         return strip_mac(text, private)
     return strip_ip(text, private)
 
@@ -233,7 +237,7 @@ def _show_timeout_group(objects, private, detail):
 
 
 def _show_named_state(group, private, detail):
-    family = next((family for family in ('ipv4', 'ipv6', 'inet') if group['name'].startswith(family + '_')), None)
+    family = next((family for family in ('ipv4', 'ipv6', 'inet', 'bridge') if group['name'].startswith(family + '_')), None)
     title = ' '.join(part for part in (family.replace('ip', 'IP') if family else None,
                                       group['group-kind'], group['group-name']) if part)
     _section_heading(title)
@@ -262,7 +266,7 @@ def _show_group(group, private, detail):
     installed datatypes. Tracking columns reflect available native statements.
     Unsupported entries are omitted with a warning, never presented as complete.
     """
-    family = next((family for family in ('ipv4', 'ipv6', 'inet') if group['name'].startswith(family + '_')), None)
+    family = next((family for family in ('ipv4', 'ipv6', 'inet', 'bridge') if group['name'].startswith(family + '_')), None)
     family_title = family.replace('ip', 'IP') if family else None
     title = ' '.join(part for part in (family_title, group['group-kind'], group['group-name']) if part)
     _section_heading(title)
@@ -347,6 +351,14 @@ def _base_chain_view(chain, *, numbered):
 def _chains(table, family, hook, stage, named, chain_name):
     """Select nVyR firewall chains, excluding the NAT chains in the shared table."""
     for name, chain in table.get('chains', {}).items():
+        if family == 'bridge':
+            if name.startswith('bridge_name_') and hook is None and chain_name in (None, name.removeprefix('bridge_name_')):
+                yield 'bridge name ' + name.removeprefix('bridge_name_'), chain
+            elif not named and name.removeprefix('bridge_') in nftables_bridge.HOOKS:
+                candidate = name.removeprefix('bridge_')
+                if hook in (None, candidate) and stage in (None, 'filter'):
+                    yield f'bridge {candidate} filter', chain
+            continue
         if name in NFT_FILTER_HOOKS:
             if family is None and hook is None and not named and name != 'ingress' and NFT_FILTER_HOOKS[name][1] == 'filter':
                 yield f'State policy ({name})', _base_chain_view(chain, numbered=False)
@@ -405,7 +417,7 @@ def _limit_records(table, chain, rule, private):
             options = runtime
             state = _installed_object(table, 'sets', runtime['set'])
         elif group is not None:
-            family = 'inet' if chain['name'] in NFT_FILTER_HOOKS else chain['name'].split('_', 1)[0]
+            family = 'inet' if chain['name'] in NFT_FILTER_HOOKS or chain['name'].startswith('bridge_') else chain['name'].split('_', 1)[0]
             options = _installed_object(table, 'limits', nft_limit_group_name(family, group))
 
         record = {'rule': rule['number'], 'kind': kind, 'parameters': options}
@@ -489,7 +501,7 @@ def runtime(kind: str, family: str | None = None, hook: str | None = None, stage
     if rule is not None and named and chain_name is None:
         raise OperationalError('Specify a named chain before selecting a rule.')
 
-    table = _load_table()
+    table = _load_table(table_family='bridge') if family == 'bridge' else _load_table()
     sections = []
     for title, chain in _chains(table, family, hook, stage, named, chain_name):
         rules = chain.get('rules', [])
@@ -560,7 +572,7 @@ def show(family: str | None = None, hook: str | None = None, stage: str | None =
     if rule is not None and named and chain_name is None:
         raise OperationalError('Specify a named chain before selecting a rule.')
 
-    table = _load_table()
+    table = _load_table(table_family='bridge') if family == 'bridge' else _load_table()
     shown = False
 
     if section == 'state-policy':
@@ -576,6 +588,10 @@ def show(family: str | None = None, hook: str | None = None, stage: str | None =
         for title, chain in _chains(table, family, hook, stage, named, chain_name):
             _show_chain(title, chain, rule, strip_private, detail)
             shown = True
+        if family is None:
+            for title, chain in _chains(table.get('bridge-table', {}), 'bridge', hook, stage, named, chain_name):
+                _show_chain(title, chain, rule, strip_private, detail)
+                shown = True
 
     if section == 'zone' or (section is None and hook is None and not named):
         for mapping in table.get('maps', {}).values():
@@ -584,13 +600,14 @@ def show(family: str | None = None, hook: str | None = None, stage: str | None =
             if _show_zone_map(mapping, strip_private, detail, zone_name):
                 shown = True
 
-    if section == 'group' or (section is None and hook is None and not named):
+    if section in ('group', 'bridge-group') or (section is None and hook is None and not named):
         shown_timeouts = set()
         for category in ('sets', 'maps', 'counters', 'limits', 'quotas', 'ct timeouts'):
             for group in table.get(category, {}).values():
                 if 'group-kind' not in group:
                     continue
-                if family and not group['name'].startswith(family + '_'):
+                scoped = family and (family != 'bridge' or section == 'group')
+                if scoped and not group['name'].startswith(family + '_'):
                     continue
                 if group_kind and group['group-kind'] != group_kind:
                     continue
@@ -674,13 +691,15 @@ def _show_zone_map(mapping, private, detail, zone_name=None):
     return True
 
 
-def _reset_object(kind, name):
+def _reset_object(kind, name, table_family='inet'):
     """Reset only an explicitly named nVyR object, never the whole ruleset."""
     if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_-]{0,62}', name) is None:
         raise OperationalError(f'Invalid {kind} name.')
 
+    if table_family not in ('inet', 'bridge'):
+        raise OperationalError('Expected inet or bridge.')
     native = nft_counter_group_name(name) if kind == 'counter' else nft_quota_group_name(name)
-    status, output = rc_cmd(['nft', 'reset', kind, 'inet', 'nvyr_filter', native])
+    status, output = rc_cmd(['nft', 'reset', kind, table_family, 'nvyr_filter', native])
     if status:
         raise OperationalError(f'Cannot reset {kind} {name!r}: {output.strip() or "nftables reset failed."}')
 
@@ -688,15 +707,15 @@ def _reset_object(kind, name):
 
 
 @opmode.command
-def clear_counter(name: str):
+def clear_counter(name: str, table_family: str = 'inet'):
     """Reset one named counter without changing configuration."""
-    _reset_object('counter', name)
+    _reset_object('counter', name, table_family)
 
 
 @opmode.command
-def clear_quota(name: str):
+def clear_quota(name: str, table_family: str = 'inet'):
     """Restore one named quota's full allowance without changing configuration."""
-    _reset_object('quota', name)
+    _reset_object('quota', name, table_family)
 
 
 @opmode.command

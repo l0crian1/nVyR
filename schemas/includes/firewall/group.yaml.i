@@ -20,6 +20,7 @@ group:
         - file: firewall/map_ipv4.yaml.i
         - file: firewall/map_ipv6.yaml.i
         - file: firewall/map_inet.yaml.i
+        - file: firewall/map_bridge.yaml.i
 
     match-group:
       kind: node
@@ -30,6 +31,7 @@ group:
         - file: firewall/match-group_ipv4.yaml.i
         - file: firewall/match-group_ipv6.yaml.i
         - file: firewall/match-group_inet.yaml.i
+        - file: firewall/match-group_bridge.yaml.i
 
     address-group:
       kind: node

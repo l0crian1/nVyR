@@ -105,9 +105,13 @@ def test_reboot_without_cache_warns_and_loads_empty(manager, monkeypatch, loads,
 def test_manual_refresh_updates_including_parents_and_leaves_unchanged_sets(manager, monkeypatch, engine, loads):
     engine.running = configuration()
     engine.running['firewall']['group']['domain-group']['ipv4']['PARENT'] = {'include-group': ['SERVICES']}
+    engine.running['firewall']['bridge'] = {'forward': {'filter': {'rule': {
+        '10': {'action': 'drop', 'ipv4': {'source-domain-group': 'PARENT'}}}}}}
     resolver(monkeypatch, [['192.0.2.1']] * 3)
-    assert 'refreshed 2' in manager.update(engine, 'ipv4', 'SERVICES')['text']
-    assert 'ipv4_domain_group_PARENT' in loads[0]
+    assert 'refreshed 3 sets' in manager.update(engine, 'ipv4', 'SERVICES')['text']
+    for family in ('inet', 'bridge'):
+        assert f'add element {family} nvyr_filter ipv4_domain_group_PARENT' in loads[0]
+    assert 'bridge nvyr_filter ipv4_domain_group_SERVICES' not in loads[0]
     resolver(monkeypatch, [['192.0.2.1']] * 3)
     assert 'refreshed 0' in manager.update(engine)['text']
     assert len(loads) == 1

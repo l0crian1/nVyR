@@ -5,7 +5,7 @@ import ipaddress
 from nvyr.errors import ValidationError, Warning, recovery_required
 from nvyr.helpers import domain_groups, geoip, geoip_config, nftables, nftables_lifecycle, firewall_lists, task_schedule, cgnat
 from nvyr.helpers import interface_patterns, kernel_settings, nftables_helpers, nftables_timeouts
-from nvyr.helpers import nftables_modify
+from nvyr.helpers import nftables_bridge, nftables_modify
 from nvyr.helpers import nftables_zones
 from nvyr.helpers import logging_formatters
 from nvyr.helpers import nftables_source_validation as source_validation
@@ -106,7 +106,7 @@ def _group_interval(field, value, family):
         number = connection_quantity(value, kind)
         return number, number
 
-    if field in {'source-address', 'destination-address'} or (field.startswith('connection-') and field.endswith('-address')):
+    if field in {'source-address', 'destination-address', 'arp-sender-address', 'arp-target-address'} or (field.startswith('connection-') and field.endswith('-address')):
         if '/' in value:
             network = ipaddress.ip_network(value, strict=False)
             return int(network.network_address), int(network.broadcast_address)
@@ -126,7 +126,15 @@ def _group_interval(field, value, family):
     if field == 'icmp-code':
         return int(value), int(value)
 
-    if field in {'source-mac', 'destination-mac'}:
+    if field == 'ether-type':
+        number = {'ipv4': 0x0800, 'ipv6': 0x86dd, 'arp': 0x0806, 'vlan': 0x8100, '802.1ad': 0x88a8}.get(value)
+        number = int(value, 16) if number is None else number
+        return number, number
+    if field == 'arp-operation':
+        number = {'request': 1, 'reply': 2}.get(value)
+        number = int(value) if number is None else number
+        return number, number
+    if field in {'source-mac', 'destination-mac', 'arp-sender-mac', 'arp-target-mac'}:
         value = value.lower()
     elif field == 'connection-status':
         value = ','.join(sorted(set(value.split(','))))
@@ -1020,7 +1028,7 @@ def verify(configuration, context):
     # Validate every map against named chains from its own address family.
     maps = lookup(configuration, ('firewall', 'group', 'map'), {})
     match_groups = lookup(configuration, ('firewall', 'group', 'match-group'), {})
-    for family in ('ipv4', 'ipv6', 'inet'):
+    for family in ('ipv4', 'ipv6', 'inet', 'bridge'):
         chains = lookup(configuration, ('firewall', family, 'name'), {})
         for name, definition in lookup(maps, (family,), {}).items():
             verify_map(family, name, definition, chains)
@@ -1116,6 +1124,9 @@ def verify(configuration, context):
         if 'action' not in policy:
             raise ValidationError(f'firewall global-options state-policy {state}: action is required')
 
+    if 'bridge' in firewall or any('bridge' in definitions for definitions in (maps, match_groups)):
+        nftables_bridge.verify(configuration, context)
+
     global_options = lookup(configuration, ('firewall', 'global-options'), {})
     target = lookup(global_options, ('flowtable',), None)
     if target is not None:
@@ -1134,10 +1145,28 @@ def generate(configuration, context):
     if logging_runtime.groups(configuration):
         log_groups = logging_runtime.nft_groups(configuration, context.state_directory / 'logging')
     lifecycle = nftables_lifecycle.plan(context, nftables.manager)
-    statements, cache = firewall_lists.manager.prepare(configuration, context, lifecycle['rebuild'])
+    before = context.previous_effective
+    old_logs = {}
+    if not context.recovery and lookup(before, ('firewall', 'bridge'), {}) and logging_runtime.groups(before):
+        old_logs = logging_runtime.nft_groups(before, context.state_directory / 'logging')
+    bridge_rules, bridge_rebuild = nftables_bridge.transaction(before, configuration, recovery=context.recovery,
+                                                               log_groups=log_groups, old_logs=old_logs)
+    # Feed URLs, CSV columns and DNS/GeoIP selectors can change membership while
+    # leaving a set's native declaration identical. Refresh each installed copy.
+    bridge_refs = nftables_bridge.references(configuration)
+    bridge_rebuild.update(bridge_refs.keys() & lifecycle['rebuild'])
+    bridge_changed = lookup(before, ('firewall', 'bridge'), {}) != lookup(configuration, ('firewall', 'bridge'), {})
+    for identity, definition in firewall_lists.groups(configuration).items():
+        key = firewall_lists.object_id(identity)
+        if key not in bridge_refs:
+            continue
+        old_definition = nftables_bridge.group_definition(lookup(before, ('firewall', 'group'), {}), *identity)
+        if old_definition != definition or (definition.get('result-type') == 'verdict' and bridge_changed):
+            bridge_rebuild.add(key)
+    statements, cache = firewall_lists.manager.prepare(configuration, context, lifecycle['rebuild'], bridge_rebuild=bridge_rebuild)
     zones = cgnat.zone_numbers(configuration, context.state_directory)
     rendered = render_rules(configuration, lifecycle, log_groups=log_groups, cgnat_zones=zones)
-    return {'rules': rendered + statements, 'list-cache': cache,
+    return {'rules': rendered + bridge_rules + statements, 'list-cache': cache, 'bridge-rebuild': bridge_rebuild,
             'conntrack-log': logging_formatters.conntrack(configuration),
             'list-schedules': firewall_lists.schedules(firewall_lists.groups(configuration))}
 
@@ -1163,6 +1192,7 @@ def apply(configuration, context):
     Publish the prepared DNS cache only after the native apply succeeds so failed
     commits do not advertise membership that was never installed.
     """
+    bridge_rebuild = configuration.get('bridge-rebuild', set())
     cache = configuration['list-cache']
     schedules = configuration['list-schedules']
     conntrack_log = configuration['conntrack-log']
@@ -1175,13 +1205,13 @@ def apply(configuration, context):
     if has_domains or has_geoip:
         rebuild = nftables_lifecycle.plan(context, nftables.manager)['rebuild']
         if has_domains:
-            statements, dns_cache = domain_groups.manager.prepare(context.effective, context, rebuild)
+            statements, dns_cache = domain_groups.manager.prepare(context.effective, context, rebuild, bridge_rebuild=bridge_rebuild)
             configuration += '\n' + statements
 
     # Keep kernel defaults and nftables under the same compensating apply boundary.
     with kernel_settings.manager.transaction(kernel_settings.firewall_values(context.effective)):
         if has_geoip:
-            geoip.manager.apply(configuration, context, rebuild)
+            geoip.manager.apply(configuration, context, rebuild, bridge_rebuild=bridge_rebuild)
         else:
             accounting = 'connection-accounting' in lookup(context.effective, ('firewall', 'global-options'), {})
             nftables.manager.apply(configuration, context.state_directory, accounting=accounting)

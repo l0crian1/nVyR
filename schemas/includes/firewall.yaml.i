@@ -1,6 +1,6 @@
 firewall:
   kind: node
-  description: IPv4 and IPv6 packet filtering
+  description: IP and Ethernet bridge packet filtering
   script:
     name: firewall
     priority: 6
@@ -21,3 +21,4 @@ firewall:
     - file: firewall/ipv4.yaml.i
     - file: firewall/ipv6.yaml.i
     - file: firewall/inet.yaml.i
+    - file: firewall/bridge.yaml.i

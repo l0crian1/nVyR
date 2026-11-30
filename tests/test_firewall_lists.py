@@ -377,11 +377,15 @@ def test_download_timeouts_and_protocol_allowlist(monkeypatch):
 def test_manual_refresh_does_not_rebuild_rules_and_failure_keeps_published_cache(engine, tmp_path, monkeypatch):
     manager = feeds.Manager(tmp_path)
     engine.running = config()
+    engine.running['firewall']['bridge'] = {'forward': {'filter': {'rule': {
+        '10': {'action': 'drop', 'ipv4': {'source-address-group': 'G'}}}}}}
     monkeypatch.setattr(feeds, 'fetch', lambda source: b'192.0.2.1\n')
     loaded = []
     monkeypatch.setattr(feeds.nftables.manager, 'apply', lambda text, *a, **k: loaded.append(text))
     manager.update(engine, 'address-group', 'ipv4', 'G')
     assert len(loaded) == 1 and 'chain' not in loaded[0]
+    for family in ('bridge', 'inet'):
+        assert f'add element {family} nvyr_filter ipv4_address_group_G' in loaded[0]
     manager.update(engine, 'address-group', 'ipv4', 'G')
     assert len(loaded) == 1
     before = manager.read('cache.json')

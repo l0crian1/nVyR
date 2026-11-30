@@ -11,7 +11,7 @@ $DirGroup nvyr-access
 $DirCreateMode 0750
 
 # Explicit firewall logging must not be discarded by the system threshold.
-if $syslogfacility-text == "kern" and re_match($msg, "\\[(ipv[46]|inet)-") then {
+if $syslogfacility-text == "kern" and re_match($msg, "\\[(ipv[46]|inet|bridge)-") then {
     action(type="omfile" file="{{ logging_root }}/firewall/default.log" template="nvyr")
     stop
 }

@@ -44,6 +44,7 @@ firewall:
     - file: operational/firewall_detail.yaml.i
       add:
         /command: ['firewall.nvyr.op', 'show', '--detail']
+    - file: operational/firewall_bridge.yaml.i
     - file: operational/firewall_ipv4.yaml.i
     - file: operational/firewall_ipv6.yaml.i
     - file: operational/firewall_inet.yaml.i

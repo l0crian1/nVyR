@@ -2,7 +2,7 @@
 
 from nvyr import opmode
 from nvyr.errors import BusyError, OperationalError
-from nvyr.helpers import access
+from nvyr.helpers import access, nftables_bridge
 from nvyr.helpers.nftables_formatters import (
     NFT_KEYMAP, nft_group_fields, nft_learned_member, nft_match_group_name, nft_singleton_name,
 )
@@ -168,7 +168,13 @@ def clear(engine, schema, line):
             argv = ['nft', 'destroy', 'element', 'inet', 'nvyr_filter', native, '{', element, '}']
             message = f'Learned member cleared from {label} (if present).'
 
-        status, output = rc_cmd(argv)
+        tables = nftables_bridge.table_families(('set', native), None, nftables_bridge.references(engine.running))
+        batch = ['nft']
+        for table_family in tables:
+            if len(batch) > 1:
+                batch.append(';')
+            batch.extend([*argv[1:3], table_family, *argv[4:]])
+        status, output = rc_cmd(batch)
         if status:
             raise OperationalError(f'Cannot clear {label}: {output.strip() or "nftables cleanup failed."}')
 

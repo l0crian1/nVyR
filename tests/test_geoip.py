@@ -338,10 +338,15 @@ def test_missing_recovery_cache_warns_and_loads_empty_groups(manager, loads, tmp
 
 def test_manual_update_and_unchanged_check(manager, engine, loads, monkeypatch):
     engine.running = configuration()
+    engine.running['firewall']['bridge'] = {'forward': {'filter': {'rule': {
+        '10': {'action': 'drop', 'ipv6': {'source-address-group': 'USA'}}}}}}
     install(manager)
     metadata, requests = serve(monkeypatch)
     assert 'refreshed 2' in manager.update(engine)['text']
     assert len(loads) == 1 and '192.0.2.0-192.0.2.127' in loads[0]
+    for family in ('inet', 'bridge'):
+        assert f'add element {family} nvyr_filter ipv6_address_group_USA' in loads[0]
+    assert 'bridge nvyr_filter ipv4_address_group_USA' not in loads[0]
     assert 'delete chain' not in loads[0] and 'delete set' not in loads[0]
     assert manager.metadata('active')['sha1'] == metadata['sha1']
     assert 'unchanged' in manager.update(engine)['text']

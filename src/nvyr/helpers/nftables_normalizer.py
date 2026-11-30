@@ -40,6 +40,7 @@ _STATUS_FLAGS = {
 }
 
 _GROUP_PREFIXES = {
+    'bridge_map_': 'map', 'bridge_match_group_': 'match-group',
     'inet_map_': 'map', 'inet_match_group_': 'match-group', 'inet_limit_group_': 'limit-group',
     'ipv4_map_': 'map', 'ipv6_map_': 'map',
     'ipv4_match_group_': 'match-group', 'ipv6_match_group_': 'match-group',
@@ -76,7 +77,7 @@ def _group_identity(name, table):
 
 def _target(name, table):
     if table == 'nvyr_filter':
-        for prefix in ('ipv4_name_', 'ipv6_name_', 'inet_name_'):
+        for prefix in ('ipv4_name_', 'ipv6_name_', 'inet_name_', 'bridge_name_'):
             if name.startswith(prefix):
                 return name[len(prefix):]
     return name
@@ -124,6 +125,8 @@ def _field(expression):
         return 'outbound-interface-kind'
     if text == 'meta nfproto':
         return 'address-family'
+    if text == 'vlan type':
+        return 'vlan-ether-type'
     if text not in _FIELDS:
         raise _Unsupported('Unknown packet field')
     return _FIELDS[text]

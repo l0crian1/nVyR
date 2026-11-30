@@ -74,6 +74,24 @@ group:
               add:
                 /command: ['firewall.nvyr.op', 'show', '--section', 'group', '--group_kind', 'map', '--family', 'inet', '--group_name', '@6', '--detail']
 
+        bridge:
+          kind: tag_node
+          optional_value: true
+          description: Bridge map entries
+          command: ['firewall.nvyr.op', 'show', '--section', 'group', '--group_kind', 'map', '--family', 'bridge', '--group_name', '@6']
+          validators:
+            regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
+          hints:
+            name: Configured map name in this address family
+          suggestors:
+            config-path: {path: 'firewall group map bridge'}
+          children: # bridge
+
+            include_schema:
+            - file: operational/firewall_detail.yaml.i
+              add:
+                /command: ['firewall.nvyr.op', 'show', '--section', 'group', '--group_kind', 'map', '--family', 'bridge', '--group_name', '@6', '--detail']
+
         ipv6:
           kind: tag_node
           optional_value: true
@@ -138,6 +156,24 @@ group:
             - file: operational/firewall_detail.yaml.i
               add:
                 /command: ['firewall.nvyr.op', 'show', '--section', 'group', '--group_kind', 'match-group', '--family', 'inet', '--group_name', '@6', '--detail']
+
+        bridge:
+          kind: tag_node
+          optional_value: true
+          description: Bridge match-group entries
+          command: ['firewall.nvyr.op', 'show', '--section', 'group', '--group_kind', 'match-group', '--family', 'bridge', '--group_name', '@6']
+          validators:
+            regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
+          hints:
+            name: Configured match-group name in this address family
+          suggestors:
+            config-path: {path: 'firewall group match-group bridge'}
+          children: # bridge
+
+            include_schema:
+            - file: operational/firewall_detail.yaml.i
+              add:
+                /command: ['firewall.nvyr.op', 'show', '--section', 'group', '--group_kind', 'match-group', '--family', 'bridge', '--group_name', '@6', '--detail']
 
         ipv6:
           kind: tag_node
