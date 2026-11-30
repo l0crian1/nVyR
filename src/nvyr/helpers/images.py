@@ -14,6 +14,7 @@ import uuid
 
 from nvyr.errors import RouterError
 from nvyr.storage import atomic_json, sync_directory
+from nvyr.upgrades import section_versions
 
 STORAGE = Path('/run/nvyr-storage')
 BOOT_ID = Path('/run/nvyr-image-id')
@@ -60,7 +61,8 @@ def manifest(media, metadata):
         files[role] = {'path': relative, 'bytes': path.stat().st_size, 'sha256': digest(path)}
 
     return {'format': FORMAT, 'product': 'nvyr', 'architecture': 'amd64',
-            'layout': 1, 'configuration_format': 1, 'build': metadata, 'files': files}
+            'layout': 1, 'configuration_format': 1, 'section_versions': section_versions(),
+            'build': metadata, 'files': files}
 
 
 def verify_media(media):
@@ -82,6 +84,13 @@ def verify_media(media):
                {'format': FORMAT, 'product': 'nvyr', 'architecture': 'amd64',
                 'layout': 1, 'configuration_format': 1}.items()):
             raise ValueError('unsupported product, architecture or image format')
+
+        # Target releases declare positive section format numbers for saved files.
+        if 'section_versions' in document:
+            versions = document['section_versions']
+            if (not isinstance(versions, dict) or not versions or
+                    any(not name or type(v) is not int or v < 1 for name, v in versions.items())):
+                raise ValueError('invalid configuration section versions')
 
         # Require exactly the payload roles the installer knows how to stage.
         if not isinstance(document['files'], dict) or set(document['files']) != set(PAYLOAD):

@@ -1,6 +1,6 @@
 """Image catalog transactions, installer safety, migration and CLI integration."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -17,9 +17,10 @@ from unittest.mock import Mock
 import pytest
 
 from nvyr.errors import RouterError
-from nvyr.helpers import access, image_migration, images, installation
+from nvyr.helpers import access, image_migration, image_upgrade, images, installation
 from nvyr.op_scripts import images as operations
 from nvyr.storage import Store, atomic_json, read_saved, saved_document, has_saved_configuration
+from nvyr.upgrades import section_versions
 
 UUID = '11111111-2222-3333-4444-555555555555'
 
@@ -78,6 +79,7 @@ def test_manifest_rejects_corruption(media):
 
 
 @pytest.mark.parametrize('field,value', [('files', ['rootfs', 'kernel', 'initrd']),
+    ('section_versions', None), ('section_versions', {'firewall': True}),
     ('files', None), ('build', []), ('build', None), ('build', {'version': 1}),
     ('files', {'rootfs': [], 'kernel': None, 'initrd': {}})])
 def test_malformed_manifest_is_a_useful_error(media, field, value):
@@ -98,7 +100,7 @@ def test_factory_metadata_is_not_configuration(tmp_path, controller, session):
 
     assert '_nvyr' not in original
     assert not has_saved_configuration(store.saved_path)
-    assert read_saved(store.saved_path)[1] == {'factory': True}
+    assert read_saved(store.saved_path)[1] == {'factory': True, 'section_versions': section_versions()}
 
     # Explicitly saving, including a default-looking tree, makes this user-saved.
     store.write('boot.json', original)
@@ -262,7 +264,10 @@ def test_only_user_saved_configs_offer_retention(saved, workflow, catalog, media
     monkeypatch.setattr(installation, 'acquire', lambda _: (tmp_path/'image.iso', False))
     monkeypatch.setattr(installation, 'ask_name', lambda *args: 'new')
     monkeypatch.setattr(installation, 'ask_administrator', lambda: ('nvyr', 'hashed'))
-    monkeypatch.setattr(installation, 'has_saved_configuration', lambda _: saved)
+    monkeypatch.setattr(installation, 'target_root', lambda *args: nullcontext(tmp_path))
+    monkeypatch.setattr(image_upgrade, 'read_source', lambda _: saved_document({}, metadata={'factory': not saved}))
+    monkeypatch.setattr(image_migration, 'configuration_snapshot', lambda _: nullcontext())
+    monkeypatch.setattr(image_upgrade, 'preview', lambda target, retained, versions: image_upgrade.Preview(retained, retained, {}))
 
     def choose(message, *args):
         prompts.append(message)
@@ -685,7 +690,7 @@ def test_fresh_install_does_not_inspect_old_filesystems(approved, media, tmp_pat
     monkeypatch.setattr(installation, 'ask_name', lambda *args: 'fresh')
     monkeypatch.setattr(installation, 'ask_administrator', lambda: ('nvyr', 'hashed'))
     monkeypatch.setattr(installation, 'confirm', lambda *args: False)
-    monkeypatch.setattr(installation, 'has_saved_configuration', lambda *args: False)
+    monkeypatch.setattr(image_upgrade, 'read_source', lambda *args: None)
     monkeypatch.setattr(installation, 'summary', summary)
     monkeypatch.setattr(installation, 'partition', partition)
     monkeypatch.setattr(installation, 'mounted', mount)
@@ -753,6 +758,7 @@ def test_final_refusal_preserves_images_and_local_iso(catalog, media, tmp_path, 
     monkeypatch.setattr(installation, 'Images', lambda: catalog)
     monkeypatch.setattr(installation, 'acquire', lambda _: (iso, False))
     monkeypatch.setattr(installation, 'mounted', mount)
+    monkeypatch.setattr(installation, 'target_root', lambda *args: nullcontext(tmp_path))
     monkeypatch.setattr(installation, 'ask_name', lambda *a: 'next')
     monkeypatch.setattr(installation, 'choose', lambda *a: 0)
     monkeypatch.setattr(installation, 'confirm', lambda *a: False)
@@ -835,67 +841,21 @@ def test_image_script_runs_worker_outside_configd_sandbox(monkeypatch):
     assert calls[-1][0][-3:] == ['rename', 'old', 'new']
 
 
-def test_migration_does_not_interpret_new_image_schema(tmp_path, monkeypatch):
-    """An older installer can copy configuration for an image with new callbacks."""
-    from nvyr.schema import Schema
+def test_review_rechecked_before_image_publication(catalog, media, tmp_path):
+    saved = saved_document({'system': {'host-name': 'first'}})
+    source = tmp_path / 'source'
+    atomic_json(source / images.SAVED, saved)
+    plan = image_upgrade.Preview(saved, saved, {})
+    original = catalog.catalog()
+    atomic_json(source / '.nvyr/state.json', {'configuration': {'system': {'login': {}}}})
 
-    incoming_schema = {'kind': 'node', 'children': {
-        'future-feature': {'kind': 'leaf_node', 'validators': {'checks': {
-            'future-validator': {'name': 'future-validator'},
-        }}},
-    }}
-    with pytest.raises(ValueError, match='Unknown callback future-validator'):
-        Schema(incoming_schema)
+    def prepare(stage):
+        image_migration.prepare(stage, source=source, plan=plan)
 
-    stage = tmp_path/'stage'
-    destination = stage/'config'
-    configuration = {'future-feature': 'value'}
-    atomic_json(destination/images.SAVED, saved_document(configuration))
-    records = {
-        'state.json': {'configuration': configuration, 'future-metadata': 1},
-        'transaction.json': {'before': configuration, 'after': {'future-feature': 'changed'}},
-        'confirmed.json': {'before': configuration},
-    }
-    for name, value in records.items():
-        atomic_json(destination/'.nvyr'/name, value)
-
-    requests = []
-
-    def extract(argv, **kwargs):
-        requests.append(argv[-1])
-        if argv[-1] == 'etc/group':
-            return 'nvyr-access:x:123:\n'
-        return json.dumps(incoming_schema)
-
-    monkeypatch.setattr(image_migration, 'cmd', extract)
-    monkeypatch.setattr(image_migration.os, 'chown', lambda *args: None)
-
-    image_migration.prepare(stage, retain=True)
-
-    assert requests == ['etc/group']
-    assert read_saved(destination/images.SAVED)[0] == configuration
-    for name, value in records.items():
-        assert json.loads((destination/'.nvyr'/name).read_text()) == value
-
-
-@pytest.mark.parametrize('name,contents', [
-    ('state.json', '{unfinished'),
-    ('transaction.json', '[]'),
-    ('confirmed.json', '{"before": []}'),
-])
-def test_migration_rejects_unreadable_recovery_records(tmp_path, monkeypatch, name, contents):
-    """Relaxing feature validation must not publish malformed recovery records."""
-    stage = tmp_path/'stage'
-    private = stage/'config/.nvyr'
-    private.mkdir(parents=True)
-    (private/name).write_text(contents)
-    monkeypatch.setattr(image_migration.os, 'chown', lambda *args: None)
-    monkeypatch.setattr(image_migration, 'cmd', lambda *args, **kwargs: pytest.fail('Read image after malformed record'))
-
-    with pytest.raises(RouterError, match=name):
-        image_migration.prepare(stage)
-
-    assert not (stage/'config'/images.SAVED).exists()
+    with catalog.locked(), pytest.raises(RouterError, match='changed after review'):
+        catalog.add(*media, 'new', prepare, make_default=True)
+    assert catalog.catalog() == original
+    assert not list(catalog.root.glob('.install-*'))
 
 
 @pytest.mark.parametrize('status,output', [
@@ -958,7 +918,6 @@ def test_image_vanished_copy_confirmation(catalog, media, tmp_path, monkeypatch,
         assert locked
         target = Path(argv[-1])
         atomic_json(target / images.SAVED, saved_document(configuration))
-        atomic_json(target / '.nvyr/state.json', {'configuration': configuration})
         return 24, f'file has vanished: "{source}/containers/ntopng/main/alerts.db-journal"\n'
 
     def respond(prompt):
@@ -973,7 +932,9 @@ def test_image_vanished_copy_confirmation(catalog, media, tmp_path, monkeypatch,
     monkeypatch.setattr('builtins.input', respond)
 
     def prepare(stage):
+        saved = saved_document(configuration)
         image_migration.prepare(stage, source=source, lock_state=source,
+                                plan=image_upgrade.Preview(saved, saved, {}),
                                 confirm_vanished=installation.confirm_vanished)
 
     with catalog.locked():
@@ -1017,7 +978,7 @@ def test_vanished_paths_match_exact_volume_boundaries_and_shared_owners(tmp_path
 def test_unattributed_vanished_files_remain_visible(tmp_path, monkeypatch, capsys):
     issues = [(Path('/config'), tmp_path, 'file has vanished: "/config/unrelated/file"\n')]
     monkeypatch.setattr('builtins.input', lambda prompt: '')
-    assert not installation.confirm_vanished(issues, tmp_path)
+    assert not installation.confirm_vanished(issues, [])
     output = capsys.readouterr().out
     assert '/config/unrelated/file' in output
     assert 'Affected container:' not in output
@@ -1065,10 +1026,17 @@ def test_migration_preserves_files_and_isolates_config(migration_directory, monk
         return real_cmd(argv, **kwargs)
 
     monkeypatch.setattr(image_migration, 'cmd', command)
-    image_migration.prepare(stage, source=source, retain=True, ssh_keys=False)
+    for name in ('history/00000000000000000003.json', 'scheduled.json', 'confirmed.json', 'transaction.json'):
+        atomic_json(source / '.nvyr' / name, {'before': config})
+    retained = saved_document(config)
+    image_migration.prepare(stage, source=source, retain=True, ssh_keys=False,
+                            plan=image_upgrade.Preview(retained, retained, {}))
     target = stage/'config'
 
     assert read_saved(target/images.SAVED) == (config, {'factory': False})
+    for name in ('history', 'state.json', 'confirmed.json', 'transaction.json', 'scheduled.json'):
+        assert not (target / '.nvyr' / name).exists()
+        assert (source / '.nvyr' / name).exists()
     assert json.loads((target/'.nvyr/login/developer.json').read_text()) == {'enabled': True}
     assert (source/'.nvyr/ssh/key').exists() and not (target/'.nvyr/ssh').exists()
     assert (target/'user-files/custom').read_text() == 'persistent'

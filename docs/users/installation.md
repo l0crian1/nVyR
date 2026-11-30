@@ -64,6 +64,25 @@ preserves user files but resets nVyR's configuration, journals and managed accou
 Factory credentials are `nvyr` / `nvyr`; replace them after boot. SSH host keys are
 transferred only when selected, otherwise generated on first use.
 
+### Upgrade notices and saved configuration
+
+After verifying the ISO, the installer runs the target release's upgrade checks.
+An **Upgrade notice** gives information and installation continues. **Action required**
+explains what to change before retrying. The installer reports all findings from
+the checks and stops before asking for the installation name if any requires action.
+
+Choosing **Retain saved configuration and durable accounts** migrates a copy of
+your saved settings to the target format. The installer lists each migrated
+section and its old and new format versions. If settings changed, answer `y` to
+**View the configuration changes?** to page through the diff. Press Enter to
+skip the diff. The usual final confirmation installs the reviewed configuration.
+Choosing **Factory defaults** skips saved configuration migration.
+
+The new installation starts its own commit history. To roll back an upgrade,
+select the previous image in GRUB. Its saved configuration and commit revisions
+remain available there. This upgrade workflow is available when installing
+from 0.6.0 onward.
+
 ### Files changing during an upgrade
 
 Running applications can change files under `/config` while the installer copies

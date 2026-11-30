@@ -8,6 +8,7 @@ import time
 import logging
 from contextlib import contextmanager
 from nvyr.errors import PersistenceError
+from nvyr.upgrades import section_versions
 
 log = logging.getLogger(__name__)
 
@@ -122,7 +123,7 @@ class Store:
         try:
             with self.snapshot_lock():
                 if name == 'boot.json':
-                    value = saved_document(value, metadata=metadata)
+                    value = saved_document(value, metadata={**(metadata or {}), 'section_versions': section_versions()})
 
                 atomic_json(self.path(name), value, mode=0o644 if name == 'boot.json' and self.saved_path != self.directory/'boot.json' else 0o600)
         except OSError as error:

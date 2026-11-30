@@ -10,16 +10,43 @@ Installation validates it before making installation changes and verifies copied
 payloads again. These hashes detect corruption, **not publisher authenticity**;
 install only trusted images.
 
-Schema declarations and callbacks are checked at build time using the matching
-source code. The installer checks saved-file metadata and that retained recovery
-records are readable JSON objects; it does not load the incoming schema or validate
-configuration features using the running image's code. New validators, suggestors
-and schema declarations therefore do not require a package update before installing
-a newer image. Python from the incoming ISO is not executed by the installer.
+After integrity verification, the installed-image workflow mounts the target
+SquashFS read-only. Early checks from this trusted image run on the source host.
+Retained configurations are migrated and schema-validated by the target Python
+inside its root filesystem. The live installer already runs the target runtime.
+Config scripts still apply the configuration at boot.
 
-The new image validates and applies the retained configuration with its own runtime
-when it boots. Successful installation confirms image integrity and transfer, not
-that every retained command is supported by the new image.
+## Adding a release migration
+
+Saved documents and the ISO manifest carry a `section_versions` dictionary.
+Versions belong to logical sections such as `firewall`, `container` or `ethernet`.
+An unversioned section starts at 1. Ordinary releases keep the same values.
+Append a function to that section's tuple in `nvyr.upgrades.STEPS` when its
+format changes. The first function upgrades 1 to 2, the next upgrades 2 to 3.
+Keep released steps in order. Each function receives the full configuration
+dictionary to update, including references elsewhere in the tree. Raise
+`ValueError` with the operator action if a transformation needs manual input.
+The target processes sections in registry order, validates the result, and
+rebuilds saved dependency metadata. Only the reviewed copy goes to the new image.
+
+For an operational consequence or manual prerequisite, add a standalone
+Python script to `src/nvyr/upgrades/checks/` in the target release. Scripts run
+in filename order with the source host's isolated Python interpreter. Use the
+standard library or tools available on the source image. Read one JSON object
+from stdin. It contains `source_version` (the build version), `source_directory`
+(the selected config directory), `source_running` and `saved` (the saved document,
+or null). For an offline source, inspect its supplied directory. Live probes
+describe the source router only when `source_running` is true. Checks are
+read-only. Write a JSON array to stdout, for example:
+
+```json
+[{"level": "info", "message": "Setting X will be removed in the next release. Use Y."}]
+```
+
+Return an empty array when the check does not apply. Use `stop` for a manual
+prerequisite and provide the action the operator needs to take before retrying.
+All findings are shown before a blocking result ends installation. A check that
+cannot complete should exit unsuccessfully and explain why on stderr.
 
 Images are staged privately and flushed before publication. The installed filesystem
 contains `/boot/nvyr/generation-*/{catalog.json,grub.cfg}` and a `current` symlink.
@@ -35,8 +62,10 @@ the disk's EFI fallback entry available in firmware. Physical firmware and stora
 hardware still require qualification in addition to the VM regression tests.
 
 Image operations use an exclusive filesystem lock. Configuration copying holds
-configd's snapshot lock at a durable journal boundary; its existing recovery logic
-handles a copied interrupted transaction. User applications modifying their own
+configd's snapshot lock while rechecking the reviewed configuration and copying
+durable files. Commit history, running state, transactions and pending confirmed
+or scheduled commits belong to the source image. The retained snapshot includes
+the login settings the source would use after a reboot. User applications modifying their own
 files are not quiesced automatically. Stop such workloads for a consistent copy.
 Migration providers in `helpers/image_migration.py` are the extension point for
 future services needing additional data transfer or application-aware snapshots.
@@ -59,13 +88,13 @@ lock, and then ask for consent before publication. Without a callback, exit 24
 remains fatal. Declining raises an installation error so `Images.add()` removes
 the staging directory without updating the catalog or boot selection.
 
-Container attribution uses the copied committed configuration, or the saved
-configuration when no committed record exists. It matches vanished paths to
+Container attribution reads the committed configuration under the snapshot lock,
+falling back to the copied saved configuration. It matches vanished paths to
 relative or absolute bind-volume sources using directory boundaries; shared
 volumes can identify multiple containers. Unmatched paths remain in the displayed
 rsync diagnostics. This is advisory attribution, not a database consistency check.
 
-Unit tests: `pytest tests/test_images.py tests/test_build_metadata.py`.
+Unit tests: `pytest tests/test_images.py tests/test_image_upgrade.py tests/test_build_metadata.py`.
 GRUB BIOS/UEFI serial and VGA tests: `NVYR_CONSOLE_BOOT_TEST=1 pytest tests/test_console_boot_live.py`.
 Full disposable VM installation/upgrade/rollback test:
 

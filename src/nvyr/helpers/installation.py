@@ -1,6 +1,6 @@
 """Guided disk/image installation. Run as root outside configd's service sandbox."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from functools import partial
 import fcntl
 import getpass
@@ -19,12 +19,11 @@ import urllib.request
 import uuid
 
 from nvyr.errors import RouterError
-from nvyr.helpers import image_migration
-from nvyr.helpers.images import Images, STORAGE, SAVED, image_name, verify_media
+from nvyr.helpers import image_migration, image_upgrade
+from nvyr.helpers.images import Images, STORAGE, image_name, verify_media
 from nvyr.helpers.passwords import hash_password
 from nvyr.helpers.process import cmd, run, rc_cmd
 from nvyr.helpers.template import write
-from nvyr.storage import has_saved_configuration
 
 ARCHIVE = Path('/config/nvyr-images')
 
@@ -44,14 +43,13 @@ def confirm(message):
     return input(message+' [y/N] ').strip().lower() == 'y'
 
 
-def confirm_vanished(issues, destination):
+def confirm_vanished(issues, affected):
     """Offer an explicit override only for rsync's vanished-source warning."""
     print('\nFiles disappeared while copying persistent data.')
     for source, _, output in issues:
         print(f'\nSource: {source}')
         print(output.strip() or 'rsync reported vanished source files (exit 24).')
 
-    affected = image_migration.affected_containers(issues, destination)
     for name, volume, source in affected:
         print(f'Affected container: {name}; volume: {volume}; source: {source}')
 
@@ -279,8 +277,8 @@ def space_required(document, source=None, workload_images=None):
     payload = sum(item['bytes'] for item in document['files'].values())
     copied = 0
     if source:
-        copied = int(cmd(['du', '-sx', '--block-size=1', '--exclude='+str(source/'podman/storage'),
-                          str(source)]).split()[0])
+        excludes = ['--exclude='+str(source/name) for name in image_migration.CONFIG_EXCLUDES]
+        copied = int(cmd(['du', '-sx', '--block-size=1', *excludes, str(source)]).split()[0])
     if workload_images is not None and workload_images.is_dir():
         copied += int(cmd(['du', '-sx', '--block-size=1', str(workload_images)]).split()[0])
 
@@ -365,6 +363,38 @@ def add(source):
         _add(source)
 
 
+def review_configuration(target, document, catalog, source, *, version, live, prompt, choices):
+    saved = image_upgrade.read_source(source)
+    image_upgrade.advisories(target, source=source, version=version, live=live, saved=saved)
+    name = ask_name(document, catalog)
+    if saved is None or saved['_nvyr']['factory'] or choose(prompt, choices) != 0:
+        return name, None
+
+    state = Path('/var/lib/nvyr') if live else source / '.nvyr'
+    with image_migration.configuration_snapshot(state) if live else nullcontext():
+        if image_upgrade.read_source(source) != saved:
+            raise RouterError('The saved configuration changed during review. Retry the installation.')
+        retained = image_upgrade.with_accounts(saved, state)
+    plan = image_upgrade.preview(target, retained, document.get('section_versions'))
+    plan.display(confirm)
+    return name, plan
+
+
+@contextmanager
+def target_root(media, document):
+    squashfs = media / document['files']['rootfs']['path']
+    with mounted(squashfs, options='loop,ro,nodev,nosuid', filesystem='squashfs') as root:
+        # Target validators may invoke tools with stdin redirected to /dev/null.
+        null = str(root / 'dev/null')
+        if run(['mount', '--bind', '/dev/null', null]):
+            raise RouterError('Could not mount /dev/null for target configuration validation')
+        try:
+            yield root
+        finally:
+            if run(['umount', '--', null]):
+                raise RouterError('Could not unmount the target /dev/null')
+
+
 def _add(source):
     images = Images()
     catalog = images.catalog()
@@ -376,13 +406,15 @@ def _add(source):
     with mounted(iso, options='loop,ro,nodev,nosuid,noexec') as media:
         print('Verifying ISO compatibility and payload hashes...')
         document = verify_media(media)
-        name = ask_name(document, catalog)
-        retain = has_saved_configuration(Path('/config')/SAVED) and choose(
-            'Configuration for the new image:', ['Retain saved configuration and durable accounts', 'Factory defaults']) == 0
+        current = catalog['images'][images.running]
+        with target_root(media, document) as target:
+            name, plan = review_configuration(target, document, catalog, Path('/config'),
+                version=current['build']['version'], live=True, prompt='Configuration for the new image:',
+                choices=['Retain saved configuration and durable accounts', 'Factory defaults'])
+        retain = plan is not None
         ssh_keys = confirm('Transfer SSH host keys?')
         make_default = confirm('Make the new image the default boot image?')
-        running = catalog['images'][images.running]['name']
-        if not summary(document, name, target=str(STORAGE), copy_from=running+' /config',
+        if not summary(document, name, target=str(STORAGE), copy_from=current['name']+' /config',
                        retain=retain, ssh_keys=ssh_keys, make_default=make_default):
             return
 
@@ -393,6 +425,7 @@ def _add(source):
 
             images.add(media, document, name, partial(image_migration.prepare, source=Path('/config'),
                        retain=retain, ssh_keys=ssh_keys, lock_state=Path('/var/lib/nvyr'),
+                       plan=plan, versions=document.get('section_versions'),
                        confirm_vanished=confirm_vanished, workload_images=workload_images,
                        exclude=('nvyr-images/'+iso.name,) if automatic else ()), make_default=make_default)
 
@@ -439,22 +472,25 @@ def _install():
         raise RouterError('No existing nVyR installation found on the selected disk; use a fresh installation')
 
     catalog = None if fresh else existing[1]
-    name = ask_name(document, catalog)
     administrator = None
     developer = None
 
     if fresh:
-        saved_available = has_saved_configuration(Path('/config')/SAVED)
-        retain = saved_available and choose('Initial configuration:', ['Live ISO saved configuration', 'Factory defaults']) == 0
+        name, plan = review_configuration(Path('/'), document, catalog, Path('/config'),
+            version=document['build']['version'], live=True, prompt='Initial configuration:',
+            choices=['Live ISO saved configuration', 'Factory defaults'])
+        retain = plan is not None
         ssh_keys, make_default = False, True
         administrator = ask_administrator()
         developer = confirm('Enable developer administration?')
         source_description = 'live ISO /config' if retain else None
     else:
         with mounted(existing[0]) as root:
-            saved_available = has_saved_configuration(Images(root).path(catalog['default'])/'config'/SAVED)
-
-        retain = saved_available and choose('Configuration for the new image:', ['Retain default image configuration', 'Factory defaults']) == 0
+            previous = catalog['images'][catalog['default']]
+            name, plan = review_configuration(Path('/'), document, catalog, Images(root).path(catalog['default'])/'config',
+                version=previous['build']['version'], live=False, prompt='Configuration for the new image:',
+                choices=['Retain default image configuration', 'Factory defaults'])
+        retain = plan is not None
         ssh_keys = confirm('Transfer SSH host keys?')
         make_default = confirm('Make the new image the default boot image?')
         source_description = catalog['images'][catalog['default']]['name']+' /config'
@@ -472,6 +508,11 @@ def _install():
         if disk['size'] < space_required(document, Path('/config') if retain else None, workload_images)+600*1024**2:
             raise RouterError('The selected disk is too small for this image and configuration')
 
+        if plan is not None:
+            state = Path('/var/lib/nvyr')
+            with image_migration.configuration_snapshot(state):
+                plan.check_source(Path('/config'), state)
+
         esp_device, root_device = partition(disk['name'])
 
         with mounted(root_device, options='rw', filesystem='ext4') as root, mounted(esp_device, options='rw', filesystem='vfat') as esp:
@@ -485,6 +526,7 @@ def _install():
                 filesystem_uuid = filesystem_uuid.strip()
                 images.add(media, document, name, partial(image_migration.prepare,
                            source=Path('/config') if retain else None, retain=retain, ssh_keys=False,
+                           plan=plan, versions=document.get('section_versions'),
                            live_state=Path('/var/lib/nvyr') if retain else None,
                            lock_state=Path('/var/lib/nvyr') if retain else None,
                            confirm_vanished=confirm_vanished, workload_images=workload_images,
@@ -505,6 +547,7 @@ def _install():
                     raise RouterError('Insufficient free space for the new image')
 
                 images.add(media, document, name, partial(image_migration.prepare, source=source,
+                           plan=plan, versions=document.get('section_versions'),
                            retain=retain, ssh_keys=ssh_keys, confirm_vanished=confirm_vanished,
                            workload_images=workload_images), make_default=make_default)
 

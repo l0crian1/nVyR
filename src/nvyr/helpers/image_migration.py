@@ -10,19 +10,21 @@ import re
 import shutil
 
 from nvyr.errors import RouterError
+from nvyr.helpers import image_upgrade
 from nvyr.helpers.accounts import factory_configuration
 from nvyr.helpers.container_config import RUNTIME as CONTAINER_RUNTIME, VOLUME_ROOT
 from nvyr.helpers.process import cmd, rc_cmd
-from nvyr.storage import atomic_json, read_saved, saved_document
+from nvyr.storage import atomic_json, read_saved, saved_document, unpack_saved
 from nvyr.helpers.images import SAVED
 
 WORKLOAD_IMAGES = Path('/var/lib/containers/images')
+IMAGE_LOCAL = ('history', 'state.json', 'transaction.json', 'confirmed.json', 'scheduled.json', 'snapshot.lock')
+CONFIG_EXCLUDES = ('podman/storage', *('.nvyr/' + name for name in IMAGE_LOCAL))
 
 
 @contextmanager
 def configuration_snapshot(state):
-    # Store writes take the same lock. A copied in-progress transaction remains
-    # recoverable through its existing journal; no service freezing is necessary.
+    # Store writes take the same lock while updating durable records.
     with (Path(state)/'snapshot.lock').open('a') as stream:
         fcntl.flock(stream, fcntl.LOCK_EX)
         yield
@@ -48,13 +50,13 @@ def copy_directory(source, destination, *, exclude=(), vanished=None):
 
 def persistent_files(destination, *, source, **options):
     if source is not None:
-        copy_directory(source, destination, exclude=('podman/storage', *options.get('exclude', ())),
+        copy_directory(source, destination, exclude=(*CONFIG_EXCLUDES, *options.get('exclude', ())),
                        vanished=options.get('vanished'))
 
 
 def daemon_state(destination, *, source, live_state=None, **options):
     if live_state is not None:
-        copy_directory(Path(live_state), destination/'.nvyr', vanished=options.get('vanished'))
+        copy_directory(Path(live_state), destination/'.nvyr', exclude=IMAGE_LOCAL, vanished=options.get('vanished'))
 
 
 def stage_workload_images(staging, source):
@@ -73,12 +75,11 @@ def stage_workload_images(staging, source):
 PROVIDERS = (persistent_files, daemon_state)
 
 
-def affected_containers(issues, destination):
+def affected_containers(issues, destination, *, state=None):
     """Attribute vanished paths to configured bind volumes without querying Podman."""
-    state = destination / '.nvyr/state.json'
     saved = destination / SAVED
     configuration = None
-    if state.is_file():
+    if state is not None and state.is_file():
         configuration = json.loads(state.read_text()).get('configuration')
     if configuration is None and saved.is_file():
         configuration, _ = read_saved(saved)
@@ -106,59 +107,33 @@ def affected_containers(issues, destination):
     return sorted(affected)
 
 
-def validate_records(private):
-    """Check copied journal structure without interpreting configuration features."""
-    for name in ('state.json', 'transaction.json', 'confirmed.json'):
-        path = private/name
-        if not path.exists():
-            continue
-
-        try:
-            value = json.loads(path.read_text(encoding='utf-8'))
-        except (OSError, ValueError) as error:
-            raise RouterError(f'Cannot read retained configuration record {name}: {error}') from error
-
-        # Recovery records must be JSON objects, regardless of schema version.
-        if not isinstance(value, dict):
-            raise RouterError(f'Retained configuration record {name} must be a JSON object')
-
-        for key in ('configuration', 'before', 'after'):
-            # Configuration bodies are objects; their contents belong to the new runtime.
-            if key in value and not isinstance(value[key], dict):
-                raise RouterError(f'Retained configuration record {name}: {key} must be a JSON object')
-
-
 def prepare(staging, *, source=None, retain=True, ssh_keys=True, administrator=None,
             live_state=None, lock_state=None, exclude=(), developer=None, confirm_vanished=None,
-            workload_images=None):
-    """Populate a staged image's persistent configuration before publication.
-
-    Providers copy durable files under the optional source snapshot lock. Retain,
-    factory and fresh-install credential choices then determine which config and
-    journals survive. Check file structure without loading the incoming schema:
-    its callbacks and declarations may be newer than this installer. The new
-    runtime validates configuration on boot. This routine neither switches the
-    running image nor executes incoming code.
-    """
+            workload_images=None, plan=None, versions=None):
+    """Copy durable data and install the reviewed configuration into private staging."""
     destination = staging/'config'
-
-    if source is not None:
-        for path in (Path(source)/'.nvyr', Path(source)/SAVED):
-            if path.is_symlink() or (path.exists() and (path.stat().st_uid != 0 or path.stat().st_mode & 0o022)):
-                raise RouterError(f'Reserved source path is not protected: {path}')
 
     guard = configuration_snapshot(lock_state) if lock_state else nullcontext()
     vanished = [] if confirm_vanished is not None else None
 
     with guard:
+        state = live_state or lock_state or (source / '.nvyr' if source is not None else None)
+        if retain:
+            if plan is None or source is None:
+                raise RouterError('Missing reviewed configuration for retention')
+            plan.check_source(source, state)
+        elif source is not None:
+            image_upgrade.check_source_paths(source)
+
         for provider in PROVIDERS:
             provider(destination, source=source, live_state=live_state, exclude=exclude, vanished=vanished)
 
+        if vanished:
+            affected = affected_containers(vanished, destination, state=state / 'state.json' if state else None)
+
     # Never hold configd's snapshot lock while waiting for a human decision.
-    if vanished:
-        validate_records(destination / '.nvyr')
-        if not confirm_vanished(vanished, destination):
-            raise RouterError('Installation cancelled because persistent files vanished during copying')
+    if vanished and not confirm_vanished(vanished, affected):
+        raise RouterError('Installation cancelled because persistent files vanished during copying')
 
     private = destination/'.nvyr'
     policy = private/'login/developer.json'
@@ -177,13 +152,14 @@ def prepare(staging, *, source=None, retain=True, ssh_keys=True, administrator=N
     if retain and source is not None and not saved.is_file():
         raise RouterError('The source image has no saved configuration; save it first or choose factory defaults')
 
-    if retain and saved.is_file():
-        configuration, metadata = read_saved(saved)
+    if retain:
+        configuration, metadata = unpack_saved(plan.saved)
     else:
         configuration = factory_configuration(developer=developer_policy['enabled'])
         metadata = {'factory': True}
+        if versions is not None:
+            metadata['section_versions'] = versions
 
-    if not retain:
         # A factory choice must not resurrect committed accounts or a rollback
         # journal on the next boot. User-owned files outside .nvyr remain copied.
         keys = private/'ssh'
@@ -211,13 +187,12 @@ def prepare(staging, *, source=None, retain=True, ssh_keys=True, administrator=N
             'role': 'dev-admin' if developer_policy['enabled'] else 'sys-admin',
             'authentication': {'encrypted-password': encrypted}}
 
-        # A fresh install uses the selected saved configuration and credentials,
-        # not the live session's unsaved state or its pending rollback journal.
-        for name in ('state.json', 'transaction.json', 'confirmed.json'):
-            (private/name).unlink(missing_ok=True)
+        if 'dependencies' in metadata:
+            # Fresh installs run on the live target and replace the initial administrator.
+            from nvyr.helpers.dependencies import Dependencies
+            from nvyr.schema import Schema
 
-        if (private/'history').exists():
-            shutil.rmtree(private/'history')
+            metadata['dependencies'] = Dependencies(Schema.bundled()).document(configuration)
 
     if not ssh_keys and (private/'ssh').exists():
         shutil.rmtree(private/'ssh')
@@ -226,9 +201,6 @@ def prepare(staging, *, source=None, retain=True, ssh_keys=True, administrator=N
     os.chown(private, 0, 0)
     private.chmod(0o700)
     atomic_json(policy, developer_policy)
-
-    # Do not couple image upgrades to this installer's schema or callback registry.
-    validate_records(private)
 
     group_text = cmd(['unsquashfs', '-cat', str(staging/'filesystem.squashfs'), 'etc/group'], timeout=None)
     group = next((int(line.split(':')[2]) for line in group_text.splitlines()
