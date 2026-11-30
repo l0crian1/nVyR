@@ -51,9 +51,23 @@ def test_membership_change_runs_consumer_once_and_passes_reference_paths(control
 def test_interface_watches_prepare_firewall_before_all_interface_changes(controller, session, engine):
     initial(controller, session, engine)
     controller.execute('set interfaces dummy dum0 link-group 123', session)
-    assert list(engine.commit(session)['results']) == ['vrf_conntrack', 'firewall', 'dummy']
+    assert list(engine.commit(session)['results']) == ['firewall', 'dummy']
     controller.execute('set interfaces dummy dum1 vrf BLUE', session)
     assert list(engine.commit(session)['results']) == ['vrf_conntrack', 'firewall', 'dummy']
+
+
+def test_conntrack_watches_cover_all_interface_vrf_assignments():
+    schema = Schema.bundled()
+    watched = schema.ownership.before_watches['vrf_conntrack']
+    expected = {('vrf', 'name', '*', 'table'), ('container', 'network', '*', 'vrf')}
+    for kind, node in schema.root['children']['interfaces']['children'].items():
+        fields = node['children']
+        if 'vrf' in fields:
+            expected.add(('interfaces', kind, '*', 'vrf'))
+        if 'vrf' in fields.get('vif', {}).get('children', {}):
+            expected.add(('interfaces', kind, '*', 'vif', '*', 'vrf'))
+
+    assert watched == expected
 
 
 def test_check_includes_reapplied_script_without_apply(controller, session, engine):
@@ -80,28 +94,27 @@ def test_new_vrf_membership_cannot_break_a_shared_named_chain(controller, sessio
     assert engine.view(session)['interfaces']['dummy']['dum0']['vrf'] == 'BLUE'
 
 
-def test_failed_consumer_restores_provider_and_leaves_unrelated_success(controller, session, engine, monkeypatch):
+def test_failed_watcher_restores_only_applied_dependencies(controller, session, engine, monkeypatch):
     initial(controller, session, engine)
     controller.execute('set interfaces dummy dum0 vrf BLUE', session)
     controller.execute('set system host-name changed', session)
-    recovered = []
-    module = engine.modules['firewall']
-    original = module.verify
+    verification = []
 
     def fail(configuration, context):
-        if not context.recovery:
-            raise ValidationError('intentional firewall failure')
-        recovered.append(context.effective['interfaces']['dummy']['dum0'])
-        original(configuration, context)
+        verification.append(context.recovery)
+        raise ValidationError('intentional firewall failure')
 
-    monkeypatch.setattr(module, 'verify', fail)
+    monkeypatch.setattr(engine.modules['firewall'], 'verify', fail)
     result = engine.commit(session)
     assert result['results']['system']['success']
     assert not result['results']['dummy']['success']
     assert not result['results']['firewall']['success']
     assert 'vrf' not in engine.running['interfaces']['dummy']['dum0']
     assert engine.view(session)['interfaces']['dummy']['dum0']['vrf'] == 'BLUE'
-    assert recovered and 'vrf' not in recovered[0]
+    assert verification == [False]
+    assert not engine.modules['dummy'].calls
+    applies = [recovery for _, stage, recovery in engine.modules['vrf_conntrack'].calls if stage == 'apply']
+    assert applies == [False, True]
     assert not engine.unhealthy
 
 
@@ -229,10 +242,15 @@ def test_recovery_failure_retains_durable_transaction(controller, session, engin
     before = deepcopy(engine.running)
     controller.execute('set interfaces dummy dum0 vrf BLUE', session)
 
-    def fail(configuration, context):
-        raise ValidationError('intentional failure including recovery')
+    def fail_interface(configuration, context):
+        raise ValidationError('intentional interface failure')
 
-    monkeypatch.setattr(engine.modules['firewall'], 'verify', fail)
+    def fail_recovery(configuration, context):
+        if context.recovery:
+            raise ValidationError('intentional firewall recovery failure')
+
+    monkeypatch.setattr(engine.modules['dummy'], 'verify', fail_interface)
+    monkeypatch.setattr(engine.modules['firewall'], 'apply', fail_recovery)
     with pytest.raises(RouterError, match='Recovery failed for firewall'):
         engine.commit(session)
     assert engine.unhealthy

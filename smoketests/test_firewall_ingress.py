@@ -54,7 +54,7 @@ def test_ingress_requires_interface(config):
 def test_ingress_rejects_empty_vlan(config):
     """An empty VLAN node cannot silently become an unconditional rule."""
     config.set('set firewall ipv4 ingress filter interface dum998 rule 10 action accept vlan')
-    assert_firewall_commit_rejected(config, 'vlan requires id or priority')
+    assert_firewall_commit_rejected(config, 'vlan requires id, priority or ether-type')
 
 
 def test_ingress_schema_rejects_connection(config):

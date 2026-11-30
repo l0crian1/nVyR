@@ -10,7 +10,7 @@ import pytest
 from functionaltests.container_scenarios import IDLE_SCRIPT, tagged_dhcp_server
 from functionaltests.native_network import native_namespace
 from nvyr.helpers.process import cmd
-from smoketests.assertions import assert_bridge_vlans, assert_config_names_unused, assert_container_running
+from smoketests.assertions import assert_bridge_vlans, assert_config_commit_rejected, assert_config_names_unused, assert_container_running
 from smoketests.container_support import image
 from smoketests.support import configuration_case, wait_for
 
@@ -44,6 +44,37 @@ def lease_ack_span(log):
     acknowledgments = [datetime.fromisoformat(line[:23]) for line in log.read_text().splitlines()
                        if 'trying to send packet DHCPACK' in line]
     return (acknowledgments[-1] - acknowledgments[0]).total_seconds() if acknowledgments else 0
+
+
+def test_access_vlan_survives_rejected_bridge_edit(config, request, image):
+    original = config.get_config()
+    assert_config_names_unused(original, 'br971', 'CTROUTE', 'CTSECOND', 'CTCLIENT')
+    with configuration_case(config, request, original):
+        config.set('set vrf name CTROUTE table 29710')
+        config.set('set interfaces bridge br971 vrf CTROUTE')
+        config.set('set interfaces bridge br971 vlan-filtering')
+        config.set('set container network CTSECOND driver host-bridge source-interface br971')
+        config.set('set container network CTSECOND driver host-bridge access-vlan 95')
+        config.set('set container network CTSECOND disable-dns')
+        config.set('set container network CTSECOND subnet 198.18.72.0/24')
+        idle_workload(config, 'CTCLIENT', image)
+        config.set('set container name CTCLIENT network CTSECOND id 0')
+        config.commit()
+
+        port = 'pd-CTCLIENT-0'
+        container_id = assert_container_running('CTCLIENT')['Id']
+        ifindex = Path('/sys/class/net', port, 'ifindex')
+        original_index = ifindex.read_text()
+        assert_bridge_vlans(port, {95: (True, True)})
+
+        # The VRF edit schedules conntrack before bridge verification rejects the VLAN change.
+        config.delete('delete interfaces bridge br971 vrf')
+        config.delete('delete interfaces bridge br971 vlan-filtering')
+        assert_config_commit_rejected(config, 'access-vlan requires vlan-filtering on br971')
+        assert Path('/sys/class/net/br971/master').resolve().name == 'CTROUTE'
+        assert assert_container_running('CTCLIENT')['Id'] == container_id
+        assert ifindex.read_text() == original_index
+        assert_bridge_vlans(port, {95: (True, True)})
 
 
 @pytest.mark.parametrize('driver', ['macvlan', 'host-bridge'])

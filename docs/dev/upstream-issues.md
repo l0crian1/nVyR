@@ -9,6 +9,35 @@ report has been filed or a fix merged unless the individual entry identifies it.
 Add report URLs, patch/commit IDs, affected versions,
 and retest results as they become available.
 
+## Linux IPv6 route lookup after withdrawing a prefix with a shared nexthop
+
+Observed on nVyR kernel 6.18.65 on November 30, 2026. In a VRF, an IPv6
+static `/48` and a more-specific BGP `/64` used the same kernel nexthop ID.
+After the `/64` was withdrawn, the `/48` remained installed. In a separate
+network namespace using only iproute2, lookups failed on the ten CPUs where
+the `/64` had been looked up before deletion. Lookups on the other ten CPUs
+selected the `/48`. Using inline gateways for both routes passed on all CPUs.
+
+The prefixes need not overlap. Three disjoint IPv6 `/64` routes shared a
+device-only nexthop ID. After deleting the third route, both remaining routes
+were still installed but failed lookup on every CPU that had looked up the
+deleted route. With the outgoing device specified inline, both routes passed
+on all 20 CPUs. This also reproduced on the live WireGuard interface: after
+withdrawing a third static route, lookup of each surviving prefix failed on
+the ten primed CPUs and succeeded on the other ten.
+
+The WireGuard routing test exposed a packet-level consequence. A VRF-bound
+ping sourced one request from the tunnel address and received a reply. Its
+next request used an address from a different interface in the same VRF.
+That address fell outside the receiving peer's AllowedIPs and received no reply.
+A two-link Ethernet test reproduced incorrect automatic source selection
+without WireGuard or FRR.
+Explicitly sourced packets and forwarded packets passed in the Ethernet tests.
+
+When evaluating a kernel update, repeat the warmed-CPU lookup after withdrawal
+and the unsourced IPv6 traffic check in
+[`test_wireguard_routing.py`](../../functionaltests/network/test_wireguard_routing.py).
+
 ## Netavark unmanaged bridge access VLAN
 
 Netavark 2.1.0 adds the access VLAN to a new veth after Linux assigns the

@@ -17592,8 +17592,21 @@
         "priority": 4,
         "watch-before": [
           "vrf name * table",
-          "interfaces",
-          "container network"
+          "interfaces ethernet * vrf",
+          "interfaces ethernet * vif * vrf",
+          "interfaces bond * vrf",
+          "interfaces bond * vif * vrf",
+          "interfaces bridge * vrf",
+          "interfaces bridge * vif * vrf",
+          "interfaces dummy * vrf",
+          "interfaces macsec * vrf",
+          "interfaces macvlan * vrf",
+          "interfaces tunnel * vrf",
+          "interfaces virtual-ethernet * vrf",
+          "interfaces virtual-ethernet * vif * vrf",
+          "interfaces vxlan * vrf",
+          "interfaces wireguard * vrf",
+          "container network * vrf"
         ]
       },
       "children": {

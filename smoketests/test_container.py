@@ -20,7 +20,7 @@ if __name__ == '__main__':
 from nvyr.helpers.container_config import network_unit_name
 from nvyr.helpers.process import cmd, rc_cmd
 from smoketests.assertions import (
-    assert_bridge_vlans, assert_config_commit_rejected, assert_config_names_unused, assert_container_running, assert_equal, assert_not_in,
+    assert_config_commit_rejected, assert_config_names_unused, assert_equal, assert_not_in,
 )
 from smoketests.support import configuration_case, wait_for
 from smoketests.container_support import container_environment, container_suite, idle_container, image, ipv4_network, quadlet, volume_directory
@@ -60,7 +60,7 @@ def test_network_vrf_and_mtu(config):
     assert 'mtu=1400' in options
 
 
-def test_access_vlan_survives_rejected_bridge_edit(config, image, request):
+def test_access_vlan_requires_bridge_filtering(config, request):
     original = config.get_config()
     assert_config_names_unused(original, 'br971')
     assert not Path('/sys/class/net/br971').exists()
@@ -70,27 +70,16 @@ def test_access_vlan_survives_rejected_bridge_edit(config, image, request):
         config.set('set container network NVYRSMOKE2 driver host-bridge access-vlan 95')
         config.set('set container network NVYRSMOKE2 disable-dns')
         config.set('set container network NVYRSMOKE2 subnet 198.18.230.0/24')
-        config.set(f'set container name NVYRSMOKE image {image}')
-        idle_container(config)
-        config.set('set container name NVYRSMOKE network NVYRSMOKE2 id 0')
         config.commit()
 
-        port = 'pd-NVYRSMOKE-0'
-        original_container = assert_container_running('NVYRSMOKE')['Id']
-        assert_bridge_vlans(port, {95: (True, True)})
-        ifindex = Path('/sys/class/net', port, 'ifindex')
-        original_index = ifindex.read_text()
-
+        filtering = Path('/sys/class/net/br971/bridge/vlan_filtering')
         config.delete('delete interfaces bridge br971 vlan-filtering')
         assert_config_commit_rejected(config, 'access-vlan requires vlan-filtering on br971')
-        assert_equal(assert_container_running('NVYRSMOKE')['Id'], original_container)
-        assert_bridge_vlans(port, {95: (True, True)})
-        assert_equal(ifindex.read_text(), original_index, msg='Rejected bridge edit recreated the workload port')
+        assert_equal(filtering.read_text().strip(), '1')
 
         config.delete('delete container network NVYRSMOKE2 driver host-bridge access-vlan')
         config.commit()
-        assert_equal(Path('/sys/class/net/br971/bridge/vlan_filtering').read_text().strip(), '0')
-        assert_container_running('NVYRSMOKE')
+        assert_equal(filtering.read_text().strip(), '0')
 
 
 def test_container_capability(config, image):

@@ -218,3 +218,22 @@ def test_commit_watches_membership_and_container_networks(controller, session):
     result = controller.engine.commit(session)
     assert result['results']['container']['success']
     assert result['results']['vrf_conntrack']['success']
+
+
+def test_bridge_vlan_edits_skip_zone_updates_before_and_after_last_vrf_removal(controller, session):
+    controller.execute('set vrf name BLUE table 101', session)
+    controller.execute('set interfaces bridge br0 vrf BLUE', session)
+    assert all(unit['success'] for unit in controller.engine.commit(session)['results'].values())
+
+    controller.execute('set interfaces bridge br0 vlan-filtering', session)
+    result = controller.engine.commit(session)['results']
+    assert result['bridge']['success'] and 'vrf_conntrack' not in result
+
+    controller.execute('delete interfaces bridge br0 vrf', session)
+    controller.execute('delete vrf name BLUE', session)
+    result = controller.engine.commit(session)['results']
+    assert result['vrf_conntrack']['success'] and result['vrf']['success']
+
+    controller.execute('delete interfaces bridge br0 vlan-filtering', session)
+    result = controller.engine.commit(session)['results']
+    assert result['bridge']['success'] and 'vrf_conntrack' not in result

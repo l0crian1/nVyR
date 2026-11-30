@@ -11,9 +11,11 @@ class ReapplyPlan:
     paths: dict = field(default_factory=dict)
     requires: dict = field(default_factory=dict)
 
-    def order(self, owners, schema, requirements=None):
+    def order(self, owners, schema, requirements=None, *, include_watched=True):
         """Order changed/reapplied owners by prerequisites, then priority and name."""
-        remaining = set(owners) | self.paths.keys()
+        remaining = set(owners)
+        if include_watched:
+            remaining.update(self.paths)
         edges = {owner: set(values) for owner, values in (requirements or {}).items()}
         for owner, providers in self.requires.items():
             edges.setdefault(owner, set()).update(providers)

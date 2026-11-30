@@ -772,7 +772,7 @@ class Engine:
                 plan.requires.setdefault(owner, set()).update(after(effective))
         return plan
 
-    def _lifecycle(self, owner, effective, previous, recovery=False, report=None, *, check_only=False, snapshots=None, reapply_paths=(), startup=False):
+    def _lifecycle(self, owner, effective, previous, recovery=False, report=None, *, check_only=False, snapshots=None, reapply_paths=(), startup=False, apply_started=None):
         """Run one owner's lifecycle with read-only trees and registration context.
 
         ``effective`` includes defaults; ``previous`` is the explicit running
@@ -806,6 +806,8 @@ class Engine:
             return
 
         generated = module.generate(configuration, context)
+        if apply_started is not None:
+            apply_started.add(owner)
         module.apply(generated, context)
 
     def check(self, session, *, report=None):
@@ -933,6 +935,7 @@ class Engine:
         # Scripts run outside the mutex so status requests remain responsive.
         # The activity flag continues to exclude competing commits and updates.
         results, succeeded, messages = {}, set(), []
+        apply_started = set()
 
         def report(message):
             if progress:
@@ -954,7 +957,7 @@ class Engine:
                         raise ValidationError('Required configuration operation failed: ' + ', '.join(sorted(blocked)))
 
                     self._lifecycle(owner, effective, before, report=report, snapshots=snapshots,
-                                    reapply_paths=reapplies.paths.get(owner, ()))
+                                    reapply_paths=reapplies.paths.get(owner, ()), apply_started=apply_started)
                     succeeded.add(owner)
                     results[owner] = {"success": True}
                 except RecoveryError:
@@ -981,7 +984,10 @@ class Engine:
             restored = failed & succeeded
             if restored:
                 restored_tree = self.schema.ownership.publish(before, intended, failed)
-                self._run_recovery(restored_tree, intended, restored)
+                # A listener that attempted to rebind needs its restored provider.
+                # Watchers blocked before apply still have their original runtime state.
+                watchers = reapplies.retain(restored) & reapplies.paths.keys() & apply_started
+                self._run_recovery(restored_tree, intended, restored | watchers, include_watched=False)
                 for name in restored:
                     results[name] = {'success': False, 'error': 'Restored because a dependent configuration operation failed.'}
                     succeeded.remove(name)
@@ -1229,7 +1235,7 @@ class Engine:
 
         return remaining
 
-    def _run_recovery(self, target, before, owners, *, startup=False):
+    def _run_recovery(self, target, before, owners, *, startup=False, include_watched=True):
         """Replay a target through normal lifecycles without publishing it here.
 
         Attempt all ordered owners and aggregate failures, so one broken section
@@ -1240,7 +1246,7 @@ class Engine:
         snapshots = (self.schema.ownership.snapshot(effective),
                      self.schema.ownership.snapshot(self.schema.defaults(before)))
         reapplies = self._reapply_plan(snapshots[1].configuration, effective)
-        ordered = reapplies.order(owners, self.schema)
+        ordered = reapplies.order(owners, self.schema, include_watched=include_watched)
         failures = []
 
         for owner in ordered:
