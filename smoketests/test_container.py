@@ -7,6 +7,7 @@ Traffic forwarding, DNS resolution, and application behavior live in functionalt
 
 import json
 from pathlib import Path
+import shlex
 import socket
 import tomllib
 
@@ -16,12 +17,17 @@ if __name__ == '__main__':
     import sys
     raise SystemExit(pytest.main([__file__, '-v', '-s', *sys.argv[1:]]))
 
+from nvyr.helpers.container_config import network_unit_name
 from nvyr.helpers.process import cmd, rc_cmd
 from smoketests.assertions import (
-    assert_config_commit_rejected, assert_container_running, assert_equal, assert_in, assert_not_in, assert_not_equal,
+    assert_config_commit_rejected, assert_equal, assert_not_in,
 )
 from smoketests.support import wait_for
-from smoketests.container_support import container_environment, container_suite, idle_container, image, ipv4_network, volume_directory
+from smoketests.container_support import container_environment, container_suite, idle_container, image, ipv4_network, quadlet, volume_directory
+
+
+def podman_arguments(settings):
+    return [arg for directive in settings['PodmanArgs'] for arg in shlex.split(directive)]
 
 
 def inspect_smoke_network():
@@ -41,21 +47,17 @@ def test_ipv4_network(config):
     assert_equal(network['network_interface'], 'pd-NVYRSMOKE')
 
 
-def test_network_vrf_and_mtu(config, image):
-    """Netavark creates a bridge inside the configured VRF with the requested MTU."""
+def test_network_vrf_and_mtu(config):
+    """The network definition specifies the requested VRF and MTU."""
     config.set('set vrf name NVYRSMOKE table 28405')
     config.set('set container network NVYRSMOKE subnet 198.18.230.0/24')
     config.set('set container network NVYRSMOKE vrf NVYRSMOKE mtu 1400')
     config.set('set container network NVYRSMOKE disable-dns')
-    config.set(f'set container name NVYRSMOKE image {image}')
-    idle_container(config)
-    config.set('set container name NVYRSMOKE network NVYRSMOKE')
     config.commit()
 
-    assert_container_running('NVYRSMOKE')
-    link = json.loads(cmd(['ip', '-j', 'link', 'show', 'dev', 'pd-NVYRSMOKE']))[0]
-    assert_equal(link['master'], 'NVYRSMOKE')
-    assert_equal(link['mtu'], 1400)
+    options = quadlet('network')['Options']
+    assert 'vrf=NVYRSMOKE' in options
+    assert 'mtu=1400' in options
 
 
 def test_container_capability(config, image):
@@ -64,8 +66,8 @@ def test_container_capability(config, image):
     idle_container(config)
     config.set('set container name NVYRSMOKE capability net-admin')
     config.commit()
-    link = assert_container_running('NVYRSMOKE')
-    assert_in('CAP_NET_ADMIN', link['EffectiveCaps'])
+
+    assert quadlet()['AddCapability'] == ['NET_ADMIN']
 
 
 def test_container_capability_none(config, image):
@@ -75,9 +77,9 @@ def test_container_capability_none(config, image):
     config.set('set container name NVYRSMOKE capability none')
     config.commit()
 
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['EffectiveCaps'] or [], [])
-    assert_equal(container['BoundingCaps'] or [], [])
+    settings = quadlet()
+    assert settings['DropCapability'] == ['all']
+    assert 'AddCapability' not in settings
 
 
 def test_no_new_privileges(config, image):
@@ -86,13 +88,13 @@ def test_no_new_privileges(config, image):
     idle_container(config)
     config.set('set container name NVYRSMOKE no-new-privileges')
     config.commit()
-    native = assert_container_running('NVYRSMOKE')
-    assert_in('no-new-privileges', native['HostConfig']['SecurityOpt'])
+
+    assert quadlet()['NoNewPrivileges'] == ['true']
 
     config.delete('delete container name NVYRSMOKE no-new-privileges')
     config.commit()
-    native = assert_container_running('NVYRSMOKE')
-    assert_not_in('no-new-privileges', native['HostConfig']['SecurityOpt'] or [])
+
+    assert 'NoNewPrivileges' not in quadlet()
 
 
 def test_container_capability_none_with_explicit_addition(config, image):
@@ -101,21 +103,22 @@ def test_container_capability_none_with_explicit_addition(config, image):
     idle_container(config)
     config.set('set container name NVYRSMOKE capability net-admin')
     config.commit()
-    original = assert_container_running('NVYRSMOKE')
+
+    original = quadlet()
+    assert 'DropCapability' not in original
+    assert original['AddCapability'] == ['NET_ADMIN']
 
     config.set('set container name NVYRSMOKE capability none')
     config.commit()
 
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['EffectiveCaps'], ['CAP_NET_ADMIN'])
-    assert_equal(container['BoundingCaps'], ['CAP_NET_ADMIN'])
+    settings = quadlet()
+    assert settings['DropCapability'] == ['all']
+    assert settings['AddCapability'] == ['NET_ADMIN']
 
     config.delete('delete container name NVYRSMOKE capability none')
     config.commit()
 
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(set(container['EffectiveCaps']), set(original['EffectiveCaps']))
-    assert_equal(set(container['BoundingCaps']), set(original['BoundingCaps']))
+    assert quadlet() == original
 
 
 def test_container_uid_gid_and_restore_image_identity(config, image):
@@ -125,15 +128,16 @@ def test_container_uid_gid_and_restore_image_identity(config, image):
     config.set('set container name NVYRSMOKE uid 1234 gid 5678')
     config.commit()
 
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['Config']['User'], '1234:5678')
+    settings = quadlet()
+    assert settings['User'] == ['1234']
+    assert settings['Group'] == ['5678']
 
     config.set('set container name NVYRSMOKE uid auto gid auto')
     config.commit()
 
-    container = assert_container_running('NVYRSMOKE')
-    native_image = json.loads(cmd(['podman', 'image', 'inspect', image]))[0]
-    assert_equal(container['Config']['User'], native_image['Config'].get('User', ''))
+    settings = quadlet()
+    assert 'User' not in settings
+    assert 'Group' not in settings
 
 
 def test_container_gid_preserves_image_user(config, image):
@@ -143,10 +147,11 @@ def test_container_gid_preserves_image_user(config, image):
     config.set('set container name NVYRSMOKE gid 5678')
     config.commit()
 
-    container = assert_container_running('NVYRSMOKE')
-    native_image = json.loads(cmd(['podman', 'image', 'inspect', image]))[0]
-    image_user = native_image['Config'].get('User', '').split(':', 1)[0] or '0'
-    assert_equal(container['Config']['User'], image_user + ':5678')
+    settings = quadlet()
+    image_config = json.loads(cmd(['podman', 'image', 'inspect', image]))[0]['Config']
+    image_user = image_config.get('User', '').split(':', 1)[0] or '0'
+    assert json.loads(settings['User'][0]) == image_user
+    assert settings['Group'] == ['5678']
 
 
 def test_container_name_servers(config, image, ipv4_network):
@@ -157,8 +162,8 @@ def test_container_name_servers(config, image, ipv4_network):
     config.set('set container name NVYRSMOKE name-server 1.1.1.1')
     config.set('set container name NVYRSMOKE name-server 9.9.9.9')
     config.commit()
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['HostConfig']['Dns'], ['1.1.1.1', '9.9.9.9'])
+
+    assert quadlet()['DNS'] == ['1.1.1.1', '9.9.9.9']
 
 
 def test_container_disable_dns(config, image, ipv4_network):
@@ -167,8 +172,8 @@ def test_container_disable_dns(config, image, ipv4_network):
     idle_container(config)
     config.set('set container name NVYRSMOKE disable-dns network NVYRBASE')
     config.commit()
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['ResolvConfPath'], '')
+
+    assert quadlet()['DNS'] == ['none']
 
 
 def test_container_dns_conflict(config):
@@ -183,8 +188,8 @@ def test_container_privileged(config, image):
     idle_container(config)
     config.set('set container name NVYRSMOKE privileged')
     config.commit()
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['HostConfig']['Privileged'], True)
+
+    assert '--privileged' in podman_arguments(quadlet())
 
 
 def test_container_entrypoint(config, image):
@@ -192,9 +197,8 @@ def test_container_entrypoint(config, image):
     config.set(f'set container name NVYRSMOKE image {image}')
     idle_container(config, entrypoint=True)
     config.commit()
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['Config']['Entrypoint'], ['sh'])
-    assert_equal(container['State']['Running'], True)
+
+    assert json.loads(quadlet()['Entrypoint'][0]) == ['sh']
 
 
 def test_network_unknown_vrf_rejected(config):
@@ -245,13 +249,12 @@ def test_volume_sources_and_ownership(config, image, volume_directory):
     config.set('set container name NVYRSMOKE volume HOSTS read-only')
     config.commit()
 
-    native = assert_container_running('NVYRSMOKE')
-    mounts = {mount['Destination']: mount for mount in native['Mounts']}
-    assert_equal(mounts['/etc/hosts']['RW'], False)
-    assert_equal(mounts['/data']['RW'], True)
-    assert_equal(volume_directory.stat().st_uid, 0)
-    assert_equal(volume_directory.stat().st_gid, 0)
-    assert_equal(volume_directory.stat().st_mode & 0o777, 0o750)
+    volumes = quadlet()['Volume']
+    assert '/etc/hosts:/etc/hosts:ro' in volumes
+    assert f'{volume_directory}:/data:rw' in volumes
+    assert volume_directory.stat().st_uid == 0
+    assert volume_directory.stat().st_gid == 0
+    assert volume_directory.stat().st_mode & 0o777 == 0o750
 
 
 def test_ipv6_network(config):
@@ -284,21 +287,19 @@ def test_network_isolation_disable_and_restore(config):
 
 
 def test_network_attachment_and_defaults(config, image):
-    """A running container gets its static address and bounded memory/process defaults."""
+    """Quadlet specifies the static address and bounded memory/process defaults."""
     config.set('set container network NVYRSMOKE subnet 198.18.230.0/24')
     config.set(f'set container name NVYRSMOKE image {image}')
     idle_container(config)
     config.set('set container name NVYRSMOKE network NVYRSMOKE address 198.18.230.10')
     config.commit()
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['State']['Running'], True)
-    assert_equal(container['HostConfig']['Memory'], 512 * 1024**2)
-    assert_equal(container['HostConfig']['PidsLimit'], 256)
-    assert_equal(container['Config']['OpenStdin'], True)
-    assert_equal(container['Config']['Tty'], True)
-    assert_equal(container['NetworkSettings']['Networks']['NVYRSMOKE']['IPAddress'], '198.18.230.10')
-    link = json.loads(cmd(['ip', '-j', 'link', 'show', 'dev', 'pd-NVYRSMOKE-0']))[0]
-    assert_equal(link['master'], 'pd-NVYRSMOKE')
+
+    settings = quadlet()
+    assert settings['PidsLimit'] == ['256']
+    assert {'--interactive=true', '--tty=true'} <= set(podman_arguments(settings))
+    assert {'--memory=536870912', '--memory-swap=536870912', '--cpus=1'} <= set(podman_arguments(settings))
+    network = network_unit_name('NVYRSMOKE')
+    assert settings['Network'] == [f'{network}.network:host_interface_name=pd-NVYRSMOKE-0,ip=198.18.230.10']
 
 
 def test_network_attachment_ids(config, image):
@@ -311,17 +312,14 @@ def test_network_attachment_ids(config, image):
     config.set('set container name NVYRSMOKE network NVYRSMOKE2 id 9')
     config.commit()
 
-    assert_container_running('NVYRSMOKE')
-    link = json.loads(cmd(['ip', '-j', 'link', 'show', 'dev', 'pd-NVYRSMOKE-0']))[0]
-    assert_equal(link['master'], 'pd-NVYRSMOKE')
-    link = json.loads(cmd(['ip', '-j', 'link', 'show', 'dev', 'pd-NVYRSMOKE-9']))[0]
-    assert_equal(link['master'], 'pd-NVYRSMOKE2')
+    first = network_unit_name('NVYRSMOKE') + '.network:host_interface_name=pd-NVYRSMOKE-0'
+    second = network_unit_name('NVYRSMOKE2') + '.network:host_interface_name=pd-NVYRSMOKE-9'
+    assert set(quadlet()['Network']) == {first, second}
 
     config.delete('delete container name NVYRSMOKE network NVYRSMOKE')
     config.commit()
-    assert_container_running('NVYRSMOKE')
-    link = json.loads(cmd(['ip', '-j', 'link', 'show', 'dev', 'pd-NVYRSMOKE-9']))[0]
-    assert_equal(link['master'], 'pd-NVYRSMOKE2')
+
+    assert quadlet()['Network'] == [second]
 
 
 def test_duplicate_attachment_ids_rejected(config):
@@ -341,15 +339,12 @@ def test_interactive_disable_and_restore(config, image):
     config.set('set container name NVYRSMOKE interactive disable')
     config.commit()
 
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['Config']['OpenStdin'], False)
-    assert_equal(container['Config']['Tty'], True)
+    assert {'--interactive=false', '--tty=true'} <= set(podman_arguments(quadlet()))
 
     config.delete('delete container name NVYRSMOKE interactive disable')
     config.commit()
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['Config']['OpenStdin'], True)
-    assert_equal(container['State']['Running'], True)
+
+    assert {'--interactive=true', '--tty=true'} <= set(podman_arguments(quadlet()))
 
 
 def test_tty_disable_and_restore(config, image):
@@ -359,15 +354,12 @@ def test_tty_disable_and_restore(config, image):
     config.set('set container name NVYRSMOKE tty disable')
     config.commit()
 
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['Config']['OpenStdin'], True)
-    assert_equal(container['Config']['Tty'], False)
+    assert {'--interactive=true', '--tty=false'} <= set(podman_arguments(quadlet()))
 
     config.delete('delete container name NVYRSMOKE tty disable')
     config.commit()
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['Config']['Tty'], True)
-    assert_equal(container['State']['Running'], True)
+
+    assert {'--interactive=true', '--tty=true'} <= set(podman_arguments(quadlet()))
 
 
 def test_host_networking(config, image):
@@ -376,8 +368,8 @@ def test_host_networking(config, image):
     idle_container(config)
     config.set('set container name NVYRSMOKE allow-host-networking')
     config.commit()
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['HostConfig']['NetworkMode'], 'host')
+
+    assert quadlet()['Network'] == ['host']
 
 
 def test_host_network_conflict_rejected(config):
@@ -403,11 +395,8 @@ def test_ipv6_static_attachment(config, image):
     config.set('set container name NVYRSMOKE network NVYRSMOKE address fd00:198:18:230::10')
     config.commit()
 
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['NetworkSettings']['Networks']['NVYRSMOKE']['GlobalIPv6Address'],
-                 'fd00:198:18:230::10')
-    link = json.loads(cmd(['ip', '-j', 'link', 'show', 'dev', 'pd-NVYRSMOKE-0']))[0]
-    assert_equal(link['master'], 'pd-NVYRSMOKE')
+    network = network_unit_name('NVYRSMOKE')
+    assert quadlet()['Network'] == [f'{network}.network:host_interface_name=pd-NVYRSMOKE-0,ip6=fd00:198:18:230::10']
 
 
 def test_dual_stack_attachment(config, image):
@@ -420,9 +409,10 @@ def test_dual_stack_attachment(config, image):
     config.set('set container name NVYRSMOKE network NVYRSMOKE address fd00:198:18:230::10')
     config.commit()
 
-    attachment = assert_container_running('NVYRSMOKE')['NetworkSettings']['Networks']['NVYRSMOKE']
-    assert_equal(attachment['IPAddress'], '198.18.230.10')
-    assert_equal(attachment['GlobalIPv6Address'], 'fd00:198:18:230::10')
+    network = network_unit_name('NVYRSMOKE')
+    reference, options = quadlet()['Network'][0].split(':', 1)
+    assert reference == f'{network}.network'
+    assert set(options.split(',')) == {'host_interface_name=pd-NVYRSMOKE-0', 'ip=198.18.230.10', 'ip6=fd00:198:18:230::10'}
 
 
 def test_default_network_isolation(config, image):
@@ -431,34 +421,30 @@ def test_default_network_isolation(config, image):
     idle_container(config)
     config.commit()
 
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['HostConfig']['NetworkMode'], 'none')
-    assert_equal(container['HostConfig']['Privileged'], False)
+    settings = quadlet()
+    assert settings['Network'] == ['none']
+    assert '--privileged' not in podman_arguments(settings)
 
 
 def test_resource_overrides_and_removal(config, image):
-    """Resource edits recreate the workload; removing overrides restores bounded defaults."""
+    """Resource overrides and their removal produce the requested Quadlet limits."""
     config.set(f'set container name NVYRSMOKE image {image}')
     idle_container(config)
     config.set('set container name NVYRSMOKE memory 128m cpus 0.5 process-limit 64')
     config.commit()
 
-    container = assert_container_running('NVYRSMOKE')
-    assert_equal(container['HostConfig']['Memory'], 128 * 1024**2)
-    assert_equal(container['HostConfig']['PidsLimit'], 64)
-    assert_equal(container['HostConfig']['CpuQuota'] / container['HostConfig']['CpuPeriod'], 0.5)
-    original_id = container['Id']
+    settings = quadlet()
+    assert settings['PidsLimit'] == ['64']
+    assert {'--memory=134217728', '--memory-swap=134217728', '--cpus=0.5'} <= set(podman_arguments(settings))
 
     config.delete('delete container name NVYRSMOKE memory')
     config.delete('delete container name NVYRSMOKE cpus')
     config.delete('delete container name NVYRSMOKE process-limit')
     config.commit()
 
-    container = assert_container_running('NVYRSMOKE')
-    assert_not_equal(container['Id'], original_id)
-    assert_equal(container['HostConfig']['Memory'], 512 * 1024**2)
-    assert_equal(container['HostConfig']['PidsLimit'], 256)
-    assert_equal(container['HostConfig']['CpuQuota'] / container['HostConfig']['CpuPeriod'], 1)
+    settings = quadlet()
+    assert settings['PidsLimit'] == ['256']
+    assert {'--memory=536870912', '--memory-swap=536870912', '--cpus=1'} <= set(podman_arguments(settings))
 
 
 def test_registry_priority_order(config):
@@ -487,8 +473,7 @@ def test_published_tcp_port(config, image, ipv4_network):
     config.set('set container name NVYRSMOKE port WEB destination-port 8080')
     config.commit()
 
-    bindings = assert_container_running('NVYRSMOKE')['HostConfig']['PortBindings']
-    assert_equal(bindings['8080/tcp'], [{'HostIp': '127.0.0.1', 'HostPort': str(port)}])
+    assert quadlet()['PublishPort'] == [f'127.0.0.1:{port}:8080/tcp']
 
 
 def test_published_udp_port(config, image, ipv4_network):
@@ -505,5 +490,4 @@ def test_published_udp_port(config, image, ipv4_network):
     config.set('set container name NVYRSMOKE port DNS destination-port 5353')
     config.commit()
 
-    bindings = assert_container_running('NVYRSMOKE')['HostConfig']['PortBindings']
-    assert_equal(bindings['5353/udp'], [{'HostIp': '127.0.0.1', 'HostPort': str(port)}])
+    assert quadlet()['PublishPort'] == [f'127.0.0.1:{port}:5353/udp']

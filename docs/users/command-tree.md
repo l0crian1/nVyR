@@ -58,7 +58,7 @@ set
 │   │   ├── health-check
 │   │   │   ├── command <command>
 │   │   │   ├── interval <duration>
-│   │   │   ├── retries <value>
+│   │   │   ├── retries <1-2147483647>
 │   │   │   ├── start-period <duration>
 │   │   │   └── timeout <duration>
 │   │   ├── host-name <hostname>
@@ -159,23 +159,23 @@ set
 │   │   │           ├── action <jump|accept|drop|continue|return>
 │   │   │           ├── add-to-group
 │   │   │           │   ├── destination-address
-│   │   │           │   │   ├── ipv4 <value>
-│   │   │           │   │   └── ipv6 <value>
+│   │   │           │   │   ├── ipv4 <name>
+│   │   │           │   │   └── ipv6 <name>
 │   │   │           │   ├── match-group
 │   │   │           │   │   ├── bridge <name>
 │   │   │           │   │   ├── inet <name>
 │   │   │           │   │   ├── ipv4 <name>
 │   │   │           │   │   └── ipv6 <name>
 │   │   │           │   ├── source-address
-│   │   │           │   │   ├── ipv4 <value>
-│   │   │           │   │   └── ipv6 <value>
+│   │   │           │   │   ├── ipv4 <name>
+│   │   │           │   │   └── ipv6 <name>
 │   │   │           │   └── timeout <duration>
 │   │   │           ├── arp
-│   │   │           │   ├── operation [not] <value>
-│   │   │           │   ├── sender-address [not] <value>
-│   │   │           │   ├── sender-mac [not] <value>
-│   │   │           │   ├── target-address [not] <value>
-│   │   │           │   └── target-mac [not] <value>
+│   │   │           │   ├── operation [not] <operation>
+│   │   │           │   ├── sender-address [not] <ipv4-address>
+│   │   │           │   ├── sender-mac [not] <mac-address>
+│   │   │           │   ├── target-address [not] <ipv4-address>
+│   │   │           │   └── target-mac [not] <mac-address>
 │   │   │           ├── connection
 │   │   │           │   ├── direction [not] <original|reply|direction>
 │   │   │           │   ├── expiration
@@ -260,7 +260,7 @@ set
 │   │   │           ├── destination-port-group [not] <name>
 │   │   │           ├── disable
 │   │   │           ├── ether-type [not] <ether-type>
-│   │   │           ├── inbound-bridge [not] <value>
+│   │   │           ├── inbound-bridge [not] <name>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
 │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
@@ -272,11 +272,11 @@ set
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
 │   │   │           ├── inbound-port-pvid [not] <0-4094>
 │   │   │           ├── ipv4
-│   │   │           │   ├── destination-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── destination-address-group [not] <value>
-│   │   │           │   ├── destination-domain-group [not] <value>
-│   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── destination-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── destination-address-group [not] <name>
+│   │   │           │   ├── destination-domain-group [not] <name>
+│   │   │           │   ├── dscp [not] <0-63>
 │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           │   ├── icmp-code [not] <0-255>
 │   │   │           │   ├── icmp-group [not] <name>
@@ -290,20 +290,20 @@ set
 │   │   │           │   │   ├── record-route <exists|missing>
 │   │   │           │   │   ├── router-alert <exists|missing>
 │   │   │           │   │   └── strict-source-route <exists|missing>
-│   │   │           │   ├── source-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── source-address-group [not] <value>
-│   │   │           │   ├── source-domain-group [not] <value>
+│   │   │           │   ├── source-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── source-address-group [not] <name>
+│   │   │           │   ├── source-domain-group [not] <name>
 │   │   │           │   └── ttl
 │   │   │           │       ├── eq [not] <0-255>
 │   │   │           │       ├── gt <0-255>
 │   │   │           │       └── lt <0-255>
 │   │   │           ├── ipv6
-│   │   │           │   ├── destination-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── destination-address-group [not] <value>
-│   │   │           │   ├── destination-domain-group [not] <value>
-│   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── destination-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── destination-address-group [not] <name>
+│   │   │           │   ├── destination-domain-group [not] <name>
+│   │   │           │   ├── dscp [not] <0-63>
 │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           │   ├── extension-header
 │   │   │           │   │   ├── destination-options <exists|missing>
@@ -333,10 +333,10 @@ set
 │   │   │           │   │                      sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
 │   │   │           │   │                      shim6|wesp|rohc|ethernet|0-255>
 │   │   │           │   ├── routing-header-type [not] <0-255>
-│   │   │           │   ├── source-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── source-address-group [not] <value>
-│   │   │           │   └── source-domain-group [not] <value>
+│   │   │           │   ├── source-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── source-address-group [not] <name>
+│   │   │           │   └── source-domain-group [not] <name>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
 │   │   │           ├── limit
@@ -370,7 +370,7 @@ set
 │   │   │           │   ├── ipv4 [not] <name>
 │   │   │           │   └── ipv6 [not] <name>
 │   │   │           ├── nftrace
-│   │   │           ├── outbound-bridge [not] <value>
+│   │   │           ├── outbound-bridge [not] <name>
 │   │   │           ├── outbound-interface [not] <name|prefix*>
 │   │   │           ├── outbound-interface-group [not] <name>
 │   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
@@ -414,23 +414,23 @@ set
 │   │   │           ├── action <jump|accept|drop|reject|continue|return>
 │   │   │           ├── add-to-group
 │   │   │           │   ├── destination-address
-│   │   │           │   │   ├── ipv4 <value>
-│   │   │           │   │   └── ipv6 <value>
+│   │   │           │   │   ├── ipv4 <name>
+│   │   │           │   │   └── ipv6 <name>
 │   │   │           │   ├── match-group
 │   │   │           │   │   ├── bridge <name>
 │   │   │           │   │   ├── inet <name>
 │   │   │           │   │   ├── ipv4 <name>
 │   │   │           │   │   └── ipv6 <name>
 │   │   │           │   ├── source-address
-│   │   │           │   │   ├── ipv4 <value>
-│   │   │           │   │   └── ipv6 <value>
+│   │   │           │   │   ├── ipv4 <name>
+│   │   │           │   │   └── ipv6 <name>
 │   │   │           │   └── timeout <duration>
 │   │   │           ├── arp
-│   │   │           │   ├── operation [not] <value>
-│   │   │           │   ├── sender-address [not] <value>
-│   │   │           │   ├── sender-mac [not] <value>
-│   │   │           │   ├── target-address [not] <value>
-│   │   │           │   └── target-mac [not] <value>
+│   │   │           │   ├── operation [not] <operation>
+│   │   │           │   ├── sender-address [not] <ipv4-address>
+│   │   │           │   ├── sender-mac [not] <mac-address>
+│   │   │           │   ├── target-address [not] <ipv4-address>
+│   │   │           │   └── target-mac [not] <mac-address>
 │   │   │           ├── connection
 │   │   │           │   ├── direction [not] <original|reply|direction>
 │   │   │           │   ├── expiration
@@ -515,7 +515,7 @@ set
 │   │   │           ├── destination-port-group [not] <name>
 │   │   │           ├── disable
 │   │   │           ├── ether-type [not] <ether-type>
-│   │   │           ├── inbound-bridge [not] <value>
+│   │   │           ├── inbound-bridge [not] <name>
 │   │   │           ├── inbound-interface [not] <name|prefix*>
 │   │   │           ├── inbound-interface-group [not] <name>
 │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
@@ -527,11 +527,11 @@ set
 │   │   │           ├── inbound-link-group [not] <0-4294967295>
 │   │   │           ├── inbound-port-pvid [not] <0-4094>
 │   │   │           ├── ipv4
-│   │   │           │   ├── destination-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── destination-address-group [not] <value>
-│   │   │           │   ├── destination-domain-group [not] <value>
-│   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── destination-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── destination-address-group [not] <name>
+│   │   │           │   ├── destination-domain-group [not] <name>
+│   │   │           │   ├── dscp [not] <0-63>
 │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           │   ├── icmp-code [not] <0-255>
 │   │   │           │   ├── icmp-group [not] <name>
@@ -545,20 +545,20 @@ set
 │   │   │           │   │   ├── record-route <exists|missing>
 │   │   │           │   │   ├── router-alert <exists|missing>
 │   │   │           │   │   └── strict-source-route <exists|missing>
-│   │   │           │   ├── source-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── source-address-group [not] <value>
-│   │   │           │   ├── source-domain-group [not] <value>
+│   │   │           │   ├── source-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── source-address-group [not] <name>
+│   │   │           │   ├── source-domain-group [not] <name>
 │   │   │           │   └── ttl
 │   │   │           │       ├── eq [not] <0-255>
 │   │   │           │       ├── gt <0-255>
 │   │   │           │       └── lt <0-255>
 │   │   │           ├── ipv6
-│   │   │           │   ├── destination-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── destination-address-group [not] <value>
-│   │   │           │   ├── destination-domain-group [not] <value>
-│   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── destination-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── destination-address-group [not] <name>
+│   │   │           │   ├── destination-domain-group [not] <name>
+│   │   │           │   ├── dscp [not] <0-63>
 │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           │   ├── extension-header
 │   │   │           │   │   ├── destination-options <exists|missing>
@@ -588,10 +588,10 @@ set
 │   │   │           │   │                      sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
 │   │   │           │   │                      shim6|wesp|rohc|ethernet|0-255>
 │   │   │           │   ├── routing-header-type [not] <0-255>
-│   │   │           │   ├── source-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── source-address-group [not] <value>
-│   │   │           │   └── source-domain-group [not] <value>
+│   │   │           │   ├── source-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── source-address-group [not] <name>
+│   │   │           │   └── source-domain-group [not] <name>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
 │   │   │           ├── limit
@@ -660,23 +660,23 @@ set
 │   │   │       ├── action <jump|accept|drop|reject|continue|return>
 │   │   │       ├── add-to-group
 │   │   │       │   ├── destination-address
-│   │   │       │   │   ├── ipv4 <value>
-│   │   │       │   │   └── ipv6 <value>
+│   │   │       │   │   ├── ipv4 <name>
+│   │   │       │   │   └── ipv6 <name>
 │   │   │       │   ├── match-group
 │   │   │       │   │   ├── bridge <name>
 │   │   │       │   │   ├── inet <name>
 │   │   │       │   │   ├── ipv4 <name>
 │   │   │       │   │   └── ipv6 <name>
 │   │   │       │   ├── source-address
-│   │   │       │   │   ├── ipv4 <value>
-│   │   │       │   │   └── ipv6 <value>
+│   │   │       │   │   ├── ipv4 <name>
+│   │   │       │   │   └── ipv6 <name>
 │   │   │       │   └── timeout <duration>
 │   │   │       ├── arp
-│   │   │       │   ├── operation [not] <value>
-│   │   │       │   ├── sender-address [not] <value>
-│   │   │       │   ├── sender-mac [not] <value>
-│   │   │       │   ├── target-address [not] <value>
-│   │   │       │   └── target-mac [not] <value>
+│   │   │       │   ├── operation [not] <operation>
+│   │   │       │   ├── sender-address [not] <ipv4-address>
+│   │   │       │   ├── sender-mac [not] <mac-address>
+│   │   │       │   ├── target-address [not] <ipv4-address>
+│   │   │       │   └── target-mac [not] <mac-address>
 │   │   │       ├── connection
 │   │   │       │   ├── direction [not] <original|reply|direction>
 │   │   │       │   ├── expiration
@@ -760,7 +760,7 @@ set
 │   │   │       ├── destination-port-group [not] <name>
 │   │   │       ├── disable
 │   │   │       ├── ether-type [not] <ether-type>
-│   │   │       ├── inbound-bridge [not] <value>
+│   │   │       ├── inbound-bridge [not] <name>
 │   │   │       ├── inbound-interface [not] <name|prefix*>
 │   │   │       ├── inbound-interface-group [not] <name>
 │   │   │       ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
@@ -772,11 +772,11 @@ set
 │   │   │       ├── inbound-link-group [not] <0-4294967295>
 │   │   │       ├── inbound-port-pvid [not] <0-4094>
 │   │   │       ├── ipv4
-│   │   │       │   ├── destination-address [not] <name>
-│   │   │       │   │   └── mask <value>
-│   │   │       │   ├── destination-address-group [not] <value>
-│   │   │       │   ├── destination-domain-group [not] <value>
-│   │   │       │   ├── dscp [not] <value>
+│   │   │       │   ├── destination-address [not] <address>
+│   │   │       │   │   └── mask <mask>
+│   │   │       │   ├── destination-address-group [not] <name>
+│   │   │       │   ├── destination-domain-group [not] <name>
+│   │   │       │   ├── dscp [not] <0-63>
 │   │   │       │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │       │   ├── icmp-code [not] <0-255>
 │   │   │       │   ├── icmp-group [not] <name>
@@ -790,20 +790,20 @@ set
 │   │   │       │   │   ├── record-route <exists|missing>
 │   │   │       │   │   ├── router-alert <exists|missing>
 │   │   │       │   │   └── strict-source-route <exists|missing>
-│   │   │       │   ├── source-address [not] <name>
-│   │   │       │   │   └── mask <value>
-│   │   │       │   ├── source-address-group [not] <value>
-│   │   │       │   ├── source-domain-group [not] <value>
+│   │   │       │   ├── source-address [not] <address>
+│   │   │       │   │   └── mask <mask>
+│   │   │       │   ├── source-address-group [not] <name>
+│   │   │       │   ├── source-domain-group [not] <name>
 │   │   │       │   └── ttl
 │   │   │       │       ├── eq [not] <0-255>
 │   │   │       │       ├── gt <0-255>
 │   │   │       │       └── lt <0-255>
 │   │   │       ├── ipv6
-│   │   │       │   ├── destination-address [not] <name>
-│   │   │       │   │   └── mask <value>
-│   │   │       │   ├── destination-address-group [not] <value>
-│   │   │       │   ├── destination-domain-group [not] <value>
-│   │   │       │   ├── dscp [not] <value>
+│   │   │       │   ├── destination-address [not] <address>
+│   │   │       │   │   └── mask <mask>
+│   │   │       │   ├── destination-address-group [not] <name>
+│   │   │       │   ├── destination-domain-group [not] <name>
+│   │   │       │   ├── dscp [not] <0-63>
 │   │   │       │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │       │   ├── extension-header
 │   │   │       │   │   ├── destination-options <exists|missing>
@@ -832,10 +832,10 @@ set
 │   │   │       │   │                      mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
 │   │   │       │   │                      rohc|ethernet|0-255>
 │   │   │       │   ├── routing-header-type [not] <0-255>
-│   │   │       │   ├── source-address [not] <name>
-│   │   │       │   │   └── mask <value>
-│   │   │       │   ├── source-address-group [not] <value>
-│   │   │       │   └── source-domain-group [not] <value>
+│   │   │       │   ├── source-address [not] <address>
+│   │   │       │   │   └── mask <mask>
+│   │   │       │   ├── source-address-group [not] <name>
+│   │   │       │   └── source-domain-group [not] <name>
 │   │   │       ├── jump-target <name>
 │   │   │       ├── last-used
 │   │   │       ├── limit
@@ -868,7 +868,7 @@ set
 │   │   │       │   ├── ipv4 [not] <name>
 │   │   │       │   └── ipv6 [not] <name>
 │   │   │       ├── nftrace
-│   │   │       ├── outbound-bridge [not] <value>
+│   │   │       ├── outbound-bridge [not] <name>
 │   │   │       ├── outbound-interface [not] <name|prefix*>
 │   │   │       ├── outbound-interface-group [not] <name>
 │   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
@@ -913,23 +913,23 @@ set
 │   │   │           ├── action <jump|accept|drop|continue|return>
 │   │   │           ├── add-to-group
 │   │   │           │   ├── destination-address
-│   │   │           │   │   ├── ipv4 <value>
-│   │   │           │   │   └── ipv6 <value>
+│   │   │           │   │   ├── ipv4 <name>
+│   │   │           │   │   └── ipv6 <name>
 │   │   │           │   ├── match-group
 │   │   │           │   │   ├── bridge <name>
 │   │   │           │   │   ├── inet <name>
 │   │   │           │   │   ├── ipv4 <name>
 │   │   │           │   │   └── ipv6 <name>
 │   │   │           │   ├── source-address
-│   │   │           │   │   ├── ipv4 <value>
-│   │   │           │   │   └── ipv6 <value>
+│   │   │           │   │   ├── ipv4 <name>
+│   │   │           │   │   └── ipv6 <name>
 │   │   │           │   └── timeout <duration>
 │   │   │           ├── arp
-│   │   │           │   ├── operation [not] <value>
-│   │   │           │   ├── sender-address [not] <value>
-│   │   │           │   ├── sender-mac [not] <value>
-│   │   │           │   ├── target-address [not] <value>
-│   │   │           │   └── target-mac [not] <value>
+│   │   │           │   ├── operation [not] <operation>
+│   │   │           │   ├── sender-address [not] <ipv4-address>
+│   │   │           │   ├── sender-mac [not] <mac-address>
+│   │   │           │   ├── target-address [not] <ipv4-address>
+│   │   │           │   └── target-mac [not] <mac-address>
 │   │   │           ├── connection
 │   │   │           │   ├── direction [not] <original|reply|direction>
 │   │   │           │   ├── expiration
@@ -1015,11 +1015,11 @@ set
 │   │   │           ├── disable
 │   │   │           ├── ether-type [not] <ether-type>
 │   │   │           ├── ipv4
-│   │   │           │   ├── destination-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── destination-address-group [not] <value>
-│   │   │           │   ├── destination-domain-group [not] <value>
-│   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── destination-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── destination-address-group [not] <name>
+│   │   │           │   ├── destination-domain-group [not] <name>
+│   │   │           │   ├── dscp [not] <0-63>
 │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           │   ├── icmp-code [not] <0-255>
 │   │   │           │   ├── icmp-group [not] <name>
@@ -1033,20 +1033,20 @@ set
 │   │   │           │   │   ├── record-route <exists|missing>
 │   │   │           │   │   ├── router-alert <exists|missing>
 │   │   │           │   │   └── strict-source-route <exists|missing>
-│   │   │           │   ├── source-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── source-address-group [not] <value>
-│   │   │           │   ├── source-domain-group [not] <value>
+│   │   │           │   ├── source-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── source-address-group [not] <name>
+│   │   │           │   ├── source-domain-group [not] <name>
 │   │   │           │   └── ttl
 │   │   │           │       ├── eq [not] <0-255>
 │   │   │           │       ├── gt <0-255>
 │   │   │           │       └── lt <0-255>
 │   │   │           ├── ipv6
-│   │   │           │   ├── destination-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── destination-address-group [not] <value>
-│   │   │           │   ├── destination-domain-group [not] <value>
-│   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── destination-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── destination-address-group [not] <name>
+│   │   │           │   ├── destination-domain-group [not] <name>
+│   │   │           │   ├── dscp [not] <0-63>
 │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           │   ├── extension-header
 │   │   │           │   │   ├── destination-options <exists|missing>
@@ -1076,10 +1076,10 @@ set
 │   │   │           │   │                      sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
 │   │   │           │   │                      shim6|wesp|rohc|ethernet|0-255>
 │   │   │           │   ├── routing-header-type [not] <0-255>
-│   │   │           │   ├── source-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── source-address-group [not] <value>
-│   │   │           │   └── source-domain-group [not] <value>
+│   │   │           │   ├── source-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── source-address-group [not] <name>
+│   │   │           │   └── source-domain-group [not] <name>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
 │   │   │           ├── limit
@@ -1113,7 +1113,7 @@ set
 │   │   │           │   ├── ipv4 [not] <name>
 │   │   │           │   └── ipv6 [not] <name>
 │   │   │           ├── nftrace
-│   │   │           ├── outbound-bridge [not] <value>
+│   │   │           ├── outbound-bridge [not] <name>
 │   │   │           ├── outbound-interface [not] <name|prefix*>
 │   │   │           ├── outbound-interface-group [not] <name>
 │   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
@@ -1157,23 +1157,23 @@ set
 │   │   │           ├── action <jump|accept|drop|continue|return>
 │   │   │           ├── add-to-group
 │   │   │           │   ├── destination-address
-│   │   │           │   │   ├── ipv4 <value>
-│   │   │           │   │   └── ipv6 <value>
+│   │   │           │   │   ├── ipv4 <name>
+│   │   │           │   │   └── ipv6 <name>
 │   │   │           │   ├── match-group
 │   │   │           │   │   ├── bridge <name>
 │   │   │           │   │   ├── inet <name>
 │   │   │           │   │   ├── ipv4 <name>
 │   │   │           │   │   └── ipv6 <name>
 │   │   │           │   ├── source-address
-│   │   │           │   │   ├── ipv4 <value>
-│   │   │           │   │   └── ipv6 <value>
+│   │   │           │   │   ├── ipv4 <name>
+│   │   │           │   │   └── ipv6 <name>
 │   │   │           │   └── timeout <duration>
 │   │   │           ├── arp
-│   │   │           │   ├── operation [not] <value>
-│   │   │           │   ├── sender-address [not] <value>
-│   │   │           │   ├── sender-mac [not] <value>
-│   │   │           │   ├── target-address [not] <value>
-│   │   │           │   └── target-mac [not] <value>
+│   │   │           │   ├── operation [not] <operation>
+│   │   │           │   ├── sender-address [not] <ipv4-address>
+│   │   │           │   ├── sender-mac [not] <mac-address>
+│   │   │           │   ├── target-address [not] <ipv4-address>
+│   │   │           │   └── target-mac [not] <mac-address>
 │   │   │           ├── connection
 │   │   │           │   ├── direction [not] <original|reply|direction>
 │   │   │           │   ├── expiration
@@ -1259,11 +1259,11 @@ set
 │   │   │           ├── disable
 │   │   │           ├── ether-type [not] <ether-type>
 │   │   │           ├── ipv4
-│   │   │           │   ├── destination-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── destination-address-group [not] <value>
-│   │   │           │   ├── destination-domain-group [not] <value>
-│   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── destination-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── destination-address-group [not] <name>
+│   │   │           │   ├── destination-domain-group [not] <name>
+│   │   │           │   ├── dscp [not] <0-63>
 │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           │   ├── icmp-code [not] <0-255>
 │   │   │           │   ├── icmp-group [not] <name>
@@ -1277,20 +1277,20 @@ set
 │   │   │           │   │   ├── record-route <exists|missing>
 │   │   │           │   │   ├── router-alert <exists|missing>
 │   │   │           │   │   └── strict-source-route <exists|missing>
-│   │   │           │   ├── source-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── source-address-group [not] <value>
-│   │   │           │   ├── source-domain-group [not] <value>
+│   │   │           │   ├── source-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── source-address-group [not] <name>
+│   │   │           │   ├── source-domain-group [not] <name>
 │   │   │           │   └── ttl
 │   │   │           │       ├── eq [not] <0-255>
 │   │   │           │       ├── gt <0-255>
 │   │   │           │       └── lt <0-255>
 │   │   │           ├── ipv6
-│   │   │           │   ├── destination-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── destination-address-group [not] <value>
-│   │   │           │   ├── destination-domain-group [not] <value>
-│   │   │           │   ├── dscp [not] <value>
+│   │   │           │   ├── destination-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── destination-address-group [not] <name>
+│   │   │           │   ├── destination-domain-group [not] <name>
+│   │   │           │   ├── dscp [not] <0-63>
 │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │   │           │   ├── extension-header
 │   │   │           │   │   ├── destination-options <exists|missing>
@@ -1320,10 +1320,10 @@ set
 │   │   │           │   │                      sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
 │   │   │           │   │                      shim6|wesp|rohc|ethernet|0-255>
 │   │   │           │   ├── routing-header-type [not] <0-255>
-│   │   │           │   ├── source-address [not] <name>
-│   │   │           │   │   └── mask <value>
-│   │   │           │   ├── source-address-group [not] <value>
-│   │   │           │   └── source-domain-group [not] <value>
+│   │   │           │   ├── source-address [not] <address>
+│   │   │           │   │   └── mask <mask>
+│   │   │           │   ├── source-address-group [not] <name>
+│   │   │           │   └── source-domain-group [not] <name>
 │   │   │           ├── jump-target <name>
 │   │   │           ├── last-used
 │   │   │           ├── limit
@@ -1357,7 +1357,7 @@ set
 │   │   │           │   ├── ipv4 [not] <name>
 │   │   │           │   └── ipv6 [not] <name>
 │   │   │           ├── nftrace
-│   │   │           ├── outbound-bridge [not] <value>
+│   │   │           ├── outbound-bridge [not] <name>
 │   │   │           ├── outbound-interface [not] <name|prefix*>
 │   │   │           ├── outbound-interface-group [not] <name>
 │   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
@@ -1401,23 +1401,23 @@ set
 │   │               ├── action <jump|accept|drop|reject|continue|return>
 │   │               ├── add-to-group
 │   │               │   ├── destination-address
-│   │               │   │   ├── ipv4 <value>
-│   │               │   │   └── ipv6 <value>
+│   │               │   │   ├── ipv4 <name>
+│   │               │   │   └── ipv6 <name>
 │   │               │   ├── match-group
 │   │               │   │   ├── bridge <name>
 │   │               │   │   ├── inet <name>
 │   │               │   │   ├── ipv4 <name>
 │   │               │   │   └── ipv6 <name>
 │   │               │   ├── source-address
-│   │               │   │   ├── ipv4 <value>
-│   │               │   │   └── ipv6 <value>
+│   │               │   │   ├── ipv4 <name>
+│   │               │   │   └── ipv6 <name>
 │   │               │   └── timeout <duration>
 │   │               ├── arp
-│   │               │   ├── operation [not] <value>
-│   │               │   ├── sender-address [not] <value>
-│   │               │   ├── sender-mac [not] <value>
-│   │               │   ├── target-address [not] <value>
-│   │               │   └── target-mac [not] <value>
+│   │               │   ├── operation [not] <operation>
+│   │               │   ├── sender-address [not] <ipv4-address>
+│   │               │   ├── sender-mac [not] <mac-address>
+│   │               │   ├── target-address [not] <ipv4-address>
+│   │               │   └── target-mac [not] <mac-address>
 │   │               ├── connection
 │   │               │   ├── direction [not] <original|reply|direction>
 │   │               │   ├── expiration
@@ -1502,7 +1502,7 @@ set
 │   │               ├── destination-port-group [not] <name>
 │   │               ├── disable
 │   │               ├── ether-type [not] <ether-type>
-│   │               ├── inbound-bridge [not] <value>
+│   │               ├── inbound-bridge [not] <name>
 │   │               ├── inbound-interface [not] <name|prefix*>
 │   │               ├── inbound-interface-group [not] <name>
 │   │               ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|geneve|
@@ -1514,11 +1514,11 @@ set
 │   │               ├── inbound-link-group [not] <0-4294967295>
 │   │               ├── inbound-port-pvid [not] <0-4094>
 │   │               ├── ipv4
-│   │               │   ├── destination-address [not] <name>
-│   │               │   │   └── mask <value>
-│   │               │   ├── destination-address-group [not] <value>
-│   │               │   ├── destination-domain-group [not] <value>
-│   │               │   ├── dscp [not] <value>
+│   │               │   ├── destination-address [not] <address>
+│   │               │   │   └── mask <mask>
+│   │               │   ├── destination-address-group [not] <name>
+│   │               │   ├── destination-domain-group [not] <name>
+│   │               │   ├── dscp [not] <0-63>
 │   │               │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │               │   ├── icmp-code [not] <0-255>
 │   │               │   ├── icmp-group [not] <name>
@@ -1532,20 +1532,20 @@ set
 │   │               │   │   ├── record-route <exists|missing>
 │   │               │   │   ├── router-alert <exists|missing>
 │   │               │   │   └── strict-source-route <exists|missing>
-│   │               │   ├── source-address [not] <name>
-│   │               │   │   └── mask <value>
-│   │               │   ├── source-address-group [not] <value>
-│   │               │   ├── source-domain-group [not] <value>
+│   │               │   ├── source-address [not] <address>
+│   │               │   │   └── mask <mask>
+│   │               │   ├── source-address-group [not] <name>
+│   │               │   ├── source-domain-group [not] <name>
 │   │               │   └── ttl
 │   │               │       ├── eq [not] <0-255>
 │   │               │       ├── gt <0-255>
 │   │               │       └── lt <0-255>
 │   │               ├── ipv6
-│   │               │   ├── destination-address [not] <name>
-│   │               │   │   └── mask <value>
-│   │               │   ├── destination-address-group [not] <value>
-│   │               │   ├── destination-domain-group [not] <value>
-│   │               │   ├── dscp [not] <value>
+│   │               │   ├── destination-address [not] <address>
+│   │               │   │   └── mask <mask>
+│   │               │   ├── destination-address-group [not] <name>
+│   │               │   ├── destination-domain-group [not] <name>
+│   │               │   ├── dscp [not] <0-63>
 │   │               │   ├── ecn [not] <not-ect|ect0|ect1|ce>
 │   │               │   ├── extension-header
 │   │               │   │   ├── destination-options <exists|missing>
@@ -1575,10 +1575,10 @@ set
 │   │               │   │                      sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
 │   │               │   │                      shim6|wesp|rohc|ethernet|0-255>
 │   │               │   ├── routing-header-type [not] <0-255>
-│   │               │   ├── source-address [not] <name>
-│   │               │   │   └── mask <value>
-│   │               │   ├── source-address-group [not] <value>
-│   │               │   └── source-domain-group [not] <value>
+│   │               │   ├── source-address [not] <address>
+│   │               │   │   └── mask <mask>
+│   │               │   ├── source-address-group [not] <name>
+│   │               │   └── source-domain-group [not] <name>
 │   │               ├── jump-target <name>
 │   │               ├── last-used
 │   │               ├── limit
@@ -1923,11 +1923,11 @@ set
 │   │   │   │   ├── description <text>
 │   │   │   │   ├── entry <name>
 │   │   │   │   │   ├── arp
-│   │   │   │   │   │   ├── operation <value>
-│   │   │   │   │   │   ├── sender-address <value>
-│   │   │   │   │   │   ├── sender-mac <value>
-│   │   │   │   │   │   ├── target-address <value>
-│   │   │   │   │   │   └── target-mac <value>
+│   │   │   │   │   │   ├── operation <operation>
+│   │   │   │   │   │   ├── sender-address <ipv4-address>
+│   │   │   │   │   │   ├── sender-mac <mac-address>
+│   │   │   │   │   │   ├── target-address <ipv4-address>
+│   │   │   │   │   │   └── target-mac <mac-address>
 │   │   │   │   │   ├── connection
 │   │   │   │   │   │   ├── direction <original|reply|direction>
 │   │   │   │   │   │   ├── expiration <duration>
@@ -1966,8 +1966,8 @@ set
 │   │   │   │   │   ├── description <text>
 │   │   │   │   │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
 │   │   │   │   │   ├── destination-port <1-65535|start-end>
-│   │   │   │   │   ├── ether-type <value>
-│   │   │   │   │   ├── inbound-bridge <value>
+│   │   │   │   │   ├── ether-type <ether-type>
+│   │   │   │   │   ├── inbound-bridge <name>
 │   │   │   │   │   ├── inbound-interface <name>
 │   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
 │   │   │   │   │   │                           gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
@@ -1989,7 +1989,7 @@ set
 │   │   │   │   │   │   │                pim|ipcomp|vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
 │   │   │   │   │   │   │                mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet|0-255>
 │   │   │   │   │   │   └── routing-header-type <0-255>
-│   │   │   │   │   ├── outbound-bridge <value>
+│   │   │   │   │   ├── outbound-bridge <name>
 │   │   │   │   │   ├── outbound-interface <name>
 │   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
 │   │   │   │   │   │                            gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
@@ -2830,11 +2830,11 @@ set
 │   │   │   │   │   └── timeout <duration>
 │   │   │   │   ├── entry <name>
 │   │   │   │   │   ├── arp
-│   │   │   │   │   │   ├── operation <value>
-│   │   │   │   │   │   ├── sender-address <value>
-│   │   │   │   │   │   ├── sender-mac <value>
-│   │   │   │   │   │   ├── target-address <value>
-│   │   │   │   │   │   └── target-mac <value>
+│   │   │   │   │   │   ├── operation <operation>
+│   │   │   │   │   │   ├── sender-address <ipv4-address>
+│   │   │   │   │   │   ├── sender-mac <mac-address>
+│   │   │   │   │   │   ├── target-address <ipv4-address>
+│   │   │   │   │   │   └── target-mac <mac-address>
 │   │   │   │   │   ├── connection
 │   │   │   │   │   │   ├── direction <original|reply|direction>
 │   │   │   │   │   │   ├── expiration <duration>
@@ -2873,8 +2873,8 @@ set
 │   │   │   │   │   ├── description <text>
 │   │   │   │   │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
 │   │   │   │   │   ├── destination-port <1-65535|start-end>
-│   │   │   │   │   ├── ether-type <value>
-│   │   │   │   │   ├── inbound-bridge <value>
+│   │   │   │   │   ├── ether-type <ether-type>
+│   │   │   │   │   ├── inbound-bridge <name>
 │   │   │   │   │   ├── inbound-interface <name>
 │   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
 │   │   │   │   │   │                           gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
@@ -2896,7 +2896,7 @@ set
 │   │   │   │   │   │   │                pim|ipcomp|vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
 │   │   │   │   │   │   │                mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet|0-255>
 │   │   │   │   │   │   └── routing-header-type <0-255>
-│   │   │   │   │   ├── outbound-bridge <value>
+│   │   │   │   │   ├── outbound-bridge <name>
 │   │   │   │   │   ├── outbound-interface <name>
 │   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|gre|
 │   │   │   │   │   │                            gretap|gtp|hsr|ifb|ip6erspan|ip6gre|ip6gretap|
@@ -13261,11 +13261,11 @@ operational mode
 │   │   │       │       │   └── zone <0-65535|start-end>
 │   │   │       │       ├── destination-mac <xx:xx:xx:xx:xx:xx>
 │   │   │       │       ├── destination-port <0-65535>
-│   │   │       │       ├── ether-type <value>
-│   │   │       │       ├── inbound-bridge <value>
+│   │   │       │       ├── ether-type <ether-type>
+│   │   │       │       ├── inbound-bridge <name>
 │   │   │       │       ├── inbound-interface <name>
 │   │   │       │       ├── inbound-link-group <0-4294967295>
-│   │   │       │       ├── outbound-bridge <value>
+│   │   │       │       ├── outbound-bridge <name>
 │   │   │       │       ├── outbound-interface <name>
 │   │   │       │       ├── outbound-link-group <0-4294967295>
 │   │   │       │       ├── packet-mark <0-4294967295>

@@ -6,7 +6,9 @@ that invalid configuration is rejected without changing running or native state.
 
 Examples include FRR running configuration, nftables rules and objects, kernel
 link/address settings, sysctl values, Kea configuration, Chrony directives,
-and Podman inspection data. Expected values are independent of nVyR's renderer.
+and installed Podman Quadlets and network definitions. Container settings can be
+checked as soon as the Quadlet is written. Functional tests check the resulting
+process, interfaces, and traffic. Expected values are independent of nVyR's renderer.
 
 Smoketests do not wait for BGP sessions or route exchange, send packets to prove
 firewall verdicts, acquire DHCP leases, test container workloads, or exercise

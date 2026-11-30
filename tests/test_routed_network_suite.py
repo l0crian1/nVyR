@@ -5,6 +5,7 @@ from copy import deepcopy
 import ipaddress
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import create_autospec
 
 import pytest
 
@@ -33,7 +34,8 @@ def test_combined_configuration(local_session, monkeypatch):
                    'addresses': ['198.18.210.1', '2001:db8:210::1', 'fe80::980']},
     })
     monkeypatch.setattr(geoip, 'manager', SimpleNamespace(apply=lambda *args, **kwargs: None))
-    monkeypatch.setattr(domain_groups, 'manager', SimpleNamespace(prepare=lambda *args: ('', None)))
+    prepare = create_autospec(domain_groups.manager.prepare, return_value=('', None))
+    monkeypatch.setattr(domain_groups.manager, 'prepare', prepare)
     local_session.set('set protocols static route 0.0.0.0/0 next-hop 10.0.101.1')
     local_session.commit()
     routed_network.configure(local_session)

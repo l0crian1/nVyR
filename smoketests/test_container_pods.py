@@ -1,7 +1,5 @@
 """Pods share network attachments while retaining independent workload settings."""
 
-import json
-
 import pytest
 
 
@@ -10,9 +8,9 @@ if __name__ == '__main__':
     raise SystemExit(pytest.main([__file__, '-v', '-s', *sys.argv[1:]]))
 
 
-from nvyr.helpers.process import cmd
-from smoketests.assertions import assert_config_commit_rejected, assert_container_running, assert_equal, assert_raises
-from smoketests.container_support import container_environment, container_suite, idle_container, image
+from nvyr.helpers.container_config import network_unit_name, pod_unit_name
+from smoketests.assertions import assert_config_commit_rejected, assert_raises
+from smoketests.container_support import container_environment, container_suite, idle_container, image, quadlet
 
 
 def test_ipv6_pod_attachment(config, image):
@@ -23,10 +21,10 @@ def test_ipv6_pod_attachment(config, image):
     idle_container(config)
     config.set('set container name NVYRSMOKE pod NVYRPOD')
     config.commit()
-    assert_container_running('NVYRSMOKE')
-    pod = json.loads(cmd(['podman', 'pod', 'inspect', 'NVYRPOD']))[0]
-    infra = json.loads(cmd(['podman', 'inspect', pod['InfraContainerID']]))[0]
-    assert_equal(infra['NetworkSettings']['Networks']['NVYRSMOKE']['GlobalIPv6Address'], 'fd00:230::10')
+
+    network = network_unit_name('NVYRSMOKE')
+    assert quadlet('pod', 'NVYRPOD')['Network'] == [f'{network}.network:host_interface_name=pd-NVYRPOD-0,ip6=fd00:230::10']
+    assert quadlet()['Pod'] == [pod_unit_name('NVYRPOD') + '.pod']
 
 
 def test_pod_multiple_attachments(config, image):
@@ -39,9 +37,10 @@ def test_pod_multiple_attachments(config, image):
     idle_container(config)
     config.set('set container name NVYRSMOKE pod NVYRPOD')
     config.commit()
-    assert_container_running('NVYRSMOKE')
-    assert_equal(json.loads(cmd(['ip', '-j', 'link', 'show', 'pd-NVYRPOD-0']))[0]['master'], 'pd-NVYRSMOKE')
-    assert_equal(json.loads(cmd(['ip', '-j', 'link', 'show', 'pd-NVYRPOD-9']))[0]['master'], 'pd-NVYRSMOKE2')
+
+    first = network_unit_name('NVYRSMOKE') + '.network:host_interface_name=pd-NVYRPOD-0'
+    second = network_unit_name('NVYRSMOKE2') + '.network:host_interface_name=pd-NVYRPOD-9'
+    assert set(quadlet('pod', 'NVYRPOD')['Network']) == {first, second}
 
 
 def test_pod_name_collision_rejected(config):

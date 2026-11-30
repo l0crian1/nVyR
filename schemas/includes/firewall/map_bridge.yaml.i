@@ -49,16 +49,22 @@ include_schema:
     /children/entry/children/inbound-bridge:
       kind: leaf_node
       description: Value for inbound bridge
+      hints:
+        name: Exact inbound bridge name, for example br0
       validators:
         regex: {pattern: '[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,14}'}
     /children/entry/children/outbound-bridge:
       kind: leaf_node
       description: Value for outbound bridge
+      hints:
+        name: Exact outbound bridge name, for example br0
       validators:
         regex: {pattern: '[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,14}'}
     /children/entry/children/ether-type:
       kind: leaf_node
       description: Value for ether type
+      hints:
+        ether-type: ipv4, ipv6, arp, vlan, 802.1ad or a hexadecimal EtherType such as 0x0800
       validators:
         regex:
           pattern: (ipv4|ipv6|arp|vlan|802\.1ad|0x[0-9A-Fa-f]{4})
@@ -70,30 +76,40 @@ include_schema:
         operation:
           kind: leaf_node
           description: Value for ARP operation
+          hints:
+            operation: request, reply or a numeric opcode (0-65535)
           validators:
             regex:
               pattern: (request|reply|[0-9]{1,4}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])
         sender-address:
           kind: leaf_node
           description: Value for ARP sender address
+          hints:
+            ipv4-address: IPv4 address in the ARP sender field
           validators:
             address:
               version: 4
         target-address:
           kind: leaf_node
           description: Value for ARP target address
+          hints:
+            ipv4-address: IPv4 address in the ARP target field
           validators:
             address:
               version: 4
         sender-mac:
           kind: leaf_node
           description: Value for ARP sender mac
+          hints:
+            mac-address: Ethernet address in the ARP sender field
           validators:
             mac:
               unicast: false
         target-mac:
           kind: leaf_node
           description: Value for ARP target mac
+          hints:
+            mac-address: Ethernet address in the ARP target field
           validators:
             mac:
               unicast: false

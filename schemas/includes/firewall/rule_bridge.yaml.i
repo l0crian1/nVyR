@@ -128,6 +128,8 @@ include_schema:
       multi: true
       negatable: true
       description: Match the inbound bridge device
+      hints:
+        name: Receiving bridge name or trailing prefix wildcard (br*)
       validators:
         interface-match: {}
       suggestors:
@@ -137,6 +139,8 @@ include_schema:
       multi: true
       negatable: true
       description: Match the outbound bridge device
+      hints:
+        name: Transmitting bridge name or trailing prefix wildcard (br*)
       validators:
         interface-match: {}
       suggestors:
@@ -160,6 +164,8 @@ include_schema:
           kind: leaf_node
           negatable: true
           description: ARP opcode
+          hints:
+            operation: request, reply or a numeric opcode (0-65535)
           validators:
             mode: OR
             list: {values: request reply}
@@ -168,24 +174,32 @@ include_schema:
           kind: leaf_node
           negatable: true
           description: ARP sender address
+          hints:
+            ipv4-address: IPv4 address in the ARP sender field
           validators:
             address: {version: 4}
         sender-mac:
           kind: leaf_node
           negatable: true
           description: ARP sender mac
+          hints:
+            mac-address: Ethernet address in the ARP sender field
           validators:
             mac: {unicast: false}
         target-address:
           kind: leaf_node
           negatable: true
           description: ARP target address
+          hints:
+            ipv4-address: IPv4 address in the ARP target field
           validators:
             address: {version: 4}
         target-mac:
           kind: leaf_node
           negatable: true
           description: ARP target mac
+          hints:
+            mac-address: Ethernet address in the ARP target field
           validators:
             mac: {unicast: false}
     /children/ipv4:
@@ -213,6 +227,8 @@ include_schema:
           multi: true
           negatable: true
           description: Differentiated services code point
+          hints:
+            0-63: DSCP value or inclusive range
           validators:
             integer-range: {minimum: 0, maximum: 63, allow_range: true}
         source-address:
@@ -220,18 +236,24 @@ include_schema:
           negatable: true
           strip_kind: ipv4
           description: Source IPV4 address or prefix
+          hints:
+            address: IPv4 host address or network prefix
           validators:
             address: {version: 4}
           children:
             mask:
               kind: leaf_node
               description: Address bitmask
+              hints:
+                mask: Bitmask in the same address family as the match
               validators:
                 ipv4-address: {}
         source-address-group:
           kind: leaf_node
           negatable: true
           description: Source IPV4 address group
+          hints:
+            name: Configured IPv4 address group
           depends: firewall-address-group-ipv4
           validators:
             regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
@@ -241,6 +263,8 @@ include_schema:
           kind: leaf_node
           negatable: true
           description: Source IPV4 domain group
+          hints:
+            name: Configured IPv4 domain group
           depends: firewall-domain-group-ipv4
           validators:
             regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
@@ -251,18 +275,24 @@ include_schema:
           negatable: true
           strip_kind: ipv4
           description: Destination IPV4 address or prefix
+          hints:
+            address: IPv4 host address or network prefix
           validators:
             address: {version: 4}
           children:
             mask:
               kind: leaf_node
               description: Address bitmask
+              hints:
+                mask: Bitmask in the same address family as the match
               validators:
                 ipv4-address: {}
         destination-address-group:
           kind: leaf_node
           negatable: true
           description: Destination IPV4 address group
+          hints:
+            name: Configured IPv4 address group
           depends: firewall-address-group-ipv4
           validators:
             regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
@@ -272,6 +302,8 @@ include_schema:
           kind: leaf_node
           negatable: true
           description: Destination IPV4 domain group
+          hints:
+            name: Configured IPv4 domain group
           depends: firewall-domain-group-ipv4
           validators:
             regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
@@ -315,6 +347,8 @@ include_schema:
           multi: true
           negatable: true
           description: Differentiated services code point
+          hints:
+            0-63: DSCP value or inclusive range
           validators:
             integer-range: {minimum: 0, maximum: 63, allow_range: true}
         source-address:
@@ -322,18 +356,24 @@ include_schema:
           negatable: true
           strip_kind: ipv6
           description: Source IPV6 address or prefix
+          hints:
+            address: IPv6 host address or network prefix
           validators:
             address: {version: 6}
           children:
             mask:
               kind: leaf_node
               description: Address bitmask
+              hints:
+                mask: Bitmask in the same address family as the match
               validators:
                 ipv6-address: {}
         source-address-group:
           kind: leaf_node
           negatable: true
           description: Source IPV6 address group
+          hints:
+            name: Configured IPv6 address group
           depends: firewall-address-group-ipv6
           validators:
             regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
@@ -343,6 +383,8 @@ include_schema:
           kind: leaf_node
           negatable: true
           description: Source IPV6 domain group
+          hints:
+            name: Configured IPv6 domain group
           depends: firewall-domain-group-ipv6
           validators:
             regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
@@ -353,18 +395,24 @@ include_schema:
           negatable: true
           strip_kind: ipv6
           description: Destination IPV6 address or prefix
+          hints:
+            address: IPv6 host address or network prefix
           validators:
             address: {version: 6}
           children:
             mask:
               kind: leaf_node
               description: Address bitmask
+              hints:
+                mask: Bitmask in the same address family as the match
               validators:
                 ipv6-address: {}
         destination-address-group:
           kind: leaf_node
           negatable: true
           description: Destination IPV6 address group
+          hints:
+            name: Configured IPv6 address group
           depends: firewall-address-group-ipv6
           validators:
             regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
@@ -374,6 +422,8 @@ include_schema:
           kind: leaf_node
           negatable: true
           description: Destination IPV6 domain group
+          hints:
+            name: Configured IPv6 domain group
           depends: firewall-domain-group-ipv6
           validators:
             regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
@@ -386,6 +436,8 @@ include_schema:
         ipv4:
           kind: leaf_node
           description: Dynamic IPV4 address group
+          hints:
+            name: Configured dynamic IPv4 address group to update
           depends: firewall-address-group-ipv4
           validators:
             regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
@@ -394,6 +446,8 @@ include_schema:
         ipv6:
           kind: leaf_node
           description: Dynamic IPV6 address group
+          hints:
+            name: Configured dynamic IPv6 address group to update
           depends: firewall-address-group-ipv6
           validators:
             regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
@@ -406,6 +460,8 @@ include_schema:
         ipv4:
           kind: leaf_node
           description: Dynamic IPV4 address group
+          hints:
+            name: Configured dynamic IPv4 address group to update
           depends: firewall-address-group-ipv4
           validators:
             regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
@@ -414,6 +470,8 @@ include_schema:
         ipv6:
           kind: leaf_node
           description: Dynamic IPV6 address group
+          hints:
+            name: Configured dynamic IPv6 address group to update
           depends: firewall-address-group-ipv6
           validators:
             regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}

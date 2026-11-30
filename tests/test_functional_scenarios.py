@@ -30,7 +30,9 @@ def test_functional_helpers_are_defined():
 
 def test_containers_and_pods_can_coexist(local_session):
     """Combined workloads must pass real cross-network and attachment verification."""
-    for filename, expected_names in (('containers.conf', 26), ('pods.conf', 32)):
+    expected_containers = set()
+    expected_pods = set()
+    for filename in ('containers.conf', 'pods.conf'):
         text = (ROOT / 'functionaltests/configs' / filename).read_text()
         for token, value in {'@IMAGE@': 'alpine', '@ENV@': 'test.env', '@VOLUME@': 'volume', '@HOSTFILE@': '/run/test-file',
                              '@TCP_PORT@': '18200', '@UDP_PORT@': '18201'}.items():
@@ -38,13 +40,17 @@ def test_containers_and_pods_can_coexist(local_session):
         for command in text.splitlines():
             if command and not command.startswith('#'):
                 local_session.set(command)
+                if command.startswith('set container name '):
+                    expected_containers.add(command.split()[3])
+                elif command.startswith('set container pod '):
+                    expected_pods.add(command.split()[3])
 
         candidate = local_session.get_config(source='candidate')
-        assert len(candidate['container']['name']) == expected_names
+        assert set(candidate['container']['name']) == expected_containers
 
     configuration = candidate['container']
     verify_container(configuration, vrfs=candidate.get('vrf', {}).get('name', {}))
-    assert len(configuration['pod']) == 4
+    assert expected_pods and set(configuration['pod']) == expected_pods
 
 
 def test_interface_batch_commands_verify(local_session):
@@ -73,7 +79,8 @@ def test_container_observations_do_not_reconfigure():
     """Only deliberate lifecycle mutations should commit during individual container cases."""
     mutations = {'test_disable_and_reenable', 'test_unrelated_commit_preserves_workload',
                  'test_network_edit_recreates_attached_workload', 'test_persistent_volume_survives_recreation',
-                 'test_resource_overrides_and_removal', 'test_restart_container'}
+                 'test_resource_overrides_and_removal', 'test_restart_container',
+                 'test_container_capability', 'test_container_identity'}
     path = ROOT / 'functionaltests/workloads/test_container.py'
     for function in ast.parse(path.read_text()).body:
         if (isinstance(function, ast.FunctionDef) and function.name.startswith('test_')

@@ -8,10 +8,27 @@ import tempfile
 
 import pytest
 
+from nvyr.config_scripts.container import QUADLETS
+from nvyr.helpers.container_config import network_unit_name, pod_unit_name, unit_name
 from nvyr.helpers.process import cmd
 from nvyr.tree import lookup
 from smoketests.assertions import assert_false, assert_not_in
 from smoketests.support import prepared_test
+
+
+def quadlet(kind='container', name='NVYRSMOKE'):
+    """Read the installed workload section, preserving repeated directives in order."""
+    unit = {'container': unit_name, 'pod': pod_unit_name, 'network': network_unit_name}[kind](name)
+    path = QUADLETS / f'{unit}.{kind}'
+    settings = {}
+    section = None
+    for line in path.read_text().splitlines():
+        if line.startswith('['):
+            section = line.strip('[]')
+        elif section == kind.title() and '=' in line:
+            key, value = line.split('=', 1)
+            settings.setdefault(key, []).append(value)
+    return settings
 
 
 def idle_container(config, *, entrypoint=False):

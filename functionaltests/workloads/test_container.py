@@ -248,13 +248,51 @@ def test_restart_disabled_container_rejected():
     assert_equal(json.loads(container_commands.show(name='CTNOREST', raw=True))[0]['state'], 'Disabled')
 
 
-def test_container_capability():
-    """No-new-privileges preserves explicitly granted network administration rights."""
+def test_container_capability(config):
+    """Check granted capabilities, dropping defaults, and restoring the image's normal policy."""
     cmd(['podman', 'exec', 'CTCAP', 'ip', 'link', 'add', 'test0', 'type', 'dummy'])
     link = json.loads(cmd(['podman', 'inspect', 'CTCAP']))[0]
     assert_in('CAP_NET_ADMIN', link['EffectiveCaps'])
     status = cmd(['podman', 'exec', 'CTCAP', 'cat', '/proc/1/status'])
     assert_in('NoNewPrivs:\t1', status)
+
+    config.set('set container name CTCAP capability none')
+    config.commit()
+    restricted = assert_container_running('CTCAP')
+    assert restricted['EffectiveCaps'] == restricted['BoundingCaps'] == ['CAP_NET_ADMIN']
+
+    config.delete('delete container name CTCAP capability net-admin')
+    config.commit()
+    dropped = assert_container_running('CTCAP')
+    assert not dropped['EffectiveCaps'] and not dropped['BoundingCaps']
+
+    config.delete('delete container name CTCAP capability none')
+    config.set('set container name CTCAP capability net-admin')
+    config.delete('delete container name CTCAP no-new-privileges')
+    config.commit()
+    restored = assert_container_running('CTCAP')
+    assert set(restored['EffectiveCaps']) == set(link['EffectiveCaps'])
+    assert set(restored['BoundingCaps']) == set(link['BoundingCaps'])
+    assert 'NoNewPrivs:\t0' in cmd(['podman', 'exec', 'CTCAP', 'cat', '/proc/1/status'])
+
+
+def test_container_identity(config):
+    """Explicit IDs, a group-only override, and image defaults reach the running process."""
+    assert cmd(['podman', 'exec', 'CTIDENTITY', 'id', '-u']).strip() == '1234'
+    assert cmd(['podman', 'exec', 'CTIDENTITY', 'id', '-g']).strip() == '5678'
+
+    config.set('set container name CTIDENTITY uid auto')
+    config.commit()
+    group_only = assert_container_running('CTIDENTITY')
+    image = json.loads(cmd(['podman', 'image', 'inspect', group_only['Image']]))[0]
+    image_user = image['Config'].get('User') or ''
+    user = image_user.split(':', 1)[0] or '0'
+    assert group_only['Config']['User'] == f'{user}:5678'
+    assert cmd(['podman', 'exec', 'CTIDENTITY', 'id', '-g']).strip() == '5678'
+
+    config.set('set container name CTIDENTITY gid auto')
+    config.commit()
+    assert assert_container_running('CTIDENTITY')['Config']['User'] == image_user
 
 
 def test_ipv6_static_attachment():

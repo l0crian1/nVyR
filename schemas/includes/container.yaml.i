@@ -412,6 +412,8 @@ container:
             retries:
               kind: leaf_node
               description: Consecutive failures before marking the container unhealthy
+              hints:
+                1-2147483647: Number of consecutive failed health checks
               validators:
                 integer-range: {minimum: 1, maximum: 2147483647}
 
