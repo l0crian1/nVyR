@@ -70,7 +70,7 @@ def test_comprehensive_configuration_and_restore(controller, engine, session, mo
         subnet['gateway']
         for network in containers['network'].values()
         for subnet in network['subnet'].values()
-        if 'disable-dns' not in network
+        if 'disable-dns' not in network and 'gateway' in subnet
     }
     resolvers = containers['name']['BOOTBOX']['name-server']
     assert resolvers == ['1.1.1.1']

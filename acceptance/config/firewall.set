@@ -1,4 +1,9 @@
 # Global behavior, flow enrollment, named state and interface identity.
+set firewall bridge forward filter rule 41975 inbound-bridge pd-BOOTNET
+set firewall bridge forward filter rule 41975 inbound-interface-kind veth outbound-interface-kind veth
+set firewall bridge forward filter rule 41975 ipv4 source-address 198.18.203.10
+set firewall bridge forward filter rule 41975 ipv4 destination-address 198.18.203.20
+set firewall bridge forward filter rule 41975 protocol icmp counter action drop
 set firewall global-options counter
 set firewall global-options last-used
 set firewall global-options connection-accounting

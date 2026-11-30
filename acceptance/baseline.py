@@ -13,11 +13,12 @@ from acceptance.checks import CHECKS
 
 
 CONFIG = Path(__file__).parent / 'config'
-CONFIG_FILES = ('interfaces.set', 'macsec.set', 'wireguard.set', 'routing.set', 'ospf.set', 'rip.set', 'isis.set', 'mpls.set', 'vpn.set', 'evpn.set', 'services.set', 'firewall.set')
+CONFIG_FILES = ('interfaces.set', 'macsec.set', 'wireguard.set', 'tunnels.set', 'routing.set', 'ospf.set', 'rip.set', 'isis.set', 'mpls.set', 'vpn.set', 'evpn.set', 'services.set', 'container-networks.set', 'firewall.set')
 LINKS = ('BOOTLEFT', 'BOOTRIGHT', 'BOOTVPN', 'dum992', 'dum995', 'dum996', 'dum997', 'dum998',
          'dum999', 'veth993', 'veth994', 'veth995', 'veth997', 'br994', 'br995', 'bond995', 'dum994',
          'br992', 'br992.10', 'br992.4000', 'vxlan992', 'macvlan992', 'macsec973', 'macsec974', 'veth973', 'veth974', 'br993', 'veth981', 'veth982', 'veth983', 'veth984', 'wg995', 'wg996',
-         'pd-BOOTNET', 'pd-BOOTVRF', 'pd-BOOTBOX-0', 'pd-BOOTBOX-1', 'pd-BOOTPOD-0')
+         'tun975', 'tun976', 'tun977', 'tun978', 'br975', 'br975.95', 'veth977', 'veth977.96', 'veth978', 'veth978.96',
+         'pd-BOOTNET', 'pd-BOOTVRF', 'pd-BOOTBOX-0', 'pd-BOOTBOX-1', 'pd-BOOTPOD-0', 'pd-BOOTEDGE-0')
 TABLES = (41995, 41996, 40988)
 PREFIXES = ('198.18.192.0/19', '2001:db8:610::/48') + tuple(
     f'2001:db8:{number}::/64' for number in range(192, 213))
@@ -144,14 +145,15 @@ def preflight(configuration, options):
     # Confirm the exact image is already available; acceptance never pulls at boot.
     cmd(['podman', 'image', 'inspect', options['image']])
     containers = json.loads(cmd(['podman', 'ps', '-a', '--format', 'json']))
-    if any(set(item.get('Names', [])) & {'BOOTBOX', 'BOOTAPP', 'BOOTCACHE', 'BOOTPOD', 'BOOTPOD-infra'}
+    workload_names = {'BOOTBOX', 'BOOTAPP', 'BOOTCACHE', 'BOOTPOD', 'BOOTPOD-infra', 'BOOTEDGE', 'BOOTCHILD'}
+    if any(set(item.get('Names', [])) & workload_names
            for item in containers):
         raise ValueError('An acceptance container already exists')
     pods = json.loads(cmd(['podman', 'pod', 'ps', '--format', 'json']))
-    if any(item['Name'] in {'BOOTPOD', 'BOOTAPP', 'BOOTCACHE', 'BOOTBOX'} for item in pods):
+    if any(item['Name'] in workload_names for item in pods):
         raise ValueError('An acceptance pod already exists')
     networks = json.loads(cmd(['podman', 'network', 'ls', '--format', 'json']))
-    if any(item.get('name', item.get('Name')) in ('BOOTNET', 'BOOTVRF') for item in networks):
+    if any(item.get('name', item.get('Name')) in ('BOOTNET', 'BOOTVRF', 'BOOTHOST', 'BOOTMAC', 'BOOTIP') for item in networks):
         raise ValueError('An acceptance container network already exists')
 
 

@@ -67,7 +67,7 @@ def fake_agent(tmp_path, monkeypatch):
     monkeypatch.setattr(agent.baseline, 'preflight', lambda value, options: None)
     monkeypatch.setattr(agent.baseline, 'configure', configure)
     monkeypatch.setattr(agent.baseline, 'prepare_assets', lambda options: None)
-    snapshot = {'firewall': {}, 'routing': [], 'vrf_conntrack': {}, 'dhcpv6_duid': '00:04:01'}
+    snapshot = {'firewall': {}, 'routing': [], 'vrf_conntrack': {}, 'bridge_firewall': {}, 'dhcpv6_duid': '00:04:01'}
     monkeypatch.setattr(agent.snapshots, 'capture', lambda: deepcopy(snapshot))
     monkeypatch.setattr(agent, 'observations', lambda options: [{'check': 'native', 'status': 'PASSED'}])
     return SimpleNamespace(directory=directory, state=state, saved=saved, original_bytes=original_bytes)
@@ -128,18 +128,24 @@ def test_agent_reports_all_postboot_failures(fake_agent, monkeypatch):
     with pytest.raises(AssertionError, match='running_configuration, vrf'):
         agent.verify(fake_agent.directory)
     result = agent.read_record(fake_agent.directory, 'after.json')
-    assert [check['status'] for check in result['checks']] == ['FAIL', 'PASSED', 'FAIL', 'PASSED', 'PASSED', 'PASSED', 'PASSED']
+    assert {check['check']: check['status'] for check in result['checks']} == {
+        'running_configuration': 'FAIL', 'saved_configuration': 'PASSED', 'vrf': 'FAIL',
+        'firewall_native_configuration': 'PASSED', 'routing_native_configuration': 'PASSED',
+        'vrf_conntrack_native_configuration': 'PASSED', 'dhcpv6_duid_native_configuration': 'PASSED',
+        'bridge_firewall_native_configuration': 'PASSED',
+    }
     assert not (fake_agent.directory / 'restored.json').exists()
 
 
-def test_native_policy_drift_fails_even_when_configuration_matches(fake_agent, monkeypatch):
+@pytest.mark.parametrize('subsystem', ['firewall', 'bridge_firewall'])
+def test_native_policy_drift_fails_even_when_configuration_matches(fake_agent, monkeypatch, subsystem):
     """A missing installed rule cannot hide behind an unchanged configuration dictionary."""
     agent.prepare(fake_agent.directory, OPTIONS)
     fake_agent.state['boot'] = 'after'
-    changed = agent.snapshots.capture() | {'firewall': {'missing': 'rule'}}
+    changed = agent.snapshots.capture() | {subsystem: {'missing': 'rule'}}
     monkeypatch.setattr(agent.snapshots, 'capture', lambda: changed)
 
-    with pytest.raises(AssertionError, match='firewall_native_configuration'):
+    with pytest.raises(AssertionError, match=f'{subsystem}_native_configuration'):
         agent.verify(fake_agent.directory)
     assert (fake_agent.directory / 'after-native.json').is_file()
     assert not (fake_agent.directory / 'restored.json').exists()

@@ -7,8 +7,8 @@ import socket
 import uuid
 
 from nvyr.config_session import ConfigurationSession
-from nvyr.helpers import cpu_settings, dhcp_hosts, kea, logging_runtime
-from nvyr.helpers.process import cmd
+from nvyr.helpers import container_config, cpu_settings, dhcp_hosts, kea, logging_runtime
+from nvyr.helpers.process import cmd, rc_cmd
 from nvyr.helpers.interfaces import manager
 from nvyr.tree import lookup
 from smoketests.assertions import (
@@ -483,6 +483,66 @@ def check_container_network_ipv6(options):
     assert_equal(container['NetworkSettings']['Networks']['BOOTNET']['GlobalIPv6Address'], '2001:db8:203::10')
 
 
+def workload_net(name):
+    """Run the router's network tools inside the live workload's network namespace."""
+    pid = assert_container_running(name)['State']['Pid']
+    return ['nsenter', '-t', str(pid), '-n']
+
+
+def check_container_routes(options):
+    net = workload_net('BOOTBOX')
+    defaults = json.loads(cmd([*net, 'ip', '-j', '-4', 'route', 'show', 'default']))
+    assert_equal({(r['dev'], r['gateway'], r['metric']) for r in defaults},
+                 {('primary0', '198.18.203.1', 100), ('guest0', '198.18.204.1', 200)})
+    for destination, device, gateway in [('192.0.2.42', 'primary0', '198.18.203.1'),
+                                          ('198.18.211.1', 'guest0', '198.18.204.1')]:
+        route, = json.loads(cmd([*net, 'ip', '-j', 'route', 'get', destination]))
+        assert_equal((route['dev'], route['gateway']), (device, gateway))
+
+
+def check_container_direct_networks(options):
+    net = workload_net('BOOTEDGE')
+    assert_bridge_vlans('pd-BOOTEDGE-0', {95: (True, True)})
+    links = {link['ifname']: link for link in json.loads(cmd([*net, 'ip', '-j', '-d', 'addr', 'show']))}
+    with ConfigurationSession() as config:
+        generated = config.get_config()['container']['name']['BOOTEDGE']['network']['BOOTMAC']['mac-address']
+    assert_equal(links['mac0']['address'], generated)
+    assert_equal(links['ip0']['address'], Path('/sys/class/net/veth977.96/address').read_text().strip())
+    for dev, kind, subnet in [('access0', 'veth', 218), ('mac0', 'macvlan', 219), ('ip0', 'ipvlan', 220)]:
+        link = links[dev]
+        assert_equal(link['linkinfo']['info_kind'], kind)
+        assert_in(f'198.18.{subnet}.30', [addr['local'] for addr in link['addr_info']])
+        cmd([*net, 'ping', '-I', dev, '-c', '1', '-W', '2', f'198.18.{subnet}.1'])
+
+
+def check_container_dependency(options):
+    child = assert_container_running('BOOTCHILD')
+    provider = assert_container_running('BOOTEDGE')
+    assert_equal(Path(f"/proc/{child['State']['Pid']}/ns/net").stat().st_ino,
+                 Path(f"/proc/{provider['State']['Pid']}/ns/net").stat().st_ino)
+    assert_equal(assert_container_running('BOOTBOX')['State']['Health']['Status'], 'healthy')
+    for relation in ('Requires', 'After'):
+        units = cmd(['systemctl', 'show', container_config.unit_name('BOOTCHILD') + '.service', '-P', relation])
+        assert_in(container_config.unit_name('BOOTBOX') + '.service', units.split())
+
+
+def check_bridge_firewall_packets(options):
+    """The same bridge ports must deliver IPv6 and count the dropped IPv4 probe."""
+    def drops():
+        chain = json.loads(cmd(['nft', '-j', 'list', 'chain', 'bridge', 'nvyr_filter', 'bridge_forward']))
+        rule = next(row['rule'] for row in chain['nftables']
+                    if row.get('rule', {}).get('comment', '').startswith('41975|'))
+        return next(expr['counter']['packets'] for expr in rule['expr'] if 'counter' in expr)
+
+    net = workload_net('BOOTBOX')
+    assert_container_running('BOOTAPP')
+    cmd([*net, 'ping', '-6', '-I', 'primary0', '-c', '1', '-W', '2', '2001:db8:203::20'])
+    before = drops()
+    status, output = rc_cmd([*net, 'ping', '-4', '-I', 'primary0', '-c', '1', '-W', '1', '198.18.203.20'])
+    assert_equal(status, 1, msg=output)
+    assert drops() > before, 'The switched IPv4 probe missed bridge forward rule 41975'
+
+
 def check_container_persistence(options):
     """Read the preboot sentinel through the mount; verification never creates it."""
     assert_equal(cmd(['podman', 'exec', 'BOOTBOX', 'cat', '/data/sentinel']).strip(), options['assets'])
@@ -952,7 +1012,17 @@ def check_wireguard(options):
     assert_operational_output('show wireguard wg995 peer boot detail', 'Allowed IPs', '198.18.212.2/32')
 
 
+def check_tunnel_forwarding(options):
+    """Prove both tunnel endpoints forward across the VRF underlay after replay."""
+    for left, right, kind, destination in [('tun975', 'tun976', 'gre', '198.18.215.2'),
+                                           ('tun977', 'tun978', 'ipip', '198.18.216.2')]:
+        assert_link(left, kind=kind, master='BOOTRIGHT', up=True)
+        assert_link(right, kind=kind, master='BOOTLEFT', up=True)
+        cmd(['ip', 'vrf', 'exec', 'BOOTRIGHT', 'ping', '-I', left, '-c', '2', '-W', '2', destination])
+
+
 CHECKS = (
+    check_tunnel_forwarding,
     check_macsec,
     check_evpn,
     check_wireguard,
@@ -976,7 +1046,8 @@ CHECKS = (
     check_dhcp_hostfile_hook, check_dhcp_ha, check_dhcp_client_lease, check_dhcpv6_delegation,
     check_container_workload, check_container_network_ipv4,
     check_container_network_ipv6, check_container_persistence, check_container_pod,
-    check_firewall_table,
+    check_container_routes, check_container_direct_networks, check_container_dependency,
+    check_firewall_table, check_bridge_firewall_packets,
     check_firewall_ipv4_rules, check_firewall_ipv6_rules, check_firewall_ipv4_dynamic,
     check_firewall_ipv6_dynamic, check_firewall_zones_ipv4, check_firewall_zones_ipv6,
     check_firewall_raw, check_firewall_named_state, check_firewall_flowtable, check_nat,

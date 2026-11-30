@@ -1,0 +1,31 @@
+# The router bridge keeps its ordinary PVID 1. Only VLAN 95 belongs on the workload port.
+set interfaces bridge br975 vlan-filtering
+set interfaces bridge br975 vlan 95 local
+set interfaces bridge br975 vif 95 address 198.18.218.1/24
+set container network BOOTHOST driver host-bridge source-interface br975
+set container network BOOTHOST driver host-bridge access-vlan 95
+set container network BOOTHOST disable-dns
+set container network BOOTHOST subnet 198.18.218.0/24 gateway 198.18.218.1
+
+# Both direct drivers have a reachable upstream on a veth peer, independent of the lab switch.
+set interfaces virtual-ethernet veth977 peer-name veth978
+set interfaces virtual-ethernet veth977 vif 96
+set interfaces virtual-ethernet veth978 peer-name veth977 address 198.18.219.1/24
+set interfaces virtual-ethernet veth978 vif 96 address 198.18.220.1/24
+set container network BOOTMAC driver macvlan source-interface veth977
+set container network BOOTMAC subnet 198.18.219.0/24 allocation-range 198.18.219.30/32
+set container network BOOTIP driver ipvlan source-interface veth977.96
+set container network BOOTIP subnet 198.18.220.0/24 allocation-range 198.18.220.30/32
+
+set container name BOOTEDGE image @image
+set container name BOOTEDGE command sleep argument infinity
+set container name BOOTEDGE network BOOTHOST interface-name access0
+set container name BOOTEDGE network BOOTHOST address 198.18.218.30
+set container name BOOTEDGE network BOOTMAC interface-name mac0
+set container name BOOTEDGE network BOOTIP interface-name ip0
+
+set container name BOOTCHILD image @image
+set container name BOOTCHILD command sleep argument infinity
+set container name BOOTCHILD network-container BOOTEDGE
+set container name BOOTCHILD depends-on BOOTBOX required
+set container name BOOTCHILD depends-on BOOTBOX start-after

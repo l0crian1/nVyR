@@ -1,0 +1,14 @@
+# Two routing domains supply both ends of the same GRE and IPIP underlay.
+set interfaces tunnel tun975 encapsulation gre
+set interfaces tunnel tun975 source-address 198.18.209.1 remote-address 198.18.209.2 source-vrf BOOTLEFT
+set interfaces tunnel tun975 vrf BOOTRIGHT address 198.18.215.1/30
+set interfaces tunnel tun976 encapsulation gre
+set interfaces tunnel tun976 source-address 198.18.209.2 remote-address 198.18.209.1 source-vrf BOOTRIGHT
+set interfaces tunnel tun976 vrf BOOTLEFT address 198.18.215.2/30
+
+set interfaces tunnel tun977 encapsulation ipip mode any
+set interfaces tunnel tun977 source-address 198.18.209.1 remote-address 198.18.209.2 source-interface veth995.195
+set interfaces tunnel tun977 vrf BOOTRIGHT address 198.18.216.1/30
+set interfaces tunnel tun978 encapsulation ipip mode any
+set interfaces tunnel tun978 source-address 198.18.209.2 remote-address 198.18.209.1 source-interface veth997.195
+set interfaces tunnel tun978 vrf BOOTLEFT address 198.18.216.2/30

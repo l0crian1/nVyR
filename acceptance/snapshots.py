@@ -99,9 +99,10 @@ def vrf_conntrack(document, vrfs):
 def capture():
     """Read live daemon/kernel configuration, never our generated configuration files."""
     nftables = json.loads(cmd(['nft', '-s', '-n', '-j', 'list', 'table', 'inet', 'nvyr_filter']))
+    bridge = json.loads(cmd(['nft', '-s', '-n', '-j', 'list', 'table', 'bridge', 'nvyr_filter']))
     conntrack = json.loads(cmd(['nft', '-s', '-n', '-j', 'list', 'table', 'inet', 'nvyr_vrf_conntrack']))
     vrfs = [link['ifname'] for link in json.loads(cmd(['ip', '-j', '-d', 'link', 'show', 'type', 'vrf']))]
-    return {'firewall': firewall(nftables), 'vrf_conntrack': vrf_conntrack(conntrack, vrfs),
+    return {'firewall': firewall(nftables), 'bridge_firewall': firewall(bridge), 'vrf_conntrack': vrf_conntrack(conntrack, vrfs),
             'dhcpv6_duid': {name: json.loads(cmd(['dhcp6.nvyr.op', 'show', '--interface', name, '--raw']))[name]['duid']
                            for name in ('br993', 'br994')},
             'routing': routing(cmd(['vtysh', '-c', 'show running-config']))}
@@ -110,7 +111,7 @@ def capture():
 def compare(before, after):
     """Produce separate failures and a bounded diff while retaining full snapshots on disk."""
     results = []
-    for subsystem in ('firewall', 'routing', 'vrf_conntrack', 'dhcpv6_duid'):
+    for subsystem in ('firewall', 'routing', 'vrf_conntrack', 'dhcpv6_duid', 'bridge_firewall'):
         previous = before[subsystem]
         current = after[subsystem]
         if subsystem == 'routing':

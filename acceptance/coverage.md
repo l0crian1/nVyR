@@ -12,6 +12,25 @@ IPv4 addresses and virtual-network traffic checks still run without a cable.
 
 ## Recent configuration additions
 
+### Tunnel interfaces, container networking and bridge filtering (0.6.0)
+
+The router sends traffic through a GRE pair with a front-door VRF and an IPIP
+pair bound to VLAN interfaces. Both probes run before and after reboot.
+
+Inside a dual-homed container, the runner checks both default-route metrics and
+asks Linux which gateway and interface it selects for a default destination and
+a more-specific route. A second container reaches three gateways over host-bridge,
+macvlan and ipvlan attachments. The runner checks the access port has only VLAN
+95, verifies the address allocation ranges and compares each direct attachment's
+MAC with its configured or inherited value. A dependent container must share
+its provider's network namespace and have the configured systemd dependencies
+on the health-checked service.
+
+On the Podman bridge, an IPv4 ICMP probe must fail and increment its specific
+bridge-forward drop rule. An IPv6 probe must reach the same pod over the same
+ports. The runner also compares the installed bridge firewall across reboot.
+These checks use local peers and require no upstream VLANs or DHCP servers.
+
 ### MACsec
 
 Two nVyR interfaces on a veth pair negotiate using the saved CAK and CKN before

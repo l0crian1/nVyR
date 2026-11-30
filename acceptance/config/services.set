@@ -142,6 +142,9 @@ set container network BOOTNET subnet 2001:db8:203::/64 gateway 2001:db8:203::1
 set container network BOOTNET mtu 1400
 set container network BOOTVRF subnet 198.18.204.0/24 gateway 198.18.204.1
 set container network BOOTVRF vrf BOOTRIGHT disable-dns mtu 1400
+set container network BOOTNET default-route-distance 100
+set container network BOOTVRF default-route-distance 200
+set container network BOOTVRF route 198.18.211.0/24 next-hop 198.18.204.1
 set container name BOOTBOX image @image
 set container name BOOTBOX entrypoint sleep argument infinity host-name boot-box
 set container name BOOTBOX memory 128m cpus 0.5 process-limit 64 restart-policy always
@@ -155,6 +158,10 @@ set container name BOOTBOX network BOOTNET address 2001:db8:203::10
 set container name BOOTBOX network BOOTNET alias boot-box
 set container name BOOTBOX network BOOTVRF id 1
 set container name BOOTBOX network BOOTVRF address 198.18.204.10
+set container name BOOTBOX network BOOTNET interface-name primary0
+set container name BOOTBOX network BOOTVRF interface-name guest0
+set container name BOOTBOX health-check command 'test -f /data/sentinel' interval 2s
+set container name BOOTBOX notify healthy
 # Aardvark forwards to this resolver; its own bridge gateway would cause a DNS loop.
 set container name BOOTBOX name-server 1.1.1.1
 set container name BOOTBOX environment-file @assets/environment
