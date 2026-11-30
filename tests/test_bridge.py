@@ -16,7 +16,7 @@ from nvyr.tree import ReadOnlyTree
 
 def context(values):
     return SimpleNamespace(effective={'interfaces': {'bridge': values, 'dummy': {'dum1': {}, 'dum2': {}}}},
-                           recovery=False)
+                           previous_effective={}, recovery=False)
 
 
 def test_anchored_bridge_vlan_and_member_configuration(controller, engine, session):

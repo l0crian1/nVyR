@@ -76,16 +76,21 @@ def test_access_vlan_survives_rejected_bridge_edit(config, image, request):
         config.commit()
 
         port = 'pd-NVYRSMOKE-0'
-        assert_container_running('NVYRSMOKE')
+        original_container = assert_container_running('NVYRSMOKE')['Id']
         assert_bridge_vlans(port, {95: (True, True)})
         ifindex = Path('/sys/class/net', port, 'ifindex')
         original_index = ifindex.read_text()
 
         config.delete('delete interfaces bridge br971 vlan-filtering')
         assert_config_commit_rejected(config, 'access-vlan requires vlan-filtering on br971')
-        assert_container_running('NVYRSMOKE')
+        assert_equal(assert_container_running('NVYRSMOKE')['Id'], original_container)
         assert_bridge_vlans(port, {95: (True, True)})
         assert_equal(ifindex.read_text(), original_index, msg='Rejected bridge edit recreated the workload port')
+
+        config.delete('delete container network NVYRSMOKE2 driver host-bridge access-vlan')
+        config.commit()
+        assert_equal(Path('/sys/class/net/br971/bridge/vlan_filtering').read_text().strip(), '0')
+        assert_container_running('NVYRSMOKE')
 
 
 def test_container_capability(config, image):

@@ -18,8 +18,9 @@ def test_referenced_bridge_requires_filtering_while_access_vlan_exists(local_ses
     with pytest.raises(ValidationError, match='referenced'):
         local_session.delete('delete interfaces bridge br0')
     local_session.delete('delete interfaces bridge br0 vlan-filtering')
-    with pytest.raises(CommitError, match='access-vlan requires vlan-filtering on br0'):
+    with pytest.raises(CommitError) as rejected:
         local_session.commit()
+    assert 'access-vlan requires vlan-filtering on br0' in rejected.value.result['results']['bridge']['error']
 
     local_session.delete('delete container network LAN driver host-bridge access-vlan')
     local_session.commit()

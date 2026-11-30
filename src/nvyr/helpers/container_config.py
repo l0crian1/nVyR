@@ -23,6 +23,15 @@ def host_bridge_segment(options, bridges):
     return parent, int(vlan)
 
 
+def verify_host_bridge_access_vlans(networks, unfiltered_bridges):
+    for name, network in networks.items():
+        options = network.get('driver', {}).get('host-bridge', {})
+        parent = options.get('source-interface')
+        # An access VLAN needs filtering on the router-owned bridge to isolate its ports.
+        if 'access-vlan' in options and parent in unfiltered_bridges:
+            raise ValidationError(f'container network {name}: access-vlan requires vlan-filtering on {parent}')
+
+
 def verify_ipvlan_parents(configuration, macvlans):
     """Catch router MACVLAN conflicts whichever side of the configuration changed."""
     parents = {profile.get('source-interface') for profile in macvlans.values()}

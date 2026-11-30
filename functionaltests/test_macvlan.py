@@ -107,7 +107,7 @@ def test_macvlan_edit_and_removal(tmp_path):
         bridge = {'mtu': '1450', 'vif': {'10': {'mtu': '1450'}}}
         profile = {'mode': 'vepa', 'source-interface': 'br0.10'}
         context = SimpleNamespace(effective={'interfaces': {'bridge': {'br0': bridge},
-                                                            'macvlan': {'macvlan0': profile}}})
+                                                            'macvlan': {'macvlan0': profile}}}, previous_effective={})
 
         def apply(manager):
             links = interface_macvlan.generate(interface_macvlan.get_config(context), context)

@@ -65,7 +65,7 @@ def exercise_peer(kind, peer, manager):
     l3 = {'address': ['198.51.100.1/30', '2001:db8:2::1/64'], 'vrf': 'BLUE',
           'ipv6': {'duplicate-address-detection': {'disable': True}}}
     tree = {'interfaces': {'tunnel': {'tun1': profile}}, 'vrf': {'name': {'WAN': {}, 'BLUE': {}}}}
-    context = SimpleNamespace(effective=tree, recovery=False)
+    context = SimpleNamespace(effective=tree, previous_effective={}, recovery=False)
     if tap:
         tree['interfaces']['bridge'] = {'br0': {'vlan-filtering': {}, 'mtu': '1380', 'vif': {'20': l3 | {'mtu': '1380'}},
                                                 'member': {'interface': {'tun1': {'vlan': {'20': {}}}}}}}

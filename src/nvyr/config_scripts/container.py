@@ -152,9 +152,6 @@ def verify_network_driver(network, path, bridges):
         # Unmanaged mode needs a configured Linux bridge as its attachment point.
         if source not in bridges:
             raise ValidationError(f'{path}: {source} must be a configured bridge')
-        # Netavark would otherwise enable filtering on the router-owned bridge.
-        if 'access-vlan' in options and 'vlan-filtering' not in bridges[source]:
-            raise ValidationError(f'{path}: access-vlan requires vlan-filtering on {source}')
 
     if network.get('ipam') == 'dhcp':
         # The DHCP proxy keys leases by MAC, which ipvlan endpoints share.
@@ -193,6 +190,7 @@ def verify(configuration, context):
     verify_registries(configuration)
 
     networks = lookup(configuration, ('network',), {})
+    config.verify_host_bridge_access_vlans(networks, {name for name, bridge in bridges.items() if 'vlan-filtering' not in bridge})
     config.verify_ipvlan_parents(configuration, macvlans)
     claimed = {}
     for name, network in networks.items():

@@ -5,6 +5,7 @@ from collections.abc import Mapping
 
 from nvyr.errors import ValidationError
 from nvyr.helpers import bridge_config, interfaces, netlink
+from nvyr.helpers.container_config import verify_host_bridge_access_vlans
 from nvyr.tree import lookup
 
 ROOT = ('interfaces', 'bridge')
@@ -12,6 +13,7 @@ ROOT = ('interfaces', 'bridge')
 
 def get_config(context):
     bridges = _transport_value(lookup(context.effective, ROOT, {}))
+    previous = lookup(context.previous_effective, ROOT, {})
     tunnels = lookup(context.effective, ('interfaces', 'vxlan'), {})
     for bridge in bridges.values():
         for port, member in lookup(bridge, ('member', 'interface'), {}).items():
@@ -22,6 +24,9 @@ def get_config(context):
                     member.setdefault('vlan', {}).setdefault(vid, {})
     return {
         'bridges': bridges,
+        'disabling-filtering': {name for name, bridge in bridges.items()
+                                if 'vlan-filtering' in previous.get(name, {}) and 'vlan-filtering' not in bridge},
+        'container-networks': lookup(context.effective, ('container', 'network'), {}),
         'tunnels': tunnels,
         'inventory': dict(interfaces.configured(context.effective)),
         'bond-members': interfaces.bond_members(context.effective),
@@ -246,6 +251,9 @@ def verify_bridges(configuration):
 
 def verify(configuration, context):
     verify_bridges(configuration)
+
+    # Reject disabling filtering before touching live ports that still require an access VLAN.
+    verify_host_bridge_access_vlans(configuration['container-networks'], configuration['disabling-filtering'])
 
     # Preflight the same link definitions used by apply, including native ownership checks.
     links = link_definitions(configuration)

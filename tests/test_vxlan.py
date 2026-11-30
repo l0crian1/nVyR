@@ -14,7 +14,7 @@ def context(profile):
     return SimpleNamespace(effective=ReadOnlyTree({'interfaces': {
         'vxlan': {'vxlan1': profile}, 'dummy': {'dum0': {}},
         'bridge': {'br0': {'vlan-filtering': {}, 'member': {'interface': {'vxlan1': {}, 'dum0': {}}}}},
-    }}), recovery=False)
+    }}), previous_effective={}, recovery=False)
 
 
 @pytest.mark.parametrize('values,message', [
