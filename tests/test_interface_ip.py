@@ -123,7 +123,8 @@ def test_native_policy_order_and_presence_conversion(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text('0\n')
     events = []
-    kernel = SimpleNamespace(refresh_addresses=lambda: events.append('refresh'),
+    kernel = SimpleNamespace(device=lambda name: {'message': {'ifi_type': 1}},
+                             refresh_addresses=lambda: events.append('refresh'),
                              ipv6_token=lambda name, token: events.append(('token', token)),
                              ipv6_ra_routes=lambda name, **kwargs: events.append('routes'))
     controller = interface_ip.Controller(settings, tmp_path / 'secret.json')

@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from nvyr.helpers import interface_ip
+from nvyr.helpers import interface_ip, wireguard
 from nvyr.helpers.link_manager import Manager
 from nvyr.helpers.netlink import Kernel
 from tests.test_netlink import Leases
@@ -211,6 +211,48 @@ def test_ipv6_stable_privacy_survives_recreation(native):
     native.replace('dummy', {})
     native.replace('dummy', links)
     assert set(native.kernel.addresses('dum987')) == first
+
+
+@pytest.mark.parametrize('options, mode', [
+    ({}, '3'), ({'address-generation': 'eui64'}, '3'),
+    ({'address-generation': 'stable-privacy'}, '2'),
+    ({'link-local-address': 'fe80::987'}, '1'), ({'no-default-link-local': True}, '1'),
+])
+def test_wireguard_ipv6_policy_on_open_and_reconciliation(native, monkeypatch, tmp_path, options, mode):
+    monkeypatch.setattr(wireguard, 'DIRECTORY', tmp_path / 'wireguard')
+    # Linux prints this secret in expanded form when the next reconciliation reads it.
+    monkeypatch.setattr(native.kernel.ip_controller, 'stable_secret', lambda name: '2001:db8::987')
+    name = 'wg987'
+    address = '2001:db8:987::1/128'
+    spec = {'kind': 'wireguard', 'addresses': [address], 'ip-options': {'ipv6': options}}
+    for disabled in (False, True, False):
+        native.replace('wireguard', {name: dict(spec, disabled=disabled)})
+        assert native.kernel.device(name)['up'] == (not disabled)
+        if disabled:
+            continue
+
+        assert value(name, 'addr_gen_mode') == mode
+        addresses = set(native.kernel.addresses(name, fresh=True))
+        assert address in addresses
+        local = {prefix for prefix in addresses if prefix.startswith('fe80:')}
+        if 'link-local-address' in options:
+            assert local == {'fe80::987/64'}
+        else:
+            assert len(local) == (0 if 'no-default-link-local' in options else 1)
+
+        # Toggling IPv6 can regenerate the same address while interrupting traffic.
+        with monkeypatch.context() as guard:
+            guard.setattr(native.kernel.ip_controller.settings, '_write',
+                          lambda path, value: pytest.fail(f'Unexpected sysctl write to {path}: {value}'))
+            native.reconcile({name})
+            native.reconcile()
+        assert native.error is None
+        assert set(native.kernel.addresses(name, fresh=True)) == addresses
+
+    if mode == '2':
+        native.replace('wireguard', {})
+        native.replace('wireguard', {name: spec})
+        assert set(native.kernel.addresses(name, fresh=True)) == addresses
 
 
 def test_ipv6_temporary_addresses_survive_reconciliation(native):

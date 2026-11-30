@@ -85,6 +85,10 @@ transport into BLUE. MTU, link group, description and applicable IPv4/IPv6
 interface controls are also available. WireGuard has no Ethernet MAC address,
 ARP entries, VLAN children, or bridge/bond membership.
 
+Linux generates the default IPv6 link-local address using a random secret on
+WireGuard interfaces. Set `ipv6 address-generation stable-privacy` to keep
+the generated address stable when nVyR recreates the interface.
+
 ## Hostname endpoints
 
 ```text

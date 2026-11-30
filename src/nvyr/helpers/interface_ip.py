@@ -23,6 +23,7 @@ from nvyr.tree import lookup
 
 
 SPECIAL = {'eui64', 'interface-identifier', 'link-local-address', 'no-default-link-local'}
+ARPHRD_NONE = 0xFFFE
 KINDS = {'ethernet', 'dummy', 'virtual-ethernet', 'bridge', 'bond', 'vlan', 'wireguard', 'vxlan', 'macsec', 'macvlan',
          'gre', 'ip6gre', 'gretap', 'ip6gretap', 'ipip', 'sit', 'ip6tnl'}
 NEIGHBORS = {'ip': 'arp-entry', 'ipv6': 'neighbor'}
@@ -275,6 +276,9 @@ class Controller:
         mode_key = 'interface ipv6 address-generation'
         if suppress_local:
             values[mode_key] = '1'
+        elif values[mode_key] == '0' and kernel.device(name)['message']['ifi_type'] == ARPHRD_NONE:
+            # Linux substitutes RANDOM for EUI64 on devices without a hardware identifier.
+            values[mode_key] = '3'
 
         mode = settings.path(mode_key, interface=name)
         disable = settings.path('interface ipv6 disable', interface=name)
@@ -288,7 +292,7 @@ class Controller:
             path = mode.with_name('stable_secret')
             secret = self.stable_secret(name)
             try:
-                previous = path.read_text().strip()
+                previous = str(ipaddress.IPv6Address(path.read_text().strip()))
             except OSError as error:
                 if error.errno != errno.EIO:  # Linux reports EIO for an unset secret.
                     raise

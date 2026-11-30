@@ -257,7 +257,11 @@ class WireGuard(LinkType):
         base = {key: value for key, value in baseline.items() if key != 'wireguard'}
         if settings is not None:
             wireguard.synchronize(spec['name'], settings, spec['disabled'])
-        return super().configure(kernel, dict(spec, attributes=attributes), base)
+        changed = super().configure(kernel, dict(spec, attributes=attributes), base)
+        if not spec['disabled']:
+            # wg_open resets IPv6 address generation. Apply the IP policy after opening the link.
+            kernel.state(spec['name'], True)
+        return changed
 
     def remove(self, kernel, name):
         from nvyr.helpers import wireguard
