@@ -8,13 +8,13 @@ import pytest
 
 from functionaltests.native_network import managed_links, native_namespace
 from nvyr.config_scripts import interface_bridge, interface_bridge_ports, interface_tunnel
-from nvyr.helpers import gre, interfaces
+from nvyr.helpers import interfaces, ip_tunnel
 from nvyr.helpers.process import cmd
 from nvyr.netlink_daemon import dispatch
 from nvyr.op_scripts import tunnel
 
 
-@pytest.mark.parametrize('kind', gre.KINDS)
+@pytest.mark.parametrize('kind', ip_tunnel.GRE_KINDS)
 def test_fixed_peer(kind, native_namespace, tmp_path, monkeypatch):
     peer = f'gre-peer-{os.getpid()}'
     cmd(['ip', 'netns', 'add', peer])
@@ -102,14 +102,14 @@ def exercise_peer(kind, peer, manager):
         apply()
         changed, = json.loads(tunnel.show(interface='tun1', raw=True))
         assert changed['ifindex'] == initial['ifindex'] and 'UP' not in changed['flags']
-        assert gre.observed(kind, changed['linkinfo']['info_data']) == gre.settings(profile)
+        assert ip_tunnel.observed(kind, changed['linkinfo']['info_data']) == ip_tunnel.settings(profile)
 
         # Another peer with the same addresses may already own the unkeyed tuple.
         ip('link', 'add', 'plain', 'type', kind, 'local', local, 'remote', other)
         del profile['source-vrf']
         apply()
         unbound, = json.loads(tunnel.show(interface='tun1', raw=True))
-        assert gre.observed(kind, unbound['linkinfo']['info_data']) == gre.settings(profile)
+        assert ip_tunnel.observed(kind, unbound['linkinfo']['info_data']) == ip_tunnel.settings(profile)
         ip('link', 'del', 'plain')
 
         for key in ('outer', 'firewall-mark', 'disable'):
@@ -118,7 +118,7 @@ def exercise_peer(kind, peer, manager):
         apply()
         restored, = json.loads(tunnel.show(interface='tun1', raw=True))
         assert restored['ifindex'] == initial['ifindex'] and 'UP' in restored['flags']
-        assert gre.observed(kind, restored['linkinfo']['info_data']) == gre.settings(profile)
+        assert ip_tunnel.observed(kind, restored['linkinfo']['info_data']) == ip_tunnel.settings(profile)
     finally:
         if tap:
             manager.replace_bridge_ports({})

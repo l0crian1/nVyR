@@ -6127,16 +6127,21 @@ set
 │   │   │   │       ├── checksum
 │   │   │   │       ├── key <key>
 │   │   │   │       └── sequence
-│   │   │   └── ip6gretap
-│   │   │       ├── input
-│   │   │       │   ├── checksum
-│   │   │       │   ├── key <key>
-│   │   │       │   └── sequence
-│   │   │       ├── key <key>
-│   │   │       └── output
-│   │   │           ├── checksum
-│   │   │           ├── key <key>
-│   │   │           └── sequence
+│   │   │   ├── ip6gretap
+│   │   │   │   ├── input
+│   │   │   │   │   ├── checksum
+│   │   │   │   │   ├── key <key>
+│   │   │   │   │   └── sequence
+│   │   │   │   ├── key <key>
+│   │   │   │   └── output
+│   │   │   │       ├── checksum
+│   │   │   │       ├── key <key>
+│   │   │   │       └── sequence
+│   │   │   ├── ip6tnl
+│   │   │   │   └── mode <ipip6|ip6ip6|any>
+│   │   │   ├── ipip
+│   │   │   │   └── mode <ipip|mplsip|any>
+│   │   │   └── sit
 │   │   ├── firewall-mark <mark>
 │   │   ├── ip
 │   │   │   ├── accept-local

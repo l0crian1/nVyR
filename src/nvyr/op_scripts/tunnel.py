@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inspect fixed-peer GRE interfaces and their effective kernel settings."""
+"""Inspect fixed-peer tunnel interfaces and their effective kernel settings."""
 
 import json
 
@@ -7,7 +7,7 @@ from tabulate import tabulate
 
 from nvyr import opmode
 from nvyr.errors import OperationalError
-from nvyr.helpers import gre
+from nvyr.helpers import ip_tunnel
 from nvyr.helpers.bridge_netlink import query
 from nvyr.helpers.interfaces import visible_link
 
@@ -15,25 +15,27 @@ from nvyr.helpers.interfaces import visible_link
 @opmode.command
 def show(interface: str = None, raw: bool = False):
     devices = [dev for dev in query('ip', '-j', '-d', '-s', 'link', 'show')
-               if dev.get('linkinfo', {}).get('info_kind') in gre.KINDS and visible_link(dev)
+               if dev.get('linkinfo', {}).get('info_kind') in ip_tunnel.KINDS and visible_link(dev)
                and (not interface or interface == dev['ifname'])]
     if interface and not devices:
-        raise OperationalError(f'GRE tunnel {interface} does not exist')
+        raise OperationalError(f'Tunnel {interface} does not exist')
     if raw:
         return json.dumps(devices)
 
-    headers = ('Interface', 'Encapsulation', 'Source', 'Remote', 'Underlay', 'Admin state')
+    headers = ('Interface', 'Encapsulation', 'Mode', 'Source', 'Remote', 'Underlay', 'Admin state')
     rows = []
     for dev in devices:
         info = dev['linkinfo']
-        options = gre.observed(info['info_kind'], info['info_data'])
-        summary = (dev['ifname'], info['info_kind'], options['local'], options['remote'], options['dev'] or '—',
-                   'up' if 'UP' in dev['flags'] else 'down')
+        options = ip_tunnel.observed(info['info_kind'], info['info_data'])
+        summary = (dev['ifname'], info['info_kind'], options.get('mode', '—'), options['local'], options['remote'],
+                   options['dev'] or '—', 'up' if 'UP' in dev['flags'] else 'down')
         if interface:
             rows = list(zip(headers, summary))
             rows.extend([('Master', dev.get('master', '—')), ('MTU', dev['mtu']),
                          ('Firewall mark', hex(options['fwmark']))])
             for prefix, direction in [('i', 'Input'), ('o', 'Output')]:
+                if prefix + 'key' not in options:
+                    continue
                 rows.extend([(direction + ' key', options[prefix + 'key'] or '—'),
                              (direction + ' checksum', options[prefix + 'csum']),
                              (direction + ' sequence', options[prefix + 'seq'])])
@@ -48,7 +50,7 @@ def show(interface: str = None, raw: bool = False):
             headers = ('Setting', 'Value')
         else:
             rows.append(summary)
-    print(tabulate(rows, headers=headers, disable_numparse=True) if rows else 'No GRE tunnels.')
+    print(tabulate(rows, headers=headers, disable_numparse=True) if rows else 'No tunnels.')
 
 
 if __name__ == '__main__':

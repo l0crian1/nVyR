@@ -2,7 +2,7 @@ tunnel:
   kind: tag_node
   dependency: interface
   anchor: true
-  description: Fixed-peer GRE tunnel interface
+  description: Fixed-peer GRE or IP-in-IP tunnel interface
   validators:
     regex: {pattern: 'tun[0-9]{1,12}'}
   suggestors:
@@ -55,6 +55,43 @@ tunnel:
             as: ip6gretap
             replace:
               /description: Ethernet over GRE over IPv6
+
+          ipip:
+            kind: node
+            description: IPv4 or MPLS over IPv4
+            children:
+
+              mode:
+                kind: leaf_node
+                description: Payload carried over IPv4
+                validators:
+                  list: {values: 'ipip mplsip any'}
+                choices:
+                  ipip: IPv4
+                  mplsip: MPLS
+                  any: IPv4 and MPLS
+                default: {mode: direct, value: ipip}
+
+          sit:
+            kind: leaf_node
+            description: IPv6 over IPv4
+            valueless: true
+
+          ip6tnl:
+            kind: node
+            description: IP over IPv6
+            children:
+
+              mode:
+                kind: leaf_node
+                description: Payload carried over IPv6
+                validators:
+                  list: {values: 'ipip6 ip6ip6 any'}
+                choices:
+                  ipip6: IPv4
+                  ip6ip6: IPv6
+                  any: IPv4 and IPv6
+                default: {mode: direct, value: any}
 
       /source-address:
         kind: leaf_node

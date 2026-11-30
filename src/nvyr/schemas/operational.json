@@ -13051,7 +13051,7 @@
             "tunnel": {
               "kind": "tag_node",
               "optional_value": true,
-              "description": "GRE tunnel endpoints, underlay and administrative state",
+              "description": "Tunnel encapsulation, payload mode, endpoints and underlay",
               "command": {
                 "argv": [
                   "tunnel.nvyr.op",

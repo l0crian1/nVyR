@@ -1,9 +1,9 @@
-"""Fixed-peer GRE tunnel interfaces."""
+"""Fixed-peer GRE and IP-in-IP tunnel interfaces."""
 
 from ipaddress import ip_address
 
 from nvyr.errors import ValidationError
-from nvyr.helpers import gre, interfaces, netlink
+from nvyr.helpers import interfaces, ip_tunnel, netlink
 from nvyr.tree import lookup
 
 
@@ -22,8 +22,8 @@ def get_config(context):
 def verify_profile(name, profile, configuration):
     encap = profile.get('encapsulation', {})
     # Linux creates one device kind per tunnel.
-    if len(encap) != 1 or not encap.keys() <= set(gre.KINDS):
-        raise ValidationError(f'{name}: select one GRE encapsulation')
+    if len(encap) != 1 or not encap.keys() <= set(ip_tunnel.KINDS):
+        raise ValidationError(f'{name}: select one tunnel encapsulation')
     kind, options = next(iter(encap.items()))
     family = 6 if kind.startswith('ip6') else 4
 
@@ -48,10 +48,11 @@ def verify_profile(name, profile, configuration):
         raise ValidationError(f'{name}: source-vrf {front} is not configured')
 
     # Bridge and bond ports must carry Ethernet frames.
-    if kind in ('gre', 'ip6gre') and name in configuration['bridge_members'] | configuration['bond_members']:
+    if kind not in ('gretap', 'ip6gretap') and name in configuration['bridge_members'] | configuration['bond_members']:
         raise ValidationError(f'{name}: use GRETAP for an Ethernet member port')
     # A shared key already defines both directions.
-    if 'key' in options and any('key' in options.get(direction, {}) for direction in ('input', 'output')):
+    if (kind in ip_tunnel.GRE_KINDS and 'key' in options
+            and any('key' in options.get(direction, {}) for direction in ('input', 'output'))):
         raise ValidationError(f'{name}: choose a shared key or directional keys')
 
     outer = profile.get('outer', {})
@@ -63,6 +64,9 @@ def verify_profile(name, profile, configuration):
     disabled = 'disable-path-mtu-discovery' in ipv4
     if disabled and ipv4.get('ttl', 'inherit') != 'inherit':
         raise ValidationError(f'{name}: a fixed TTL requires path MTU discovery')
+    # Only the IPv4 GRE drivers implement ignore-df.
+    if 'ignore-df' in ipv4 and kind not in ip_tunnel.GRE_KINDS:
+        raise ValidationError(f'{name}: ignore-df requires GRE over IPv4')
     if 'ignore-df' in ipv4 and not disabled:
         raise ValidationError(f'{name}: ignore-df requires disable-path-mtu-discovery')
 
@@ -73,7 +77,7 @@ def generate(configuration, context):
     for name, values in profiles.items():
         kind = next(iter(values['encapsulation']))
         links.update(interfaces.NetlinkManager.definitions(kind, interfaces.settings({name: values})))
-        links[name]['attributes']['tunnel'] = gre.settings(values)
+        links[name]['attributes']['tunnel'] = ip_tunnel.settings(values)
     return links
 
 
