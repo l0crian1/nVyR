@@ -70,20 +70,26 @@ def test_ipv6_route_withdrawal(router, layout, shared):
         installed, = json.loads(cmd([*ip, '-j', 'route', 'show', 'vrf', 'blue', 'exact', prefix]))
         assert installed['dst'] == prefix and installed['dev'] == 'edge', installed
 
-    def recovery_failures():
+    selected_cpus = sorted({warm_cpu, cpus[-1]})
+    lookup_failures = []
+    # A later probe can refresh the cache. Record the first lookup before sending traffic.
+    for cpu in selected_cpus:
+        pinned = ['taskset', '-c', str(cpu)]
+        for destination in survivors.values():
+            status, result = rc_cmd([*pinned, *ip, '-j', 'route', 'get', destination, 'vrf', 'blue'])
+            if status or json.loads(result)[0].get('prefsrc') != '2001:db8:77::1':
+                lookup_failures.append(f'{destination} CPU {cpu} lookup: {result.strip()}')
+    assert not lookup_failures, '\n'.join(lookup_failures)
+
+    def traffic_failures():
         failures = []
-        for cpu in sorted({warm_cpu, cpus[-1]}):
+        for cpu in selected_cpus:
             pinned = ['taskset', '-c', str(cpu)]
-            # Inspect every surviving route before traffic can change this CPU's cache.
-            for destination in survivors.values():
-                status, result = rc_cmd([*pinned, *ip, '-j', 'route', 'get', destination, 'vrf', 'blue'])
-                if status or json.loads(result)[0].get('prefsrc') != '2001:db8:77::1':
-                    failures.append(f'{destination} CPU {cpu} lookup: {result.strip()}')
             for destination in survivors.values():
                 status, result = rc_cmd([*pinned, *ping, destination])
                 if status or ', 0% packet loss' not in result:
                     failures.append(f'{destination} CPU {cpu} ping: {result.strip()}')
         return failures
 
-    wait_for(recovery_failures, lambda failures: not failures, timeout=10,
-             description='correct IPv6 lookup and two consecutive replies on each selected CPU')
+    wait_for(traffic_failures, lambda failures: not failures, timeout=10,
+             description='two consecutive replies on each selected CPU')
