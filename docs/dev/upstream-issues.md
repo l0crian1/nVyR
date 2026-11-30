@@ -2,7 +2,7 @@
 
 Track dependency defects observed while developing nVyR, the evidence separating
 them from nVyR defects, and the conditions for removing temporary restrictions.
-Last reviewed: 2026-11-17.
+Last updated: 2026-11-30.
 
 These entries are local investigation records, not confirmation that an upstream
 report has been filed or a fix merged unless the individual entry identifies it.
@@ -34,9 +34,33 @@ A two-link Ethernet test reproduced incorrect automatic source selection
 without WireGuard or FRR.
 Explicitly sourced packets and forwarded packets passed in the Ethernet tests.
 
-When evaluating a kernel update, repeat the warmed-CPU lookup after withdrawal
-and the unsourced IPv6 traffic check in
-[`test_wireguard_routing.py`](../../functionaltests/network/test_wireguard_routing.py).
+**Upstream tracking.** David Ahern's series proposes recording the IPv6 route
+generation at lookup so a stale per-CPU destination is rebuilt. On 2026-11-30
+Patchwork listed the core patch (6/13) as **New**, with no merge commit recorded.
+The series includes a selftest for a nexthop change. nVyR also exercises
+withdrawal of a prefix while the shared nexthop remains installed.
+[Patchwork series and status](https://patchwork.kernel.org/series/1222771/) ·
+[Series rationale and selftests](https://lore.kernel.org/netdev/cover.1795642432.git.dahern@nvidia.com/)
+
+If Patchwork marks the series **Superseded**, follow the newer revision.
+When accepted into `net-next`, record the upstream commit here and check
+which released `6.18.y` kernel, if any, contains the fix. Resolution on
+nVyR requires passing the regression on the shipping kernel.
+
+**On-box regression.** Run the following on the candidate image:
+
+```sh
+sudo python3 -m pytest -v /usr/lib/nvyr/functionaltests/test_ipv6_nexthop_cache.py
+```
+
+The [native test](../../functionaltests/test_ipv6_nexthop_cache.py) uses a
+veth pair between two temporary namespaces. It primes the withdrawn route
+on one CPU and verifies the surviving FIB entries, the selected source address,
+and VRF-bound ping on that CPU and a second CPU when available. Each topology
+runs with a shared nexthop ID and with the equivalent inline path. On 6.18.65
+both shared-nexthop cases failed and both inline controls passed. A fixed
+kernel should pass all four, plus the existing
+[WireGuard BGP withdrawal test](../../functionaltests/network/test_wireguard_routing.py).
 
 ## Netavark unmanaged bridge access VLAN
 

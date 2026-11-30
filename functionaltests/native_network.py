@@ -13,15 +13,21 @@ from nvyr.helpers.netlink import Kernel
 from nvyr.helpers.process import cmd
 
 
-@pytest.fixture(scope='module')
-def native_namespace():
-    """Keep kernel objects alive across compatible observations, then remove once."""
+@contextmanager
+def network_namespace():
     name = 'nvyr-op-' + uuid.uuid4().hex[:10]
     cmd(['ip', 'netns', 'add', name])
     try:
         yield name
     finally:
         cmd(['ip', 'netns', 'delete', name])
+
+
+@pytest.fixture(scope='module')
+def native_namespace():
+    """Keep kernel objects alive across compatible observations, then remove once."""
+    with network_namespace() as name:
+        yield name
 
 
 @contextmanager
