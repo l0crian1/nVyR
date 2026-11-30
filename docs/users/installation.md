@@ -83,6 +83,21 @@ select the previous image in GRUB. Its saved configuration and commit revisions
 remain available there. This upgrade workflow is available when installing
 from 0.6.0 onward.
 
+The new image also checks saved section versions when it boots. A config from
+an older installer starts at version 1 for each unversioned section. Boot
+applies the missing migrations, validates the result and records the new
+versions. A config already migrated during installation passes straight through.
+
+If a migration needs a manual correction, `show config-status` identifies the
+affected section. Independent sections, including management interfaces and SSH
+when unaffected, still start. Correct the pending configuration, commit and save.
+The saved file keeps its original contents until a migration succeeds or you save
+the repaired configuration.
+
+For upgrades from releases before 0.6.0, we recommend booting 0.6.0 first so
+the installer can report operational prerequisites while the old system is
+still running. Direct upgrades get the configuration migration at boot.
+
 ### Files changing during an upgrade
 
 Running applications can change files under `/config` while the installer copies

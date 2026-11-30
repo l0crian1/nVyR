@@ -18,6 +18,7 @@ from nvyr.protocol import MAX_FRAME, TEXT_CHUNK, VERSION, decode, encode
 from nvyr.schema import Schema
 from nvyr.storage import Store
 from nvyr.helpers import access, accounts, passwords
+from nvyr.helpers.images import running_id
 from nvyr.helpers.terminal import execute as execute_terminal
 
 log = logging.getLogger(__name__)
@@ -342,7 +343,8 @@ def main():
         store = Store(directory, saved_path=saved)
         accounts.initialize(store)
         boot_id = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
-        engine = Engine(schema, registry(schema), store, boot_id=boot_id, session_timeout=args.session_timeout,
+        image_id = running_id() if directory == Path('/var/lib/nvyr') else None
+        engine = Engine(schema, registry(schema), store, boot_id=boot_id, image_id=image_id, session_timeout=args.session_timeout,
                         defer_startup=True)
 
         try:

@@ -34,20 +34,7 @@ def read_source(source):
 
 def with_accounts(saved, state):
     configuration, metadata = unpack_saved(saved)
-    # Use the same durable login choice as a boot of the source image. An
-    # unconfirmed change or unfinished transaction reverts to its prior accounts.
-    for name, field in (('confirmed.json', 'before'), ('transaction.json', 'before'), ('state.json', 'configuration')):
-        path = state / name
-        if path.is_file():
-            record = json.loads(path.read_text())
-            if not isinstance(record, dict):
-                raise RouterError(f'Cannot read durable accounts from {name}')
-            running = record.get('startup_target', record.get(field))
-            if not isinstance(running, dict):
-                raise RouterError(f'Cannot read durable accounts from {name}')
-            configuration = accounts.boot_configuration(configuration, running)
-            break
-
+    configuration = accounts.boot_configuration(configuration, accounts.durable_login(state))
     return saved_document(configuration, metadata=metadata)
 
 

@@ -24,10 +24,27 @@ An unversioned section starts at 1. Ordinary releases keep the same values.
 Append a function to that section's tuple in `nvyr.upgrades.STEPS` when its
 format changes. The first function upgrades 1 to 2, the next upgrades 2 to 3.
 Keep released steps in order. Each function receives the full configuration
-dictionary to update, including references elsewhere in the tree. Raise
-`ValueError` with the operator action if a transformation needs manual input.
+dictionary to update, including references elsewhere in the tree. For a manual
+correction, raise `ManualChange(path, message)` from `nvyr.upgrades.migration`.
+Supply the concrete configuration path and the action the operator needs to take.
+Boot can then identify the owner of that path even for a cross-section reference.
 The target processes sections in registry order, validates the result, and
 rebuilds saved dependency metadata. Only the reviewed copy goes to the new image.
+
+On a cold boot, configd compares the saved section versions with its registry.
+The installer and configd use the same migration functions. A failed step's
+writes are discarded. Independent sections can finish migrating in memory.
+Configd writes the saved document atomically once all steps and schema validation
+succeed. When a step needs correction, the engine keeps the partially migrated
+intent and the versions it reached alongside its normal startup recovery
+record. Restart and commit retry the outstanding steps. A new kernel boot
+always starts from the saved file. Early operational checks run in the installer.
+
+Each installed image has an installation ID supplied by the initramfs. On first
+startup configd records this ID in private state, retaining durable login intent
+and resetting any commit history or pending transactions copied by an older
+installer. Subsequent boots and daemon restarts of that installation use ordinary
+recovery. The previous GRUB entry still selects its original private state.
 
 For an operational consequence or manual prerequisite, add a standalone
 Python script to `src/nvyr/upgrades/checks/` in the target release. Scripts run

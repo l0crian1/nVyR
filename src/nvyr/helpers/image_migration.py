@@ -18,7 +18,7 @@ from nvyr.storage import atomic_json, read_saved, saved_document, unpack_saved
 from nvyr.helpers.images import SAVED
 
 WORKLOAD_IMAGES = Path('/var/lib/containers/images')
-IMAGE_LOCAL = ('history', 'state.json', 'transaction.json', 'confirmed.json', 'scheduled.json', 'snapshot.lock')
+IMAGE_LOCAL = ('history', 'installation.json', 'state.json', 'transaction.json', 'confirmed.json', 'scheduled.json', 'snapshot.lock')
 CONFIG_EXCLUDES = ('podman/storage', *('.nvyr/' + name for name in IMAGE_LOCAL))
 
 

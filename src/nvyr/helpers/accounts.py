@@ -165,6 +165,19 @@ def boot_configuration(saved, running):
     return result
 
 
+def durable_login(directory):
+    """Read the login intent a reboot would select, including pending rollback."""
+    for name, field in (('confirmed.json', 'before'), ('transaction.json', 'before'), ('state.json', 'configuration')):
+        path = directory / name
+        if path.is_file():
+            record = json.loads(path.read_text())
+            running = record.get('startup_target', record.get(field)) if isinstance(record, dict) else None
+            if not isinstance(running, dict):
+                raise RouterError(f'Cannot read durable accounts from {name}')
+            return boot_configuration({}, running)
+    return {}
+
+
 def factory_configuration(username='nvyr', encrypted=None, *, developer=False):
     from nvyr.helpers.passwords import hash_password
 

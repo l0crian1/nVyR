@@ -18,6 +18,9 @@ from nvyr.render import diff_commands
 from nvyr.tree import MISSING, Mutation, MutationJournal, ReadOnlyTree, changes, lookup, overlay, projected_value
 from nvyr.helpers import access, passwords, accounts, validators, reapply
 from nvyr.helpers.dependencies import Dependencies
+from nvyr.storage import read_saved
+from nvyr.upgrades import section_versions
+from nvyr.upgrades.migration import advance
 
 log = logging.getLogger(__name__)
 DEFAULT_SESSION_TIMEOUT = 8 * 60 * 60
@@ -42,7 +45,7 @@ class Session:
 
 
 class Engine:
-    def __init__(self, schema, modules, store, *, clock=time.time, boot_id=None,
+    def __init__(self, schema, modules, store, *, clock=time.time, boot_id=None, image_id=None,
                  session_clock=time.monotonic, session_timeout=DEFAULT_SESSION_TIMEOUT, defer_startup=False):
         self.schema, self.modules, self.store, self.clock = schema, modules, store, clock
         self.dependencies = Dependencies(schema)
@@ -55,6 +58,8 @@ class Engine:
         self.activity = None
         self.events, self.event_id = deque(maxlen=256), 0
         self.boot_id = boot_id
+        self.image_id = image_id
+        self.migration_versions = None
 
         self.running, self.commit_id = {}, 0
         self.pending, self.scheduled = None, None
@@ -86,31 +91,23 @@ class Engine:
                     session.commit_id = self.commit_id
 
     def _startup(self):
+        if self.image_id is not None:
+            self.store.start_installation(self.image_id)
         state = self.store.read("state.json", {"id": 0, "configuration": {}})
         previous = state['configuration']
         self.commit_id = state['id']
         prior = self.schema.validate_configuration(previous, errors=[])
         self.startup_accounts = {'system': {'login': lookup(prior, ('system', 'login'), {})}}
-        target = state.get('startup_target', previous)
         transaction = self.store.read('transaction.json')
         pending = self.store.read('confirmed.json')
-        if transaction:
-            target = transaction.get('startup_target', transaction['before'])
-            if self.store.latest_id() > self.commit_id:
-                self.commit_id = self.store.latest_id() + 1
-        if pending:
-            target = pending.get('startup_target', pending['before'])
-        if self.boot_id is not None and state.get('boot_id') != self.boot_id:
-            target = accounts.boot_configuration(self.store.read('boot.json', {}), target)
+        record = pending or transaction or state
+        recovery_target = record['before'] if pending or transaction else previous
+        target = record.get('startup_target', recovery_target)
+        if transaction and self.store.latest_id() > self.commit_id:
+            self.commit_id = self.store.latest_id() + 1
 
-        self.startup_target = deepcopy(target)
-        valid = self.schema.validate_configuration(target, errors=self.startup_invalid)
-        invalid_owners = set()
-        for path, message in self.startup_invalid:
-            owners = self.schema.ownership.owners_at(path)
-            invalid_owners.update(owners)
-            for owner in owners or {'startup'}:
-                self.startup_errors[owner] = self.startup_errors.get(owner, '') + message + '\n'
+        cold_boot = self.boot_id is not None and state.get('boot_id') != self.boot_id
+        valid, invalid_owners = self._startup_configuration(target, record.get('migration_versions'), cold_boot)
 
         # A malformed policy is excluded as a unit, never applied with its invalid
         # match removed. Independent owners still receive their normal boot replay.
@@ -161,6 +158,56 @@ class Engine:
                 self.store.delete('scheduled.json')
                 log.warning('Scheduled commit cancelled because configd restarted')
 
+    def _startup_configuration(self, target, versions, cold_boot):
+        """Select and validate boot intent before applying any configuration section."""
+        metadata_to_write = None
+        if cold_boot:
+            versions = None
+            if self.store.saved_path.exists():
+                saved, metadata = read_saved(self.store.saved_path)
+                previous_versions = metadata.get('section_versions', {})
+                if (previous_versions != section_versions() or
+                        any(type(v) is not int for v in previous_versions.values())):
+                    versions = previous_versions
+                    metadata_to_write = metadata
+            else:
+                saved = {}
+            target = accounts.boot_configuration(saved, target)
+
+        migration_errors = {}
+        migrated = {}
+        if versions is not None or metadata_to_write is not None:
+            target, reached, migrated = advance(target, versions, failures=migration_errors)
+            if migration_errors:
+                self.migration_versions = reached
+
+        self.startup_target = deepcopy(target)
+        valid = self.schema.validate_configuration(target, errors=self.startup_invalid)
+        invalid_owners = set()
+        for section, (path, message) in migration_errors.items():
+            owners = {section}
+            if path:
+                owners.update(self.schema.ownership.owners_at(path))
+            for owner in owners:
+                self.startup_errors[owner] = self.startup_errors.get(owner, '') + message + '\n'
+            invalid_owners.update(owners)
+
+        for path, message in self.startup_invalid:
+            owners = self.schema.ownership.owners_at(path)
+            invalid_owners.update(owners)
+            for owner in owners or {'startup'}:
+                self.startup_errors[owner] = self.startup_errors.get(owner, '') + message + '\n'
+
+        if metadata_to_write is not None and not (migration_errors or self.startup_invalid):
+            metadata_to_write['dependencies'] = self.dependencies.document(target)
+            self.store.write('boot.json', target, metadata=metadata_to_write)
+            for section, (old, new) in migrated.items():
+                log.info('Migrated saved %s configuration from version %s to %s', section, old, new)
+            if not migrated:
+                log.info('Recorded saved configuration section versions')
+
+        return valid, invalid_owners
+
     def _seed_startup(self, session):
         if self.startup_target is not None:
             session.mutations = MutationJournal([
@@ -175,6 +222,8 @@ class Engine:
         state = {"id": self.commit_id, "configuration": self.running, "boot_id": self.boot_id}
         if self.startup_target is not None:
             state['startup_target'] = self.startup_target
+        if self.migration_versions is not None:
+            state['migration_versions'] = self.migration_versions
         self.store.write("state.json", state)
 
         # Use the published tree, not another owner's possibly failed proposal.
@@ -687,6 +736,11 @@ class Engine:
     def _prepare_candidate(self, session, *, retain):
         before = self.running
         intended = self.view(session)
+        if self.migration_versions is not None:
+            try:
+                intended, _, _ = advance(intended, self.migration_versions)
+            except ValueError as error:
+                raise ValidationError(str(error)) from error
         if self.startup_errors:
             if self.startup_target is None and not session.mutations:
                 raise ValidationError('Startup could not read the configuration. Load a corrected configuration before committing.')
@@ -853,6 +907,8 @@ class Engine:
             transaction = {"before": before, "id": self.commit_id, "owners": sorted(affected)}
             if self.startup_target is not None:
                 transaction['startup_target'] = self.startup_target
+            if self.migration_versions is not None:
+                transaction['migration_versions'] = self.migration_versions
             self.store.write("transaction.json", transaction)
 
             if minutes is not None:
@@ -860,6 +916,8 @@ class Engine:
                 if self.startup_target is not None:
                     pending.update(startup_target=deepcopy(self.startup_target),
                                    startup_errors=dict(self.startup_errors), startup_invalid=list(self.startup_invalid))
+                if self.migration_versions is not None:
+                    pending['migration_versions'] = self.migration_versions
 
                 try:
                     self.store.write("confirmed.json", pending)
@@ -934,6 +992,7 @@ class Engine:
                 self.running = self.schema.ownership.publish(before, intended, failed)
                 repairing = bool(self.startup_errors)
                 if repairing:
+                    self.migration_versions = None
                     self.startup_errors = {name: row['error'] for name, row in results.items() if not row['success']}
                     self.startup_target = deepcopy(intended) if self.startup_errors else None
                     self.startup_invalid = []
@@ -1236,6 +1295,7 @@ class Engine:
 
             with self.mutex:
                 if 'startup_target' in self.pending:
+                    self.migration_versions = self.pending.get('migration_versions')
                     self.startup_target = self.pending['startup_target']
                     self.startup_errors = self.pending['startup_errors']
                     self.startup_invalid = self.pending['startup_invalid']

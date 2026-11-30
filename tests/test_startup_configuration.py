@@ -5,6 +5,7 @@ stubs represent section failures without changing the test machine's network.
 """
 
 from copy import deepcopy
+import shutil
 import threading
 
 import pytest
@@ -14,7 +15,9 @@ from nvyr.engine import Engine
 from nvyr.errors import RouterError, ValidationError
 from nvyr.helpers import access
 from nvyr.schema import Schema
-from nvyr.storage import Store
+from nvyr.storage import Store, atomic_json, read_saved, saved_document
+from nvyr.upgrades import STEPS, section_versions
+from nvyr.upgrades.migration import ManualChange
 from tests.lifecycle import LifecycleStub
 
 
@@ -30,6 +33,139 @@ def boot(startup, configuration, **kwargs):
     schema, modules, store = startup
     store.write('boot.json', configuration)
     return Engine(schema, modules, store, boot_id='test-boot', **kwargs)
+
+
+@pytest.mark.parametrize('installer_migrated', [False, True])
+def test_upgrade_boot_and_image_local_history(startup, tmp_path, monkeypatch, installer_migrated):
+    from nvyr.upgrades.__main__ import migrate
+
+    schema, modules, _ = startup
+    original = Store(tmp_path / 'old')
+    configuration = {'system': {'old-hostname': 'upgraded'}, 'service': {'ssh': {}}}
+    saved = saved_document(configuration, metadata={'extra': 'preserve'})
+    atomic_json(original.saved_path, saved)
+    original.record(17, configuration, reason='commit', user='tester')
+    original.write('state.json', {'id': 17, 'configuration': {'system': {'host-name': 'unsaved'}}})
+    original.write('confirmed.json', {'before': configuration})
+    original.write('scheduled.json', {'when': 1})
+    original_bytes = original.saved_path.read_bytes()
+
+    def rename(tree):
+        tree['system']['host-name'] = tree['system'].pop('old-hostname')
+
+    monkeypatch.setitem(STEPS, 'system', (rename,))
+    target = tmp_path / 'new'
+    if installer_migrated:
+        atomic_json(target / 'boot.json', migrate(saved)['saved'])
+    else:
+        shutil.copytree(original.directory, target)
+
+    store = Store(target)
+    before = store.saved_path.stat()
+    first = Engine(schema, modules, store, boot_id='boot1', image_id='new')
+    assert first.startup_errors == {}
+    assert first.running['system']['host-name'] == 'upgraded'
+    assert store.history_ids() == [1]
+    assert not store.path('confirmed.json').exists() and not store.path('scheduled.json').exists()
+    tree, metadata = read_saved(store.saved_path)
+    assert tree == first.running
+    assert metadata['section_versions'] == section_versions() and metadata['extra'] == 'preserve'
+    if installer_migrated:
+        assert before.st_ino == store.saved_path.stat().st_ino
+    written = store.saved_path.stat()
+
+    controller = Controller(first)
+    session = first.open('root', 'console')
+    controller.execute('set system host-name unsaved-local', session)
+    first.commit(session)
+    restarted = Engine(schema, modules, store, boot_id='boot1', image_id='new')
+    assert restarted.running['system']['host-name'] == 'unsaved-local'
+    rebooted = Engine(schema, modules, store, boot_id='boot2', image_id='new')
+    assert rebooted.running['system']['host-name'] == 'upgraded'
+    assert store.history_ids() == [1, 2, 3]
+    assert store.saved_path.stat().st_ino == written.st_ino
+    assert original.saved_path.read_bytes() == original_bytes
+    assert original.history_ids() == [17]
+
+
+def test_boot_stamps_unversioned_baseline_and_keeps_durable_accounts(startup):
+    schema, modules, store = startup
+    saved = {'system': {'host-name': 'router'}}
+    login = {'user': {'alice': {'role': 'net-admin'}}}
+    atomic_json(store.saved_path, saved_document(saved))
+    store.write('state.json', {'id': 12, 'configuration': {'system': {'host-name': 'not-saved'}}})
+    store.write('confirmed.json', {'before': {'system': {'login': login}}})
+    engine = Engine(schema, modules, store, boot_id='boot', image_id='new')
+    assert not engine.startup_errors
+    assert read_saved(store.saved_path)[0] == {'system': {'host-name': 'router', 'login': login}}
+    assert store.history_ids() == [1]
+
+
+@pytest.mark.parametrize('rollback', ['timeout', 'restart'])
+def test_manual_migration_blocks_only_affected_policy_until_repaired(startup, monkeypatch, rollback):
+    schema, modules, store = startup
+    path = ('firewall', 'ipv4', 'input', 'filter', 'rule', '10', 'inbound-interface')
+    rule = {'action': 'drop', 'inbound-interface': ['pd-*']}
+    saved = {'firewall': {'ipv4': {'input': {'filter': {'rule': {'10': rule}}}}},
+             'interfaces': {'dummy': {'dum9': {}}}, 'service': {'ssh': {}}, 'system': {'old-hostname': 'router'}}
+    atomic_json(store.saved_path, saved_document(saved))
+    original = store.saved_path.read_bytes()
+
+    def check_reference(tree):
+        entry = tree['firewall']['ipv4']['input']['filter']['rule']['10']
+        if 'pd-*' in entry['inbound-interface']:
+            entry['action'] = 'accept'  # A failed step must discard even earlier writes.
+            raise ManualChange(path, 'choose the intended interface pattern')
+
+    def rename(tree):
+        tree['system']['host-name'] = tree['system'].pop('old-hostname')
+
+    monkeypatch.setitem(STEPS, 'firewall', (check_reference,))
+    monkeypatch.setitem(STEPS, 'system', (rename,))
+    for boot_id in ('boot', 'boot', 'next'):
+        engine = Engine(schema, modules, store, boot_id=boot_id, image_id='new')
+        session = engine.open('root', 'console')
+        controller = Controller(engine)
+        assert ' '.join(path) in controller.execute('show config-status', session)['text']
+        assert engine.startup_results['firewall'] == 'Not applied'
+        assert engine.running['interfaces'] == saved['interfaces'] and 'firewall' not in engine.running
+        assert engine.running['system']['host-name'] == 'router'
+        assert engine.startup_results['ssh'] == 'Applied'
+        assert engine.view(session)['firewall'] == saved['firewall']
+        assert store.saved_path.read_bytes() == original
+        with pytest.raises(ValidationError, match='choose the intended interface'):
+            engine.commit(session)
+        engine.close(session)
+
+    def correct(engine):
+        session = engine.open('root', 'console')
+        controller = Controller(engine)
+        controller.execute('delete ' + ' '.join(path) + ' pd-*', session)
+        controller.execute('set ' + ' '.join(path) + ' pc-*', session)
+        return session
+
+    session = correct(engine)
+    assert engine.commit(session, minutes=1, confirmed_minutes=1)['startup_repaired']
+    if rollback == 'restart':
+        engine = Engine(schema, modules, store, boot_id='next', image_id='new')
+    else:
+        expired = engine.pending['deadline'] + 1
+        engine.clock = lambda: expired
+        engine.tick()
+        engine.close(session)
+    assert engine.startup_results['firewall'] == 'Not applied'
+    session = engine.open('root', 'console')
+    with pytest.raises(ValidationError, match='choose the intended interface'):
+        engine.commit(session)
+    engine.close(session)
+
+    session = correct(engine)
+    assert engine.commit(session)['startup_repaired']
+    engine.save(session)
+    repaired = Engine(schema, modules, store, boot_id='after-repair', image_id='new')
+    assert not repaired.startup_errors
+    assert repaired.running['firewall']['ipv4']['input']['filter']['rule']['10']['action'] == 'drop'
+    assert read_saved(store.saved_path)[1]['section_versions'] == section_versions()
 
 
 def test_unsupported_firewall_setting_preserved_and_corrected(startup):

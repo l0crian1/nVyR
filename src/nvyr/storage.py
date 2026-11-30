@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import tempfile
 import time
 import logging
@@ -118,6 +119,29 @@ class Store:
         except (OSError, ValueError) as error:
             log.exception("Cannot read persistent record %s", path)
             raise PersistenceError(f"Cannot read the {record_description(name)}. Check persistent storage and the system logs before proceeding.") from error
+
+    def start_installation(self, image_id):
+        """Discard records inherited from another installation, preserving durable login."""
+        from nvyr.helpers.accounts import durable_login
+
+        if self.read('installation.json') == image_id:
+            return
+
+        with self.snapshot_lock():
+            # Seed only the login intent a reboot of the source would have used.
+            # Write it first so an interruption during cleanup cannot lose accounts.
+            if any(self.path(name).exists() for name in ('state.json', 'transaction.json', 'confirmed.json')):
+                login = durable_login(self.directory)
+                atomic_json(self.path('state.json'), {'id': 0, 'configuration': {}, 'startup_target': login})
+            for name in ('transaction.json', 'confirmed.json', 'scheduled.json'):
+                self.path(name).unlink(missing_ok=True)
+                sync_directory(self.directory)
+            history = self.path('history')
+            if history.exists():
+                shutil.rmtree(history)
+            atomic_json(self.path('installation.json'), image_id)
+
+        log.info('Starting configuration history for installation %s', image_id)
 
     def write(self, name, value, *, metadata=None):
         try:
