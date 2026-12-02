@@ -2,7 +2,7 @@
 
 Track dependency defects observed while developing nVyR, the evidence separating
 them from nVyR defects, and the conditions for removing temporary restrictions.
-Last updated: 2026-11-30.
+Last updated: 2026-12-02.
 
 These entries are local investigation records, not confirmation that an upstream
 report has been filed or a fix merged unless the individual entry identifies it.
@@ -35,12 +35,15 @@ without WireGuard or FRR.
 Explicitly sourced packets and forwarded packets passed in the Ethernet tests.
 
 **Upstream tracking.** David Ahern's series proposes recording the IPv6 route
-generation at lookup so a stale per-CPU destination is rebuilt. On 2026-11-30
-Patchwork listed the core patch (6/13) as **New**, with no merge commit recorded.
+generation at lookup so a stale per-CPU destination is rebuilt. Revision 3
+superseded revision 2 on December 1, 2026. The author lists one change since v2:
+deferred release in the core patch (6/13). On December 2, Patchwork listed all
+13 patches as **New**, with no merge commit recorded.
 The series includes a selftest for a nexthop change. nVyR also exercises
 withdrawal of a prefix while the shared nexthop remains installed.
-[Patchwork series and status](https://patchwork.kernel.org/series/1222771/) ·
-[Series rationale and selftests](https://lore.kernel.org/netdev/cover.1795642432.git.dahern@nvidia.com/)
+[Current Patchwork series (v3)](https://patchwork.kernel.org/series/1228457/) ·
+[Core patch and status](https://patchwork.kernel.org/project/netdevbpf/patch/20261201174021.7211-7-dsahern@kernel.org/) ·
+[Series rationale and revision history](https://lore.kernel.org/netdev/20261201174021.7211-1-dsahern@kernel.org/)
 
 If Patchwork marks the series **Superseded**, follow the newer revision.
 When accepted into `net-next`, record the upstream commit here and check
