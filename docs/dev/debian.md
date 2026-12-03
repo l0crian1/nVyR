@@ -209,22 +209,21 @@ than silently included. Rebuilding the builder normally fixes this without
 
 ## Kernel maintenance
 
-The image uses **Linux 6.18 LTS**, pinned to **6.18.65** in
+The image uses **Linux 6.18 LTS**, pinned to **6.18.66** in
 `images/kernel-sources.lock`. Debian remains the userspace distribution. The
 builder compiles upstream Linux with the general-purpose Debian amd64 kernel
 configuration, retaining hardware drivers, module support and BTF. It replaces
 Debian-specific certificate paths and adds the `-nvyr-amd64` release suffix.
 Separate debug-symbol packages are not included in the image.
 
-The 6.18.65 maintenance update stays on the supported upstream longterm branch
+The 6.18.66 maintenance update stays on the supported upstream longterm branch
 listed at [kernel.org](https://www.kernel.org/). Its source hash comes from the
 [upstream checksums](https://cdn.kernel.org/pub/linux/kernel/v6.x/sha256sums.asc).
-The Debian configuration baseline is unchanged. The
-[6.18.65 changelog](https://cdn.kernel.org/pub/linux/kernel/v6.x/ChangeLog-6.18.65)
-includes fixes for IPv6 fragment handling in conntrack and flowtable lookups
-on VLANs with nonzero priority. In the same 120-packet PCP 3 test, all packets
-traversed the forward chain on 6.18.64 and all bypassed it on 6.18.65.
-Conntrack reported `[OFFLOAD]` in both runs.
+The [6.18.66 update](https://cdn.kernel.org/pub/linux/kernel/v6.x/ChangeLog-6.18.66)
+keeps the same Debian configuration baseline. Validation confirmed that offloaded
+UDP and TCP traffic on a VLAN with PCP 3 bypassed the forward chain. The known
+[IPv6 shared-nexthop cache issue](upstream-issues.md) reproduced on both
+6.18.65 and 6.18.66.
 
 The ISO includes Debian's `firmware-realtek` package from `non-free-firmware`
 for Realtek NIC firmware, including the RTL8168H onboard and RTL8156B USB
