@@ -2,7 +2,7 @@
 
 Track dependency defects observed while developing nVyR, the evidence separating
 them from nVyR defects, and the conditions for removing temporary restrictions.
-Last updated: 2026-12-02.
+Last updated: 2026-12-04.
 
 These entries are local investigation records, not confirmation that an upstream
 report has been filed or a fix merged unless the individual entry identifies it.
@@ -34,21 +34,23 @@ A two-link Ethernet test reproduced incorrect automatic source selection
 without WireGuard or FRR.
 Explicitly sourced packets and forwarded packets passed in the Ethernet tests.
 
-**Upstream tracking.** David Ahern's series proposes recording the IPv6 route
-generation at lookup so a stale per-CPU destination is rebuilt. Revision 3
-superseded revision 2 on December 1, 2026. The author lists one change since v2:
-deferred release in the core patch (6/13). On December 2, Patchwork listed all
-13 patches as **New**, with no merge commit recorded.
-The series includes a selftest for a nexthop change. nVyR also exercises
-withdrawal of a prefix while the shared nexthop remains installed.
-[Current Patchwork series (v3)](https://patchwork.kernel.org/series/1228457/) ·
-[Core patch and status](https://patchwork.kernel.org/project/netdevbpf/patch/20261201174021.7211-7-dsahern@kernel.org/) ·
-[Series rationale and revision history](https://lore.kernel.org/netdev/20261201174021.7211-1-dsahern@kernel.org/)
+**Upstream tracking.** Follow Ralf Lici's IPv6 route-cache series. On December 3,
+David Ahern dropped his v3 in favor of Lici's approach. Patchwork marks all 13
+patches in Ahern's series **Rejected**. Ido Schimmel pointed out that using one
+generation counter for all IPv6 routes could force each CPU to rebuild cached
+destinations for unrelated routes after a routing change. Lici's approach keeps
+validation local to the routing-tree node for inline nexthops and uses the
+namespace generation for nexthop objects.
+[Review](https://lore.kernel.org/netdev/20261203153447.GA3201592@shredder/) ·
+[Ahern's decision](https://lore.kernel.org/netdev/6a5a9bc8-9cb2-4caa-b5a8-9c7d17fd6e94@kernel.org/) ·
+[Rejected v3](https://patchwork.kernel.org/series/1228457/)
 
-If Patchwork marks the series **Superseded**, follow the newer revision.
-When accepted into `net-next`, record the upstream commit here and check
-which released `6.18.y` kernel, if any, contains the fix. Resolution on
-nVyR requires passing the regression on the shipping kernel.
+Lici agreed to post a revised series. As of December 4, v5 is the latest
+revision located in Patchwork. Follow its successor, record the merged commit
+when available, and check for a `6.18.y` backport. Retest withdrawal of a
+prefix while the shared nexthop remains installed on the shipping kernel.
+[Lici's v5](https://patchwork.kernel.org/series/1221074/) ·
+[Revision plans](https://lore.kernel.org/netdev/20261203165528.848776-1-ralf@mandelbit.com/)
 
 **On-box regression.** Run the following on the candidate image:
 
@@ -63,7 +65,7 @@ lookup must succeed with the expected source on that CPU and a second CPU
 when available. Once the lookups pass, the test polls for two consecutive
 VRF-bound ping replies with a 10-second timeout.
 
-On 6.18.65 both shared-nexthop cases failed the first lookup on the primed
+On both 6.18.65 and 6.18.66 the shared-nexthop cases failed the first lookup on the primed
 CPU with `Network is unreachable`. Both equivalent inline controls passed.
 An earlier diagnostic run recovered on a later probe round on the same CPUs.
 Retest all four native cases when evaluating a kernel fix.
