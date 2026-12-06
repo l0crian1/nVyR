@@ -15821,6 +15821,94 @@
           "kind": "node",
           "description": "System information",
           "children": {
+            "acceleration": {
+              "kind": "node",
+              "description": "Hardware acceleration",
+              "children": {
+                "qat": {
+                  "kind": "node",
+                  "description": "Intel QuickAssist configuration and device state",
+                  "command": {
+                    "argv": [
+                      "qat.nvyr.op",
+                      "show"
+                    ]
+                  },
+                  "children": {
+                    "statistics": {
+                      "kind": "node",
+                      "description": "Device-wide firmware request and response counts",
+                      "command": {
+                        "argv": [
+                          "qat.nvyr.op",
+                          "show",
+                          "--statistics"
+                        ]
+                      }
+                    },
+                    "device": {
+                      "kind": "tag_node",
+                      "description": "Inspect a QuickAssist PCI function",
+                      "hints": {
+                        "pci-address": "PCI domain, bus, slot and function"
+                      },
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[0-9a-f]{4}:[0-9a-f]{2}:[0-1][0-9a-f]\\.[0-7]"
+                            }
+                          }
+                        }
+                      },
+                      "suggestors": [
+                        {
+                          "name": "qat-devices"
+                        }
+                      ],
+                      "command": {
+                        "argv": [
+                          "qat.nvyr.op",
+                          "show",
+                          "--device",
+                          "@6"
+                        ]
+                      },
+                      "children": {
+                        "detail": {
+                          "kind": "node",
+                          "description": "PCI identity, kernel driver and NUMA node",
+                          "command": {
+                            "argv": [
+                              "qat.nvyr.op",
+                              "show",
+                              "--device",
+                              "@6",
+                              "--detail"
+                            ]
+                          }
+                        },
+                        "statistics": {
+                          "kind": "node",
+                          "description": "Device-wide firmware request and response counts",
+                          "command": {
+                            "argv": [
+                              "qat.nvyr.op",
+                              "show",
+                              "--device",
+                              "@6",
+                              "--statistics"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
             "tasks": {
               "kind": "tag_node",
               "optional_value": true,

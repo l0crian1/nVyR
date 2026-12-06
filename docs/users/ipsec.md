@@ -55,6 +55,23 @@ set vpn ipsec peer EAST child LAN remote-prefix 10.25.0.0/16
 
 Each side reverses the prefixes. Multiple prefixes and both IP families are supported. On a routed child, omitting both selector lists proposes all IPv4 and IPv6 addresses.
 
+## Intel QuickAssist acceleration
+
+Enable QAT for kernel crypto with `set system acceleration qat` and commit. QAT is off by default. The shipping kernel supports Intel C3xxx, C62x and DH895xCC PCI functions and their virtual functions. A router without a supported device reports a warning and continues using CPU crypto.
+
+ESP proposals determine which traffic can use QAT. On a C3xxx, AES-128-CBC with `integrity sha256` or `integrity sha512` used the accelerator. The same cipher with `integrity sha384`, and `encryption aes128gcm16`, used the CPU. Enabling QAT leaves existing security associations on their current implementation. An eligible child starts using QAT at its next rekey. To switch it sooner, run `rekey vpn ipsec peer <peer> child <child>`.
+
+If a tunnel still uses QAT, `delete system acceleration qat` fails at commit with `QAT is busy`. The tunnel continues forwarding and QAT stays enabled. Disable the affected peer or move it to a software-only proposal and release the old security association before retrying.
+
+```text
+show system acceleration qat
+show system acceleration qat statistics
+show system acceleration qat device 0000:01:00.0 detail
+show system acceleration qat device 0000:01:00.0 statistics
+```
+
+Statistics count firmware requests and responses across the whole device. Compare counters before and after sending traffic. A dash means the driver has no readable firmware counters for that device.
+
 ## Certificate authentication
 
 Place the local PEM certificate, its unencrypted private key and the trusted CA certificate under `/config/auth/ipsec/`. Restrict the directory and private key to root. Configure the identities from the certificates. For the example above, use the following three settings in place of the shared secret.

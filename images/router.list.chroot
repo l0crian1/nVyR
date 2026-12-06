@@ -19,6 +19,7 @@ tzdata
 wget
 ethtool
 firmware-realtek
+firmware-intel-misc
 iperf3
 tcpdump
 nethogs

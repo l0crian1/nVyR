@@ -11,13 +11,15 @@ import pytest
 
 from functionaltests.mpls_peer import processes
 from functionaltests.native_network import network_namespace
+from nvyr.config_session import CommitError
+from nvyr.helpers import qat
 from nvyr.helpers.process import cmd, run
 from smoketests.assertions import assert_operational_output, assert_ping_reply, assert_vrf_conntrack_zone
 from smoketests.support import configuration_case, wait_for
 
 
 @contextmanager
-def site(directory, number, mode='xfrm', certificates=None):
+def site(directory, number, mode='xfrm', certificates=None, esp='aes128gcm16'):
     """Give the remote daemon its own network, PID file and VICI socket."""
     port = f'ike-wan{number}'
     local = f'198.18.{number}.1'
@@ -75,7 +77,7 @@ def site(directory, number, mode='xfrm', certificates=None):
   }}
   children {{
    branch-lan {{
-    esp_proposals = aes128gcm16
+    esp_proposals = {esp}
     local_ts = {local_ts}
     remote_ts = {remote_ts}
     {if_ids}
@@ -160,6 +162,58 @@ def encrypted_ping(site, target, directory, vrf=None, *, udp=False, host=None):
     packet = 'udp port 4500 and udp[8:4] != 0 and udp[4:2] > 12' if udp else 'esp'
     assert subprocess.check_output(reader + [packet], stderr=subprocess.DEVNULL)
     assert not subprocess.check_output(reader + ['icmp and host ' + target], stderr=subprocess.DEVNULL)
+
+
+def qat_totals():
+    counters = [device.counters() for device in qat.devices()]
+    readable = [pair for pair in counters if pair is not None]
+    if readable:
+        return sum(pair[0] for pair in readable), sum(pair[1] for pair in readable)
+    return None
+
+
+@pytest.mark.parametrize('digest', ['sha256', 'sha512'])
+def test_qat_cbc_traffic_and_busy_deletion(config, request, tmp_path, digest):
+    if not qat.devices():
+        pytest.skip('requires a supported QAT accelerator')
+    with ExitStack() as cleanup:
+        cleanup.enter_context(configuration_case(config, request, config.get_config()))
+        enabled_baseline = config.get_config()
+        enabled_baseline.setdefault('system', {}).setdefault('acceleration', {})['qat'] = True
+        peer = cleanup.enter_context(site(tmp_path / 'peer', 230, esp=f'aes128-{digest}'))
+        configure(config, peer)
+        config.set(f'set vpn ipsec esp-profile TEST proposal 1 encryption aes128 integrity {digest}')
+        config.commit()
+        encrypted_ping(peer, peer['inner'] + '.2', tmp_path)
+        config.set('set system acceleration qat')
+        config.commit()
+        # Restore the tunnel first so the accelerator is idle when its baseline is restored.
+        cleanup.enter_context(configuration_case(config, request, enabled_baseline))
+        if not qat_totals():
+            pytest.skip('kernel does not expose QAT firmware counters')
+
+        # Rekey the existing tunnel, including when the first SA selected software.
+        def installed_children():
+            return set(re.findall(r'LAN: #(\d+), [^\n]*INSTALLED', association(peer['name'])))
+
+        original = installed_children()
+        assert original
+        assert_operational_output('rekey vpn ipsec peer SITE230 child LAN')
+        wait_for(installed_children, lambda children: children - original, description='replacement IPsec child SA')
+        requests, responses = qat_totals()
+        cmd(['ping', '-qnc', '12', '-i', '0.02', '-W', '1', peer['inner'] + '.2'])
+        after_requests, after_responses = qat_totals()
+        assert after_requests > requests
+        assert after_responses > responses
+        address = qat.devices()[0].address
+        assert_operational_output(f'show system acceleration qat device {address} statistics', address, 'Responses')
+
+        config.delete('delete system acceleration qat')
+        with pytest.raises(CommitError, match='QAT is busy'):
+            config.commit()
+        config.discard()
+        assert 'qat' in config.get_config()['system']['acceleration']
+        assert_ping_reply(peer['inner'] + '.2')
 
 
 def test_front_door_links_and_independent_vrf_listeners(config, request):

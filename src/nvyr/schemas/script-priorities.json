@@ -35,6 +35,13 @@
     ]
   },
   {
+    "script": "qat",
+    "priority": 3,
+    "paths": [
+      "system acceleration qat"
+    ]
+  },
+  {
     "script": "vrf_conntrack",
     "priority": 4,
     "paths": [

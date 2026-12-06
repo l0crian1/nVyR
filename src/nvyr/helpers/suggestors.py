@@ -67,6 +67,13 @@ def wireguard_peers(context):
     return [Suggestion(peer, settings.get('description', 'WireGuard peer')) for peer, settings in peers.items()]
 
 
+@register('qat-devices')
+def qat_devices(context):
+    from nvyr.helpers import qat
+
+    return [Suggestion(device.address, device.model) for device in qat.devices()]
+
+
 @register('cpu-policy')
 def cpu_policy(context, setting):
     from nvyr.helpers import cpu_settings

@@ -11380,6 +11380,8 @@ set
 │   └── ssh
 │       └── listen-address <x.x.x.x|x:x:x:x:x:x>
 ├── system
+│   ├── acceleration
+│   │   └── qat
 │   ├── configuration
 │   │   └── commit-revisions <number>
 │   ├── cpu
@@ -16742,6 +16744,12 @@ operational mode
 │   │   └── routes
 │   │       └── vrf <default|name>
 │   ├── system
+│   │   ├── acceleration
+│   │   │   └── qat
+│   │   │       ├── device <pci-address>
+│   │   │       │   ├── detail
+│   │   │       │   └── statistics
+│   │   │       └── statistics
 │   │   ├── config
 │   │   │   └── script-priority
 │   │   ├── cpu

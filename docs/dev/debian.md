@@ -230,6 +230,11 @@ for Realtek NIC firmware, including the RTL8168H onboard and RTL8156B USB
 Ethernet patches. These files accompany the kernel drivers; updating only
 `nvyr-router.deb` does not install them.
 
+The Debian Kernel Team maintains the package that supplies Intel's C3xxx, C62x
+and DH895xCC firmware. The image disables automatic loading of the QAT PCI
+drivers. Configd explicitly loads the matching module when QAT is enabled.
+[Debian firmware-intel-misc](https://packages.debian.org/trixie/firmware-intel-misc)
+
 Automatic live-build firmware inclusion is disabled. Firmware packages are
 selected explicitly in `images/router.list.chroot`, so enabling the firmware
 repository does not add the entire firmware collection to the ISO.

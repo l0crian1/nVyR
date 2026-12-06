@@ -3,6 +3,9 @@ system:
   description: System information
   children: # system
 
+    include_schema:
+    - file: operational/qat.yaml.i
+
     tasks:
       kind: tag_node
       optional_value: true

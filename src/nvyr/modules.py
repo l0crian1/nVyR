@@ -116,13 +116,14 @@ def registry(schema):
         interface_tunnel, interface_ipsec, interface_vti, vpn_ipsec,
         interface_bridge, interface_bridge_ports, interface_vxlan, interface_bond, interface_loopback, interface_macsec, interface_macvlan, protocols_static, protocols_bgp, protocols_ospf, protocols_ospfv3, protocols_rip, protocols_isis, policy,
         service_ssh, service_dhcp, service_dns_forwarding, service_lldp, system_dns, system_login, system_service_account, system_hostname, system_configuration, system_ntp, system_cpu,
-        system_static_hosts, system_task, system_timezone, vrf, vrf_bind_to_all, evpn_vni, vrf_conntrack, protocols_mpls, protocols_ldp,
+        system_qat, system_static_hosts, system_task, system_timezone, vrf, vrf_bind_to_all, evpn_vni, vrf_conntrack, protocols_mpls, protocols_ldp,
     )
 
     modules = {
         'time-zone': system_timezone,
         'static-host-mapping': system_static_hosts,
         'cpu': system_cpu,
+        'qat': system_qat,
         'task': system_task,
         'logging': logging,
         'container': container,
