@@ -85,6 +85,13 @@ set
 │   │   ├── privileged
 │   │   ├── process-limit <1-65536>
 │   │   ├── restart-policy <no|on-failure|always>
+│   │   ├── secret <name>
+│   │   │   ├── env <variable>
+│   │   │   └── mount
+│   │   │       ├── gid <gid>
+│   │   │       ├── mode <mode>
+│   │   │       ├── target </path>
+│   │   │       └── uid <uid>
 │   │   ├── startup-timeout <duration>
 │   │   ├── tmpfs </path>
 │   │   │   ├── mode <octal-mode>
@@ -12839,7 +12846,9 @@ configuration mode
 operational mode
 ├── add
 │   ├── container
-│   │   └── image <image>
+│   │   ├── image <image>
+│   │   └── secret <name>
+│   │       └── from-file </path>
 │   └── system
 │       └── image <ISO-or-URL>
 ├── clear
@@ -13553,7 +13562,8 @@ operational mode
 │       └── send-command <command>
 ├── delete
 │   ├── container
-│   │   └── image <image>
+│   │   ├── image <image>
+│   │   └── secret <name>
 │   └── system
 │       └── image <name>
 ├── disable
@@ -15180,6 +15190,7 @@ operational mode
 │   │   ├── pod <name>
 │   │   │   └── routes
 │   │   ├── pods
+│   │   ├── secrets
 │   │   └── statistics
 │   │       └── name <name>
 │   │           └── follow
@@ -16707,9 +16718,11 @@ operational mode
 │   └── wait <seconds>
 └── update
     ├── container
-    │   └── image
-    │       ├── container <name>
-    │       └── name <image>
+    │   ├── image
+    │   │   ├── container <name>
+    │   │   └── name <image>
+    │   └── secret <name>
+    │       └── from-file </path>
     ├── firewall
     │   ├── domain-group
     │   │   ├── ipv4 [<name>]

@@ -107,3 +107,14 @@ def tmpfs_options(settings):
     if 'mode' in settings:
         options.append('mode=' + settings['mode'])
     return ','.join(options)
+
+
+def secret(name, settings):
+    if 'env' in settings:
+        return f'{name},type=env,target={settings["env"]}'
+    options = settings['mount']
+    fields = [name, 'type=mount']
+    for key in ('target', 'uid', 'gid', 'mode'):
+        if key in options:
+            fields.append(f'{key}={options[key]}')
+    return ','.join(fields)

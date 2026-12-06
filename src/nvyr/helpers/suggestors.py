@@ -157,6 +157,19 @@ def container_capabilities(context):
     ]
 
 
+@register('container-secrets')
+def container_secrets(context):
+    from nvyr.errors import RouterError
+    from nvyr.helpers.containers import worker_command
+    from nvyr.helpers.process import cmd
+
+    try:
+        listing = cmd(worker_command('secret-names'), timeout=5)
+    except RouterError:
+        return []
+    return [Suggestion(name, 'Podman secret') for name in sorted(listing.splitlines())]
+
+
 @register('container-images')
 def container_images(context, include_ids=False):
     import json

@@ -17,7 +17,9 @@ terminal = ContextVar('nvyr_terminal', default='')
 
 def command_environment():
     """Pass server-derived role and terminal metadata to trusted operational scripts."""
-    return dict(os.environ, NVYR_SESSION_TTY=terminal.get(), NVYR_CALLER_ROLE=current_role())
+    identity = principal.get()
+    return dict(os.environ, NVYR_SESSION_TTY=terminal.get(), NVYR_CALLER_ROLE=current_role(),
+                NVYR_CALLER_USER=identity[1] if identity is not None else '')
 
 
 def current_role():

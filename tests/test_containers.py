@@ -191,7 +191,11 @@ def test_image_operations_permissions_and_mapping(controller):
                            ('delete container image ' + IMAGE, 'remove'),
                            ('delete container image 277de5039b89', 'remove'),
                            ('update container image name ' + IMAGE, 'update'),
-                           ('update container image container APP', 'update_container')]:
+                           ('update container image container APP', 'update_container'),
+                           ('add container secret TOKEN', 'add_secret'),
+                           ('add container secret TOKEN from-file /tmp/token', 'add_secret'),
+                           ('update container secret TOKEN', 'update_secret'),
+                           ('delete container secret TOKEN', 'delete_secret')]:
         with as_role('read-only'), pytest.raises(RouterError, match='net-admin'):
             controller.execute(text)
         with as_role('net-admin'):

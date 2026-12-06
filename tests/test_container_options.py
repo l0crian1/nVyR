@@ -18,6 +18,33 @@ from tests.container_rendering import network_unit
 from tests.test_containers import FakeRuntime, IMAGE_ID, configuration
 
 
+def test_secret_cli_and_quadlet(controller, engine, session):
+    prefix = 'set container name APP'
+    for command in ('image alpine', 'secret TOKEN env API_KEY', 'secret CERT mount',
+                    'secret KEY mount target /tls/key', 'secret KEY mount uid 1001',
+                    'secret KEY mount gid 1002', 'secret KEY mount mode 0440'):
+        controller.execute(f'{prefix} {command}', session)
+    section = engine.view(session)['container']
+    verify_container(section)
+    lines = container_unit('APP', section['name']['APP'], IMAGE_ID).splitlines()
+    assert 'Secret=TOKEN,type=env,target=API_KEY' in lines
+    assert 'Secret=CERT,type=mount' in lines
+    assert 'Secret=KEY,type=mount,target=/tls/key,uid=1001,gid=1002,mode=0440' in lines
+
+
+@pytest.mark.parametrize('other', [
+    {'secret': {'A': {'env': 'TOKEN', 'mount': {}}}},
+    {'secret': {'A': {}}},
+    {'secret': {'A': {'env': 'TOKEN'}, 'B': {'env': 'TOKEN'}}},
+    {'secret': {'A': {'env': 'TOKEN'}}, 'environment': {'TOKEN': {'value': 'existing'}}},
+    {'secret': {'A': {'mount': {}}, 'B': {'mount': {'target': '/run/secrets/A'}}}},
+    {'secret': {'A': {'mount': {}}}, 'tmpfs': {'/run/secrets/A': {}}},
+])
+def test_conflicting_secret_attachments(other):
+    with pytest.raises(ValidationError):
+        verify_container({'name': {'APP': {'image': 'alpine', **other}}})
+
+
 def test_extended_cli_options(controller, engine, session):
     controller.execute('set container name APP image alpine capability net-admin capability net-raw', session)
     controller.execute('set container name APP allow-host-networking', session)

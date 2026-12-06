@@ -127,6 +127,20 @@ def verify_options(container, path):
 
     destinations.extend(PurePosixPath(settings['destination']) for settings in lookup(container, ('volume',), {}).values()
                         if 'destination' in settings)
+    variables = set(container.get('environment', {}))
+    for name, attachment in container.get('secret', {}).items():
+        # Each reference supplies exactly one environment variable or one file.
+        if len(attachment) != 1:
+            raise ValidationError(f'{path} secret {name}: choose either env or mount')
+        if 'env' in attachment:
+            variable = attachment['env']
+            # Environment variables must have a single configured source.
+            if variable in variables:
+                raise ValidationError(f'{path}: duplicate environment variable {variable}')
+            variables.add(variable)
+        else:
+            destinations.append(PurePosixPath(attachment['mount'].get('target', '/run/secrets/' + name)))
+
     for index, destination in enumerate(destinations):
         # Mounts and devices must not shadow one another at duplicate or nested destinations.
         if any(destination == other or destination in other.parents or other in destination.parents
@@ -608,6 +622,8 @@ def generate(configuration, context):
                 forward['containers'][name] = {'text': render_container(name, section, image, networks),
                                               'environment': environment.get(name),
                                               'mounts': volume_mounts(name, section, image)}
+                if section.get('secret'):
+                    forward['containers'][name]['secrets'] = sorted(section['secret'])
             except RouterError as error:
                 if not recovery:
                     raise
@@ -849,6 +865,22 @@ def execute_change(prepared, changed, *, recovery=False, report=print):
         cmd(['systemd-run', '--no-block', '--collect', '--property', 'Wants=' + ' '.join(units), '/usr/bin/true'])
 
 
+def warn_missing_secrets(containers, report):
+    if not any(settings.get('secrets') for settings in containers.values()):
+        return
+
+    try:
+        names = set(cmd(['podman', 'secret', 'ls', '--format', '{{.Name}}']).splitlines())
+    except CommandError as error:
+        report(Warning(f'Could not check Podman secret availability: {error}'))
+        return
+
+    for name, settings in containers.items():
+        for missing in sorted(set(settings.get('secrets', ())) - names):
+            report(Warning(f'Container {name}: secret {missing} is missing. '
+                           f'Create it and run "restart container {name}".'))
+
+
 def check_mount_sources(prepared):
     """Check existing host sources before stopping any workload, in the host namespace."""
     for settings in prepared['containers'].values():
@@ -885,6 +917,7 @@ def apply(generated, context=None, *, report=print):
         for kind, names in interrupted.get('objects', {}).items():
             previous['objects'][kind] = sorted(set(previous['objects'].get(kind, ())) | set(names))
     validate_ownership(previous, json.loads(generated['forward']['inventory']), generated['changed'])
+    warn_missing_secrets(generated['forward']['containers'], report)
     recovery = generated['recovery']
     if not recovery:
         check_mount_sources(generated['forward'])

@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Read Podman directly; delegate workload changes to the host apply worker."""
 
+from getpass import getpass, GetPassWarning
 import json
+import os
+import subprocess
 import sys
 import time
+import warnings
 
 from nvyr import opmode
 from nvyr.errors import RecoveryError, RouterError
@@ -223,6 +227,47 @@ def connect(name: str, send_command: str | None = None):
     status = call(worker_command('connect', options, terminal=send_command is None), new_process_group=False)
     if status:
         raise SystemExit(status)
+
+
+@opmode.command
+def secrets():
+    return read_output(worker_command('secrets'))
+
+
+def _write_secret(operation, name, from_file):
+    if from_file is not None:
+        user = os.environ.get('NVYR_CALLER_USER')
+        if not user or not os.path.isabs(from_file):
+            raise RouterError('from-file requires an authenticated operator and an absolute file path')
+        _worker(operation, name, user, from_file)
+        return
+
+    if not sys.stdin.isatty():
+        raise RouterError('Enter the value at an interactive terminal or use from-file')
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', GetPassWarning)
+        try:
+            value = getpass('Secret value (hidden): ')
+        except GetPassWarning:
+            raise RouterError('This terminal cannot hide secret input') from None
+    status = subprocess.run(worker_command(operation, name), input=value.encode()).returncode
+    if status:
+        raise SystemExit(status)
+
+
+@opmode.command
+def add_secret(name: str, from_file: str | None = None):
+    _write_secret('add-secret', name, from_file)
+
+
+@opmode.command
+def update_secret(name: str, from_file: str | None = None):
+    _write_secret('update-secret', name, from_file)
+
+
+@opmode.command
+def delete_secret(name: str):
+    _worker('delete-secret', name)
 
 
 @opmode.command

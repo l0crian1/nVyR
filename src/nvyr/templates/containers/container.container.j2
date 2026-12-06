@@ -75,6 +75,9 @@ AddDevice={{ source }}:{{ settings.get('destination', source) }}:{{ settings.get
 {% for destination, settings in configuration.get('tmpfs', {}).items() | sort -%}
 Tmpfs={{ destination }}:{{ container_tmpfs_options(settings) }}
 {% endfor -%}
+{% for secret, settings in configuration.get('secret', {}).items() | sort -%}
+Secret={{ container_secret(secret, settings) }}
+{% endfor -%}
 {% for variable, settings in configuration.get('environment', {}).items() | sort -%}
 Environment={{ container_quoted(variable + '=' + settings['value'].replace('$', '$$')) }}
 {% endfor -%}

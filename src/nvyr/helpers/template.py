@@ -82,6 +82,7 @@ class TemplateRenderer:
                            'container_entrypoint': container_formatters.entrypoint,
                            'container_arguments': container_formatters.arguments,
                            'container_tmpfs_options': container_formatters.tmpfs_options,
+                           'container_secret': container_formatters.secret,
                            'container_quoted': container_formatters.quoted,
                            'container_memory_bytes': container_memory_bytes,
                            'container_unit_name': container_config.unit_name,

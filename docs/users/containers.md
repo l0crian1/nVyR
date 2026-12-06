@@ -826,3 +826,5 @@ set container name APP uid 1000 gid 1000
 Bind-mounted files still need permissions appropriate to the container's runtime
 identity. Internal CLI sessions use a separate Podman store and do not appear in
 `show containers`, image suggestions or workload inventory commands.
+
+Attach credentials with `container name <name> secret <secret-name>`. See [Podman secrets](container-operations.md#podman-secrets) for environment variables, file mounts and rotation.

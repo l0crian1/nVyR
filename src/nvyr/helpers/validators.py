@@ -1141,6 +1141,11 @@ def container_source(value):
                                and part not in ('.', '..') for part in parts)
 
 
+@register('container-secret-name', 'a secret name starting with a letter or digit, up to 253 characters')
+def container_secret_name(value):
+    return bool(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{0,252}', value))
+
+
 @register('container-volume-source', 'a host file or directory: an absolute path, or a relative path below /config/containers, without traversal')
 def container_volume_source(value):
     return container_source(value[1:] if value.startswith('/') else value)

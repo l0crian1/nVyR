@@ -18,6 +18,7 @@ from nvyr.storage import atomic_json, read_saved, saved_document, unpack_saved
 from nvyr.helpers.images import SAVED
 
 WORKLOAD_IMAGES = Path('/var/lib/containers/images')
+WORKLOAD_SECRETS = Path('/var/lib/containers/storage/secrets')
 IMAGE_LOCAL = ('history', 'installation.json', 'state.json', 'transaction.json', 'confirmed.json', 'scheduled.json', 'snapshot.lock')
 CONFIG_EXCLUDES = ('podman/storage', *('.nvyr/' + name for name in IMAGE_LOCAL))
 
@@ -59,12 +60,12 @@ def daemon_state(destination, *, source, live_state=None, **options):
         copy_directory(Path(live_state), destination/'.nvyr', exclude=IMAGE_LOCAL, vanished=options.get('vanished'))
 
 
-def stage_workload_images(staging, source):
-    """Copy only Podman's native image store into the incoming image's writable root."""
+def stage_workload_store(staging, source, location):
+    """Copy a native Podman store into the incoming image's independent writable root."""
     if source.is_dir():
-        print('Copying local workload images...', flush=True)
-        destination = staging / 'overlay/upper' / WORKLOAD_IMAGES.relative_to('/')
-        # The running router's image update and delete commands use this same lock.
+        print(f'Copying local workload {location.name}...', flush=True)
+        destination = staging / 'overlay/upper' / location.relative_to('/')
+        # Container image and secret operations take this lock exclusively.
         with (CONTAINER_RUNTIME / 'lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_SH)
             copy_directory(source, destination)
@@ -109,7 +110,7 @@ def affected_containers(issues, destination, *, state=None):
 
 def prepare(staging, *, source=None, retain=True, ssh_keys=True, administrator=None,
             live_state=None, lock_state=None, exclude=(), developer=None, confirm_vanished=None,
-            workload_images=None, plan=None, versions=None):
+            workload_images=None, workload_secrets=None, plan=None, versions=None):
     """Copy durable data and install the reviewed configuration into private staging."""
     destination = staging/'config'
 
@@ -219,4 +220,6 @@ def prepare(staging, *, source=None, retain=True, ssh_keys=True, administrator=N
     atomic_json(saved, saved_document(configuration, metadata=metadata), mode=0o644)
 
     if workload_images is not None:
-        stage_workload_images(staging, workload_images)
+        stage_workload_store(staging, workload_images, WORKLOAD_IMAGES)
+    if retain and workload_secrets is not None:
+        stage_workload_store(staging, workload_secrets, WORKLOAD_SECRETS)

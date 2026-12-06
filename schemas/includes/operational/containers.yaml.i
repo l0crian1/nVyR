@@ -63,6 +63,27 @@ update:
       description: Container resources
       children:
 
+        secret:
+          kind: tag_node
+          description: Replace a named Podman secret
+          hints:
+            name: Podman secret name
+          validators:
+            container-secret-name: {}
+          suggestors:
+            container-secrets: {}
+          command: ['containers.nvyr.op', 'update_secret', '@4']
+          stream: true
+          children:
+
+            from-file:
+              kind: leaf_node
+              description: Read the exact bytes of a file accessible to the operator
+              hints:
+                /path: Absolute path on the router
+              command: ['containers.nvyr.op', 'update_secret', '@4', '--from-file', '@6']
+              stream: true
+
         image:
           kind: node
           description: Download an updated image without restarting containers

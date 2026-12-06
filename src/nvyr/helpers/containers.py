@@ -74,13 +74,19 @@ def image_accounts(image):
 
 def main():
     from nvyr.config_scripts import container
-    from nvyr.helpers import container_operations
+    from nvyr.helpers import container_operations, container_secrets
     from nvyr.helpers.container_routes import route_view
     from nvyr.op_scripts import containers as operations
 
     os.umask(0o077)
     try:
         filesystem.protected_directory(config.RUNTIME)
+        if sys.argv[1:] == ['secret-names']:
+            print(cmd(['podman', 'secret', 'ls', '--format', '{{.Name}}']), end='')
+            return
+        if sys.argv[1:] == ['secrets']:
+            print(container_secrets.listing(container_operations.configured_state()['configuration']))
+            return
         if sys.argv[1:] == ['images']:
             print(cmd(['podman', 'images', '--format=json']), end='')
             return
@@ -109,6 +115,8 @@ def main():
                 if section is None:
                     raise RouterError(f'Container {value} is not configured')
                 operations._pull(section['image'], name=value)
+            elif operation in ('add-secret', 'update-secret', 'delete-secret'):
+                container_secrets.manage(operation, value, sys.argv[3:])
             elif operation == 'remove':
                 operations._remove(value)
             elif operation == 'restart':

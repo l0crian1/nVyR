@@ -3,6 +3,9 @@
 from tests.container_harness import ContainerHarness
 
 import json
+import os
+from pathlib import Path
+import tempfile
 from types import SimpleNamespace
 
 import pytest
@@ -27,6 +30,7 @@ from tests.test_login import as_role
     ('show containers networks', ['networks']),
     ('show containers networks name LAN', ['networks', '--name', 'LAN']),
     ('show containers images', ['images']),
+    ('show containers secrets', ['secrets']),
 ])
 def test_show_dispatch_and_permissions(controller, session, monkeypatch, line, arguments):
     calls = []
@@ -36,6 +40,45 @@ def test_show_dispatch_and_permissions(controller, session, monkeypatch, line, a
     controller.execute('run ' + line, session)
 
     assert calls == [['containers.nvyr.op', *arguments]] * 2
+
+
+@pytest.mark.skipif(os.geteuid() != 0, reason='caller permission check requires root')
+def test_secret_file_uses_operator_permissions():
+    from nvyr.helpers.container_secrets import read_file
+
+    with tempfile.TemporaryDirectory() as directory:
+        folder = Path(directory)
+        folder.chmod(0o755)
+        path = folder / 'credential'
+        data = os.urandom(64) + bytes([0, 10])
+        path.write_bytes(data)
+        path.chmod(0o600)
+        with pytest.raises(RouterError, match='Permission denied'):
+            read_file('nobody', str(path))
+        path.chmod(0o644)
+        assert read_file('nobody', str(path)) == data
+
+
+def test_secret_inventory_shows_unused_and_missing(monkeypatch):
+    from nvyr.helpers import container_secrets
+
+    monkeypatch.setattr(container_secrets, 'cmd', lambda argv: 'TOKEN file')
+    table = container_secrets.listing({'name': {'APP': {'secret': {'ABSENT': {'mount': {}}}}}})
+    assert [line.split() for line in table.splitlines()[2:]] == [
+        ['ABSENT', 'Missing', 'APP'], ['TOKEN', 'file', 'None']]
+
+
+def test_deleting_secret_checks_disabled_and_pod_member_references(monkeypatch):
+    from nvyr.helpers import container_secrets
+
+    configuration = {'name': {'DISABLED': {'disable': {}, 'secret': {'TOKEN': {'env': 'KEY'}}},
+                              'MEMBER': {'pod': 'POD', 'secret': {'TOKEN': {'mount': {}}}}}}
+    calls = []
+    monkeypatch.setattr(container_secrets, 'configured_state', lambda: {'configuration': configuration})
+    monkeypatch.setattr(container_secrets, 'cmd', lambda argv: calls.append(argv) or 'TOKEN')
+    with pytest.raises(RouterError, match='DISABLED, MEMBER'):
+        container_secrets.manage('delete-secret', 'TOKEN', ())
+    assert len(calls) == 1
 
 
 def test_restart_and_follow_dispatch(controller):

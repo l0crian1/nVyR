@@ -81,6 +81,11 @@ containers:
             config-path: {path: 'container network'}
           command: ['containers.nvyr.op', 'networks', '--name', '@5']
 
+    secrets:
+      kind: node
+      description: Podman secret names, drivers and configured container references
+      command: ['containers.nvyr.op', 'secrets']
+
     images:
       kind: node
       description: Installed images and the containers using them

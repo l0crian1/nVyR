@@ -594,6 +594,63 @@ container:
               description: Disable the terminal and preserve separate stdout and stderr
               valueless: true
 
+        secret:
+          kind: tag_node
+          anchor: true
+          description: Attach a named Podman secret to this container
+          validators:
+            container-secret-name: {}
+          suggestors:
+            container-secrets: {}
+          hints:
+            name: Podman secret name
+          children:
+
+            env:
+              kind: leaf_node
+              description: Expose the secret as this environment variable
+              validators:
+                regex: {pattern: '[a-zA-Z_][a-zA-Z0-9_]*'}
+              hints:
+                variable: Environment variable name
+
+            mount:
+              kind: node
+              description: Mount a secret file (default /run/secrets/<name>)
+              children:
+
+                target:
+                  kind: leaf_node
+                  description: Absolute file path inside the container
+                  validators:
+                    container-destination: {}
+                  hints:
+                    /path: Absolute file path
+
+                uid:
+                  kind: leaf_node
+                  description: File owner inside the container (default 0)
+                  validators:
+                    integer-range: {minimum: 0, maximum: 4294967294}
+                  hints:
+                    uid: Numeric user ID
+
+                gid:
+                  kind: leaf_node
+                  description: File group inside the container (default 0)
+                  validators:
+                    integer-range: {minimum: 0, maximum: 4294967294}
+                  hints:
+                    gid: Numeric group ID
+
+                mode:
+                  kind: leaf_node
+                  description: File permission bits (default 0444)
+                  validators:
+                    regex: {pattern: '0?[0-7]{3}'}
+                  hints:
+                    mode: Octal permissions such as 0400 or 0440
+
         environment:
           kind: tag_node
           description: Environment variable

@@ -273,14 +273,15 @@ def ask_administrator():
             print(error)
 
 
-def space_required(document, source=None, workload_images=None):
+def space_required(document, source=None, workload_images=None, workload_secrets=None):
     payload = sum(item['bytes'] for item in document['files'].values())
     copied = 0
     if source:
         excludes = ['--exclude='+str(source/name) for name in image_migration.CONFIG_EXCLUDES]
         copied = int(cmd(['du', '-sx', '--block-size=1', *excludes, str(source)]).split()[0])
-    if workload_images is not None and workload_images.is_dir():
-        copied += int(cmd(['du', '-sx', '--block-size=1', str(workload_images)]).split()[0])
+    for store in (workload_images, workload_secrets):
+        if store is not None and store.is_dir():
+            copied += int(cmd(['du', '-sx', '--block-size=1', str(store)]).split()[0])
 
     return payload+copied+512*1024**2
 
@@ -420,13 +421,14 @@ def _add(source):
 
         with images.locked():
             workload_images = image_migration.WORKLOAD_IMAGES
-            if shutil.disk_usage(STORAGE).free < space_required(document, Path('/config'), workload_images):
+            workload_secrets = image_migration.WORKLOAD_SECRETS if retain else None
+            if shutil.disk_usage(STORAGE).free < space_required(document, Path('/config'), workload_images, workload_secrets):
                 raise RouterError('Insufficient disk space for this image and an independent configuration copy')
 
             images.add(media, document, name, partial(image_migration.prepare, source=Path('/config'),
                        retain=retain, ssh_keys=ssh_keys, lock_state=Path('/var/lib/nvyr'),
                        plan=plan, versions=document.get('section_versions'),
-                       confirm_vanished=confirm_vanished, workload_images=workload_images,
+                       confirm_vanished=confirm_vanished, workload_images=workload_images, workload_secrets=workload_secrets,
                        exclude=('nvyr-images/'+iso.name,) if automatic else ()), make_default=make_default)
 
     if automatic:
@@ -505,7 +507,8 @@ def _install():
 
     if fresh:
         workload_images = image_migration.WORKLOAD_IMAGES if retain else None
-        if disk['size'] < space_required(document, Path('/config') if retain else None, workload_images)+600*1024**2:
+        workload_secrets = image_migration.WORKLOAD_SECRETS if retain else None
+        if disk['size'] < space_required(document, Path('/config') if retain else None, workload_images, workload_secrets)+600*1024**2:
             raise RouterError('The selected disk is too small for this image and configuration')
 
         if plan is not None:
@@ -529,7 +532,7 @@ def _install():
                            plan=plan, versions=document.get('section_versions'),
                            live_state=Path('/var/lib/nvyr') if retain else None,
                            lock_state=Path('/var/lib/nvyr') if retain else None,
-                           confirm_vanished=confirm_vanished, workload_images=workload_images,
+                           confirm_vanished=confirm_vanished, workload_images=workload_images, workload_secrets=workload_secrets,
                            administrator=administrator, developer=developer), make_default=True, filesystem_uuid=filesystem_uuid)
                 bootloader(root, esp, disk['name'])
     else:
@@ -543,13 +546,14 @@ def _install():
                 previous = images.path(catalog['default'])
                 source = previous/'config'
                 workload_images = previous/'overlay/upper'/image_migration.WORKLOAD_IMAGES.relative_to('/')
-                if shutil.disk_usage(root).free < space_required(document, source, workload_images):
+                workload_secrets = previous/'overlay/upper'/image_migration.WORKLOAD_SECRETS.relative_to('/') if retain else None
+                if shutil.disk_usage(root).free < space_required(document, source, workload_images, workload_secrets):
                     raise RouterError('Insufficient free space for the new image')
 
                 images.add(media, document, name, partial(image_migration.prepare, source=source,
                            plan=plan, versions=document.get('section_versions'),
                            retain=retain, ssh_keys=ssh_keys, confirm_vanished=confirm_vanished,
-                           workload_images=workload_images), make_default=make_default)
+                           workload_images=workload_images, workload_secrets=workload_secrets), make_default=make_default)
 
     print(f'Installed {name}. Remove the live ISO before booting from disk.')
 

@@ -1651,6 +1651,53 @@
           "kind": "node",
           "description": "Container resources",
           "children": {
+            "secret": {
+              "kind": "tag_node",
+              "description": "Replace a named Podman secret",
+              "hints": {
+                "name": "Podman secret name"
+              },
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "container-secret-name": {
+                    "name": "container-secret-name"
+                  }
+                }
+              },
+              "suggestors": [
+                {
+                  "name": "container-secrets"
+                }
+              ],
+              "command": {
+                "argv": [
+                  "containers.nvyr.op",
+                  "update_secret",
+                  "@4"
+                ],
+                "stream": true
+              },
+              "children": {
+                "from-file": {
+                  "kind": "leaf_node",
+                  "description": "Read the exact bytes of a file accessible to the operator",
+                  "hints": {
+                    "/path": "Absolute path on the router"
+                  },
+                  "command": {
+                    "argv": [
+                      "containers.nvyr.op",
+                      "update_secret",
+                      "@4",
+                      "--from-file",
+                      "@6"
+                    ],
+                    "stream": true
+                  }
+                }
+              }
+            },
             "image": {
               "kind": "node",
               "description": "Download an updated image without restarting containers",
@@ -13707,6 +13754,48 @@
           "kind": "node",
           "description": "Container resources",
           "children": {
+            "secret": {
+              "kind": "tag_node",
+              "description": "Create a named Podman secret",
+              "hints": {
+                "name": "Podman secret name"
+              },
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "container-secret-name": {
+                    "name": "container-secret-name"
+                  }
+                }
+              },
+              "command": {
+                "argv": [
+                  "containers.nvyr.op",
+                  "add_secret",
+                  "@4"
+                ],
+                "stream": true
+              },
+              "children": {
+                "from-file": {
+                  "kind": "leaf_node",
+                  "description": "Read the exact bytes of a file accessible to the operator",
+                  "hints": {
+                    "/path": "Absolute path on the router"
+                  },
+                  "command": {
+                    "argv": [
+                      "containers.nvyr.op",
+                      "add_secret",
+                      "@4",
+                      "--from-file",
+                      "@6"
+                    ],
+                    "stream": true
+                  }
+                }
+              }
+            },
             "image": {
               "kind": "leaf_node",
               "description": "Pull an image using its optional registry, tag or digest",
@@ -13817,6 +13906,34 @@
           "kind": "node",
           "description": "Container resources",
           "children": {
+            "secret": {
+              "kind": "leaf_node",
+              "description": "Remove a named Podman secret",
+              "hints": {
+                "name": "Podman secret name"
+              },
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "container-secret-name": {
+                    "name": "container-secret-name"
+                  }
+                }
+              },
+              "suggestors": [
+                {
+                  "name": "container-secrets"
+                }
+              ],
+              "command": {
+                "argv": [
+                  "containers.nvyr.op",
+                  "delete_secret",
+                  "@4"
+                ],
+                "stream": true
+              }
+            },
             "image": {
               "kind": "leaf_node",
               "description": "Remove a local image by name or ID",
@@ -58313,6 +58430,16 @@
                     ]
                   }
                 }
+              }
+            },
+            "secrets": {
+              "kind": "node",
+              "description": "Podman secret names, drivers and configured container references",
+              "command": {
+                "argv": [
+                  "containers.nvyr.op",
+                  "secrets"
+                ]
               }
             },
             "images": {

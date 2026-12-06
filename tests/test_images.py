@@ -35,10 +35,40 @@ def test_stage_only_workload_image_store(tmp_path, monkeypatch):
     (source / 'storage/db.sql').touch()
     monkeypatch.setattr(image_migration, 'CONTAINER_RUNTIME', tmp_path)
 
-    image_migration.stage_workload_images(staging, native_images)
+    image_migration.stage_workload_store(staging, native_images, image_migration.WORKLOAD_IMAGES)
     destination = staging / 'overlay/upper/var/lib/containers'
     assert (destination / 'images/image-data').read_text() == 'layer'
     assert not (destination / 'storage').exists()
+
+
+@pytest.mark.skipif(os.geteuid() != 0 or shutil.which('rsync') is None, reason='root and rsync required')
+@pytest.mark.parametrize('retain', [False, True])
+def test_retaining_workload_secrets(tmp_path, monkeypatch, retain):
+    source = tmp_path / 'config'
+    source.mkdir()
+    configuration = {'system': {'host-name': 'router'}}
+    saved = saved_document(configuration)
+    atomic_json(source / images.SAVED, saved)
+    secrets = tmp_path / 'storage/secrets'
+    secrets.mkdir(mode=0o700, parents=True)
+    value = secrets / 'secrets.json'
+    value.write_bytes(os.urandom(32))
+    value.chmod(0o600)
+    (secrets.parent / 'db.sql').touch()
+    staging = tmp_path / 'image'
+    monkeypatch.setattr(image_migration, 'CONTAINER_RUNTIME', tmp_path)
+    monkeypatch.setattr(image_migration, 'cmd', lambda *_args, **_kwargs: 'nvyr-access:x:123:')
+    image_migration.prepare(staging, source=source, retain=retain, workload_secrets=secrets,
+                            plan=image_upgrade.Preview(saved, saved, {}) if retain else None)
+    destination = staging / 'overlay/upper' / image_migration.WORKLOAD_SECRETS.relative_to('/')
+    assert not (destination.parent / 'db.sql').exists()
+    assert destination.exists() == retain
+    if retain:
+        copy = destination / value.name
+        assert copy.read_bytes() == value.read_bytes()
+        assert stat.S_IMODE(copy.stat().st_mode) == 0o600
+        copy.write_bytes(b'rotated')
+        assert copy.read_bytes() != value.read_bytes()
 
 
 @pytest.fixture
