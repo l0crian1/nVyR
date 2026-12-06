@@ -15,6 +15,16 @@ def verify(configuration, context):
         # A service needs one action even when initially disabled.
         if ('exec' in task) == ('op-command' in task):
             raise ValidationError(f'{path}: configure exactly one of exec or op-command')
+
+        if 'service-account' in task:
+            # Shell tasks use a Linux identity. Operational tasks use nVyR's unattended command policy.
+            if 'exec' not in task:
+                raise ValidationError(f'{path}: service-account requires an exec action')
+            # The account can be created in the same commit and must exist even for a disabled task.
+            account = task['service-account']
+            if account not in lookup(context.effective, ('system', 'service-account'), {}):
+                raise ValidationError(f'{path}: unknown service account {account}')
+
         # Interval and wall-clock schedules have different timing semantics.
         if ('interval' in task) == ('calendar' in task):
             raise ValidationError(f'{path}: configure exactly one of interval or calendar')

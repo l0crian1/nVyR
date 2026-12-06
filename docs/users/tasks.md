@@ -23,7 +23,16 @@ set system task BACKUP exec '/config/scripts/backup.sh'
 set system task BACKUP interval 6h
 ```
 
-**Sys-admin and dev-admin can configure both actions.** An `exec` command runs as root on the host using `/bin/sh -c`; pipes and redirection work. Net-admin can configure, start, and read output from operational tasks. Only sys-admin and dev-admin can do those things for a shell task.
+By default, an `exec` task runs as root on the host. To run the backup under a dedicated Linux identity, configure the account and assign it to the task in the same commit:
+
+```text
+set system service-account backup
+set system task BACKUP service-account backup
+```
+
+Both timer-triggered and manual starts use the account's UID and primary group. The account needs permission to read the script, traverse its parent directories, and access the files the script uses. Shell commands still use `/bin/sh -c` and write to the normal task log. Removing the task's `service-account` setting restores the root default for subsequent runs.
+
+**Sys-admin and dev-admin can configure, start, and read output from shell tasks**, including ones that run as a service account. Net-admin can do those things for operational tasks. The `service-account` setting applies only to `exec`.
 
 Intervals accept a positive number followed by `s`, `m`, `h`, or `d`, up to 365 days. The first run is one interval after the timer is armed; subsequent runs wait one interval after the previous run finishes. A calendar uses the router's time zone. Missed runs during downtime aren't replayed.
 

@@ -36,7 +36,7 @@ container:
       children:
 
         include_schema:
-        - file: container/service-account.yaml.i
+        - file: generic/service-account.yaml.i
 
         description:
           kind: leaf_node
@@ -261,7 +261,7 @@ container:
       children:
 
         include_schema:
-        - file: container/service-account.yaml.i
+        - file: generic/service-account.yaml.i
         - file: container/network-settings.yaml.i
           as: null
 
@@ -290,7 +290,7 @@ container:
       children:
 
         include_schema:
-        - file: container/service-account.yaml.i
+        - file: generic/service-account.yaml.i
         - file: container/network-settings.yaml.i
           as: null
 

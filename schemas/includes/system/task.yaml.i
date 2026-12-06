@@ -13,10 +13,13 @@ task:
     include_schema:
     - file: system/schedule.yaml.i
       as: null
+    - file: generic/service-account.yaml.i
+      replace:
+        /description: Run the exec action under this service account (default is root)
 
     exec:
       kind: leaf_node
-      description: Run a host shell command as root (sys-admin or dev-admin)
+      description: Run a host shell command (sys-admin or dev-admin)
       validators:
         regex: {pattern: '.*\S.*'}
       hints:

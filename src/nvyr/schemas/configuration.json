@@ -155936,9 +155936,36 @@
                 }
               }
             },
+            "service-account": {
+              "kind": "leaf_node",
+              "description": "Run the exec action under this service account (default is root)",
+              "depends": "service-account",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "(?!(?:root|nvyr-dev)$)[a-z_][a-z0-9_-]{0,30}"
+                    }
+                  }
+                }
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "system service-account"
+                  }
+                }
+              ],
+              "hints": {
+                "name": "Configured service account"
+              }
+            },
             "exec": {
               "kind": "leaf_node",
-              "description": "Run a host shell command as root (sys-admin or dev-admin)",
+              "description": "Run a host shell command (sys-admin or dev-admin)",
               "validators": {
                 "mode": "AND",
                 "checks": {
@@ -193312,7 +193339,7 @@
           "children": {
             "service-account": {
               "kind": "leaf_node",
-              "description": "Run Podman under this Linux service account",
+              "description": "Linux service account to run under",
               "depends": "service-account",
               "validators": {
                 "mode": "AND",
@@ -193757,7 +193784,7 @@
           "children": {
             "service-account": {
               "kind": "leaf_node",
-              "description": "Run Podman under this Linux service account",
+              "description": "Linux service account to run under",
               "depends": "service-account",
               "validators": {
                 "mode": "AND",
@@ -194077,7 +194104,7 @@
           "children": {
             "service-account": {
               "kind": "leaf_node",
-              "description": "Run Podman under this Linux service account",
+              "description": "Linux service account to run under",
               "depends": "service-account",
               "validators": {
                 "mode": "AND",

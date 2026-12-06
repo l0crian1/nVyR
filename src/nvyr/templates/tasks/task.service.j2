@@ -5,6 +5,9 @@ StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
+{% if service_account -%}
+User={{ service_account }}
+{% endif -%}
 ExecStart=:{{ command }}
 StandardOutput=append:{{ log }}
 StandardError=inherit

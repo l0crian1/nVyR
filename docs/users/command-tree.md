@@ -11407,7 +11407,8 @@ set
 │   │   ├── disable
 │   │   ├── exec <command>
 │   │   ├── interval <duration>
-│   │   └── op-command <operational-command>
+│   │   ├── op-command <operational-command>
+│   │   └── service-account <name>
 │   └── time-zone <area/location>
 └── vrf
     └── name <name>

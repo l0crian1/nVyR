@@ -42,7 +42,8 @@ def render(owner, name, kind, argv, schedule):
     stem = unit(owner, kind, name)
     # The ':' ExecStart prefix disables environment substitution. Escape systemd specifiers separately.
     command = ' '.join('"' + arg.replace('\\', '\\\\').replace('"', '\\"').replace('%', '%%') + '"' for arg in argv)
-    variables = {'owner': owner, 'name': name, 'command': command, 'log': LOGS / (stem + '.log')}
+    variables = {'owner': owner, 'name': name, 'command': command, 'log': LOGS / (stem + '.log'),
+                 'service_account': schedule.get('service-account')}
     files = {stem + '.service': template.render('tasks/task.service.j2', variables)}
     if 'disable' not in schedule:
         variables['interval'] = schedule.get('interval')

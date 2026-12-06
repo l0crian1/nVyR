@@ -1,5 +1,7 @@
 """Check scheduling boundaries that a successful systemd run alone cannot exercise."""
 
+from types import SimpleNamespace
+
 import pytest
 
 from nvyr.config_scripts import system_task
@@ -45,6 +47,25 @@ def test_quoted_completion_and_unattended_grammar(controller, session):
 def test_ambiguous_or_incomplete_task(task):
     with pytest.raises(RouterError, match='system task TEST'):
         system_task.verify({'TEST': task}, None)
+
+
+def test_service_account_requires_exec_and_a_configured_identity():
+    context = SimpleNamespace(effective={'system': {'service-account': {'backup': {}}}})
+    task = {'service-account': 'backup', 'interval': '1h'}
+    with pytest.raises(RouterError, match='requires an exec'):
+        system_task.verify({'TEST': {**task, 'op-command': 'show uptime'}}, context)
+    with pytest.raises(RouterError, match='unknown service account missing'):
+        system_task.verify({'TEST': {**task, 'exec': 'id', 'disable': {}, 'service-account': 'missing'}}, context)
+
+    system_task.verify({'TEST': {**task, 'exec': 'id'}}, context)
+
+
+def test_task_reference_protects_account_deletion(controller, session):
+    with as_role('sys-admin'):
+        controller.execute('set system service-account backup-test', session)
+        controller.execute('set system task report service-account backup-test', session)
+        with pytest.raises(RouterError, match='referenc'):
+            controller.execute('delete system service-account backup-test', session)
 
 
 def test_namespace_and_failure_compensation(tmp_path, monkeypatch):
