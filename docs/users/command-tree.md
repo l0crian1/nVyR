@@ -1767,6 +1767,7 @@ set
 │   │   │   │   │   ├── interval <duration>
 │   │   │   │   │   └── source <path-or-url>
 │   │   │   │   ├── geoip
+│   │   │   │   │   ├── asn <asn>
 │   │   │   │   │   ├── country <country>
 │   │   │   │   │   └── region <region>
 │   │   │   │   ├── include-group <name>
@@ -1788,6 +1789,7 @@ set
 │   │   │       │   ├── interval <duration>
 │   │   │       │   └── source <path-or-url>
 │   │   │       ├── geoip
+│   │   │       │   ├── asn <asn>
 │   │   │       │   ├── country <country>
 │   │   │       │   └── region <region>
 │   │   │       ├── include-group <name>

@@ -1543,7 +1543,7 @@
             },
             "geoip": {
               "kind": "node",
-              "description": "Check DB-IP for changed country data and refresh address-groups",
+              "description": "Check DB-IP for changed country and ASN data and refresh address-groups",
               "unattended": true,
               "command": {
                 "argv": [
@@ -24401,7 +24401,7 @@
             },
             "geoip": {
               "kind": "node",
-              "description": "DB-IP database version, update status and configured country groups",
+              "description": "DB-IP country and ASN database status and configured group selectors",
               "command": {
                 "argv": [
                   "geoip.nvyr.op",

@@ -43,7 +43,7 @@ def test_geoip_ipv4(config):
 
     assert_equal(firewall_object_handle('set', 'ipv4_address_group_FN38COUNTRY'), handle)
     status = geoip_request('geoip-status')
-    assert_is_not_none(status['active'])
+    assert_is_not_none(status['datasets']['country']['active'])
     group = next(group for group in status['groups'] if group['name'] == 'FN38COUNTRY')
     assert_equal(group['countries'], ['CA', 'US'])
 
@@ -57,3 +57,5 @@ def test_geoip_ipv6(config):
     groups = geoip_request('geoip-status')['groups']
     group = next(group for group in groups if group['name'] == 'FN39COUNTRY')
     assert_equal(group['family'], 'ipv6')
+    assert_equal(group['regions'], ['us-canada-mexico'])
+    assert_equal(group['asns'], [13335])

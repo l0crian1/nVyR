@@ -1,5 +1,5 @@
 [Unit]
-Description=Update DB-IP country address-groups
+Description=Update DB-IP country and ASN address-groups
 After=nvyr-configd.service network-online.target
 Wants=network-online.target
 

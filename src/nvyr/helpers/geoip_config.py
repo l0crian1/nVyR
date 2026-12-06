@@ -1,4 +1,4 @@
-"""Pure configuration checks for DB-IP Country Lite address groups."""
+"""Selectors and configuration checks for DB-IP firewall address groups."""
 
 from nvyr.errors import ValidationError
 from nvyr.helpers.geoip_regions import REGIONS
@@ -272,7 +272,12 @@ def groups(configuration):
                 countries = set(selectors.get('country', ()))
                 for region in selectors.get('region', ()):
                     countries.update(REGIONS[region])
-                result[family, name] = tuple(sorted(countries))
+                feeds = {}
+                if countries:
+                    feeds['country'] = tuple(sorted(countries))
+                if selectors.get('asn'):
+                    feeds['asn'] = tuple(sorted({int(value) for value in selectors['asn']}))
+                result[family, name] = feeds
     return result
 
 
@@ -283,10 +288,11 @@ def verify(family, name, definition):
 
     path = f'firewall group address-group {family} {name}'
     countries = definition['geoip'].get('country', ())
-    # An empty selector must not install an unintentionally empty policy set.
     regions = definition['geoip'].get('region', ())
-    if not countries and not regions:
-        raise ValidationError(f'{path}: geoip requires at least one country or region')
+    asns = definition['geoip'].get('asn', ())
+    # An empty selector must not install an unintentionally empty policy set.
+    if not countries and not regions and not asns:
+        raise ValidationError(f'{path}: geoip requires at least one country, region or ASN')
     # Verify programmatic input too; only DB-IP's supported codes are meaningful.
     if not set(countries) <= COUNTRIES.keys():
         raise ValidationError(f'{path}: invalid GeoIP country code')

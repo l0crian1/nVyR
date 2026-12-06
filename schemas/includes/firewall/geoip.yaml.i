@@ -1,7 +1,7 @@
 geoip:
   kind: node
   anchor: true
-  description: Maintain country address ranges from DB-IP Country Lite
+  description: Maintain country, region and autonomous system address ranges from DB-IP
   children:
 
     country:
@@ -25,3 +25,12 @@ geoip:
         geoip-regions: {}
       hints:
         region: Continent or named collection of countries
+
+    asn:
+      kind: leaf_node
+      multi: true
+      description: Include address ranges attributed to this autonomous system
+      validators:
+        integer-range: {minimum: 1, maximum: 4294967295}
+      hints:
+        asn: Decimal autonomous system number

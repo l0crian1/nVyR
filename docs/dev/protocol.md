@@ -271,7 +271,10 @@ execute arbitrary nftables commands, or modify the candidate/saved configuration
 
 `geoip-status` is available to operators; `geoip-update` requires net-admin.
 These endpoints run the managed GeoIP status/update operations without requiring
-an open configuration session. See [GeoIP address groups](../users/firewall-geoip.md) for
+an open configuration session. Status reports `datasets.country` and `datasets.asn`,
+each with `active`, `downloaded` and `check` metadata. The top-level values for those
+fields describe the country feed. Each group lists its configured countries, regions and ASNs.
+See [GeoIP address groups](../users/firewall-geoip.md) for
 the updater's behavior.
 
 ## Persistent records and recovery

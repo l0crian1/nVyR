@@ -27,7 +27,7 @@ def test_geoip_ipv4(config):
 
 def test_geoip_ipv6(config):
     """IPv6 country selection supports the existing negative group reference."""
-    config.set('set firewall group address-group ipv6 COUNTRY geoip country US')
+    config.set('set firewall group address-group ipv6 COUNTRY geoip region us-canada-mexico asn 13335')
     config.set('set firewall ipv6 name GEOIP rule 10 action drop destination-address-group not COUNTRY')
     config.commit()
 
@@ -44,7 +44,7 @@ def test_geoip_rejects_configured_addresses(config):
 
 def test_geoip_rejects_dynamic_membership(config):
     """Packet learning and country updates cannot own the same IPv6 set."""
-    config.set('set firewall group address-group ipv6 COUNTRY geoip country US')
+    config.set('set firewall group address-group ipv6 COUNTRY geoip region us-canada-mexico asn 13335')
     config.set('set firewall group address-group ipv6 COUNTRY dynamic')
     assert_firewall_commit_rejected(config, 'geoip cannot be combined')
 

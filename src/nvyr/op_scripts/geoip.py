@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Operate DB-IP country groups through configd's serialized runtime interface."""
+"""Operate DB-IP address groups through configd's serialized runtime interface."""
 
 from tabulate import tabulate
 
@@ -30,25 +30,24 @@ def region(name: str):
 @opmode.command
 def show():
     result = request('geoip-status')
-    active = result['active'] or {}
-    downloaded = result['downloaded'] or {}
-    check = result['check'] or {}
-    print(tabulate([
-        ('Applied release', active.get('release', 'None')),
-        ('Downloaded release', downloaded.get('release', 'None')),
-        ('CSV SHA-1', active.get('sha1', 'None')),
-        ('Last applied (UTC)', active.get('applied', 'Never')),
-        ('Last checked (UTC)', check.get('time', 'Never')),
-        ('Last update error', check.get('error') or 'None'),
-        ('Schedule', 'Daily at midnight (router timezone)'),
-    ], tablefmt='presto'))
+    rows = []
+    for name, dataset in result['datasets'].items():
+        active = dataset['active'] or {}
+        downloaded = dataset['downloaded'] or {}
+        check = dataset['check'] or {}
+        rows.append([name, active.get('release', 'None'), downloaded.get('release', 'None'),
+                     active.get('applied', 'Never'), check.get('time', 'Never'), check.get('error') or 'None'])
+    print(tabulate(rows, headers=['Dataset', 'Applied', 'Downloaded', 'Last applied (UTC)',
+                                  'Last checked (UTC)', 'Last error']))
+    for name, dataset in result['datasets'].items():
+        if dataset['active']:
+            print(f"{name} CSV SHA-1: {dataset['active']['sha1']}")
+    print('Schedule: daily at midnight (router timezone)')
     print()
     if result['groups']:
-        rows = [('Main',
-                 item['family'].replace('ip', 'IP'), item['name'], ', '.join(item['countries']))
-                for item in result['groups']]
-        print(tabulate(rows, headers=['Firewall', 'Family', 'Address-group', 'Countries']))
-        print()
+        rows = [[item['family'].replace('ip', 'IP'), item['name'], ', '.join(item['countries']),
+                 ', '.join(item['regions']), ', '.join(map(str, item['asns']))] for item in result['groups']]
+        print(tabulate(rows, headers=['Family', 'Address-group', 'Countries', 'Regions', 'ASNs']))
     print(result['attribution'])
 
 

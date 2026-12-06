@@ -36,7 +36,7 @@ firewall:
 
     geoip:
       kind: node
-      description: DB-IP database version, update status and configured country groups
+      description: DB-IP country and ASN database status and configured group selectors
       command: ['geoip.nvyr.op', 'show']
       children:
 

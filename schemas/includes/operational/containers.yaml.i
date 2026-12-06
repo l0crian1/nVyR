@@ -17,7 +17,7 @@ update:
 
         geoip:
           kind: node
-          description: Check DB-IP for changed country data and refresh address-groups
+          description: Check DB-IP for changed country and ASN data and refresh address-groups
           unattended: true
           command: ['geoip.nvyr.op', 'update']
           stream: true

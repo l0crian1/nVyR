@@ -1,7 +1,7 @@
-"""Download DB-IP Country Lite and atomically refresh configured address groups.
+"""Download DB-IP Country and ASN Lite and atomically refresh configured address groups.
 
 The provider hash describes the uncompressed CSV. Downloaded generations are
-immutable; per-table active metadata advances only after the kernel accepts it.
+immutable; active metadata for each dataset advances only after the kernel accepts it.
 """
 
 import csv
@@ -25,10 +25,11 @@ from nvyr.errors import BusyError, OperationalError, RecoveryError, recovery_req
 from nvyr.helpers import access, geoip_config, nftables, nftables_bridge
 from nvyr.helpers.nftables_formatters import nft_singleton_name
 from nvyr.storage import atomic_json, sync_directory
+from nvyr.tree import lookup
 
 
 PAGE = 'https://db-ip.com/db/download/ip-to-country-lite'
-DOWNLOAD = re.compile(r'https://download\.db-ip\.com/free/dbip-country-lite-(\d{4}-\d{2})\.csv\.gz')
+ASN_PAGE = 'https://db-ip.com/db/download/ip-to-asn-lite'
 MAX_DOWNLOAD = 32 * 1024 * 1024
 MAX_CSV = 128 * 1024 * 1024
 MAX_ROWS = 2_000_000
@@ -42,8 +43,9 @@ def now():
 class DownloadPage(HTMLParser):
     """Read the CSV card's published checksum and link, never the MMDB card."""
 
-    def __init__(self):
+    def __init__(self, dataset):
         super().__init__()
+        self.download = re.compile(rf'https://download\.db-ip\.com/free/dbip-{dataset}-lite-(\d{{4}}-\d{{2}})\.csv\.gz')
         self.tag = None
         self.text = ''
         self.label = None
@@ -57,7 +59,7 @@ class DownloadPage(HTMLParser):
             self.tag, self.text = tag, ''
         if tag == 'a':
             url = dict(attrs).get('href', '')
-            match = DOWNLOAD.fullmatch(url)
+            match = self.download.fullmatch(url)
             checksum = self.fields.get('SHA1SUM', '')
             if match and self.fields.get('Format') == 'CSV' and re.fullmatch('[0-9a-f]{40}', checksum):
                 self.releases.append({'release': match[1], 'sha1': checksum, 'url': url})
@@ -91,13 +93,13 @@ def fetch(url, destination, limit):
             destination.write(block)
 
 
-def read_rows(path, expected_hash, selections=None):
-    """Validate a compressed generation and select only the requested countries."""
+def read_rows(path, expected_hash, selections=None, *, dataset='country'):
+    """Validate a compressed generation and collect integer intervals only for selected codes or ASNs."""
     selected = {} if selections is None else {key: [] for key in selections}
-    by_country = {}
-    for key, countries in (selections or {}).items():
-        for country in countries:
-            by_country.setdefault((key[0], country), []).append(key)
+    by_selector = {}
+    for key, values in (selections or {}).items():
+        for value in values:
+            by_selector.setdefault((key[0], value), []).append(key)
 
     digest = hashlib.sha1()
     length = count = 0
@@ -110,15 +112,21 @@ def read_rows(path, expected_hash, selections=None):
                 raise OperationalError('DB-IP CSV exceeds the supported size')
             digest.update(line)
             row = next(csv.reader([line.decode('utf-8')], strict=True))
-            if len(row) != 3 or row[2] not in geoip_config.COUNTRIES:
-                raise OperationalError(f'Invalid DB-IP CSV record {count}')
+            if dataset == 'country':
+                if len(row) != 3 or row[2] not in geoip_config.COUNTRIES:
+                    raise OperationalError(f'Invalid DB-IP country CSV record {count}')
+                selector = row[2]
+            else:
+                if len(row) != 4 or not re.fullmatch('[0-9]{1,10}', row[2]) or int(row[2]) > 0xffffffff:
+                    raise OperationalError(f'Invalid DB-IP ASN CSV record {count}')
+                selector = int(row[2])
             start, end = ipaddress.ip_address(row[0]), ipaddress.ip_address(row[1])
             if start.version != end.version or int(start) > int(end):
                 raise OperationalError(f'Invalid DB-IP address range at record {count}')
             family = 'ipv' + str(start.version)
             families.add(family)
-            for key in by_country.get((family, row[2]), ()):
-                selected[key].append(str(start) if start == end else f'{start}-{end}')
+            for key in by_selector.get((family, selector), ()):
+                selected[key].append((int(start), int(end)))
 
     if digest.hexdigest() != expected_hash:
         raise OperationalError('DB-IP CSV checksum mismatch')
@@ -141,8 +149,10 @@ def elements(selections, members, table='nvyr_filter', *, table_family='inet'):
     return '\n'.join(lines) + '\n'
 
 
-class Manager:
-    def __init__(self, directory='/config/geoip'):
+class Dataset:
+    def __init__(self, name, directory):
+        self.name = name
+        self.page = PAGE if name == 'country' else ASN_PAGE
         self.directory = Path(directory)
         self.lock = threading.RLock()
 
@@ -163,15 +173,15 @@ class Manager:
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         atomic_json(self.directory / (name + '.json'), value, mode=0o600)
 
-    def download(self):
+    def download(self, validate=read_rows):
         """Check release metadata; reuse a fully verified download on retries."""
         with self.lock:
             self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
             try:
                 with tempfile.TemporaryFile() as page:
-                    fetch(PAGE, page, 1024 * 1024)
+                    fetch(self.page, page, 1024 * 1024)
                     page.seek(0)
-                    parser = DownloadPage()
+                    parser = DownloadPage(self.name)
                     parser.feed(page.read().decode('utf-8'))
                 if len(parser.releases) != 1:
                     raise OperationalError('Cannot identify DB-IP CSV release/checksum; existing groups were retained')
@@ -184,7 +194,7 @@ class Manager:
                             fetch(release['url'], stream, MAX_DOWNLOAD)
                             stream.flush()
                             os.fsync(stream.fileno())
-                            read_rows(temporary, release['sha1'])
+                            validate(temporary, release['sha1'], dataset=self.name)
                             os.replace(temporary, path)
                             sync_directory(self.directory)
                         finally:
@@ -196,106 +206,190 @@ class Manager:
                 self.record('check', {'time': now(), 'error': str(error)})
                 raise OperationalError(f'GeoIP update failed: {error}') from error
 
-    def cached(self, *, recovery=False, report=print):
+    def cached(self, *, recovery=False, report=print, validate=read_rows):
         metadata = self.metadata('active') or self.metadata('downloaded')
         if metadata is not None:
             return metadata
 
         if recovery:
-            reason = 'GeoIP cache is missing'
+            reason = f'GeoIP cache is missing for {self.name}'
         else:
             try:
-                return self.download()
+                return self.download(validate)
             except OperationalError as error:
                 reason = str(error)
 
-        report(f'Warning: {reason}. GeoIP address-groups will be empty until a successful update.\n')
+        report(f'Warning: {reason}. {self.name} ranges will be empty until a successful update.\n')
         return None
 
-    def publish(self, metadata, table='nvyr_filter'):
+    def publish(self, metadata):
         with recovery_required('GeoIP sets loaded but cache publication failed; restart configd to recover'):
             self.record('active', metadata | {'applied': now()})
+
+
+def merged_ranges(intervals, family):
+    """Union selected ranges before loading nft, including overlaps across datasets."""
+    address = ipaddress.IPv4Address if family == 'ipv4' else ipaddress.IPv6Address
+    intervals.sort()
+    merged = []
+    for low, high in intervals:
+        if merged and low <= merged[-1][1] + 1:
+            if high > merged[-1][1]:
+                merged[-1] = (merged[-1][0], high)
+        else:
+            merged.append((low, high))
+    return [str(address(low)) if low == high else f'{address(low)}-{address(high)}' for low, high in merged]
+
+
+def group_feeds(groups, keys):
+    return {name for key in keys for name in groups[key]}
+
+
+def referenced_sets(groups, objects):
+    return {key for key in groups if ('set', nft_singleton_name('address-group', *key)) in objects}
+
+
+class Selection:
+    """Use ranges collected during download validation for this commit or refresh."""
+
+    def __init__(self, groups):
+        self.groups = groups
+        self.prepared = {}
+
+    def validate(self, path, checksum, *, dataset):
+        selectors = {key: feeds[dataset] for key, feeds in self.groups.items() if dataset in feeds}
+        ranges = read_rows(path, checksum, selectors, dataset=dataset)
+        self.prepared[dataset] = (checksum, selectors, ranges)
+
+    def read(self, dataset, release, selectors):
+        checksum = release['sha1']
+        cached = self.prepared.get(dataset.name)
+        # A commit may have edited selectors while the updater was downloading.
+        if cached and cached[0] == checksum and all(cached[1].get(key) == values for key, values in selectors.items()):
+            return {key: cached[2][key] for key in selectors}
+
+        return read_rows(dataset.database(release), checksum, selectors, dataset=dataset.name)
+
+
+class Manager:
+    def __init__(self, directory='/config/geoip'):
+        self.directory = Path(directory)
+        self.datasets = {'country': Dataset('country', self.directory),
+                         'asn': Dataset('asn', self.directory / 'asn')}
+        self.lock = threading.RLock()
+        self.update_lock = threading.Lock()
+
+    def statements(self, groups, inet, bridge, releases, table, selection):
+        keys = inet | bridge
+        intervals = {key: [] for key in keys}
+        for name in sorted(group_feeds(groups, keys)):
+            release = releases.get(name)
+            if release is None:
+                continue
+            selections = {key: groups[key][name] for key in keys if name in groups[key]}
+            try:
+                ranges = selection.read(self.datasets[name], release, selections)
+            except (OSError, EOFError, ValueError, csv.Error, zlib.error) as error:
+                raise OperationalError(f'Cannot read GeoIP cache for {name}: {error}') from error
+            for key, values in ranges.items():
+                intervals[key].extend(values)
+
+        members = {key: merged_ranges(values, key[0]) for key, values in intervals.items()}
+        return elements(inet, members, table) + elements(bridge, members, table, table_family='bridge')
 
     def apply(self, rendered, context, rebuild, *, configuration=None, table='nvyr_filter',
               owner='firewall', check_only=False, bridge_rebuild=()):
         configuration = context.effective if configuration is None else configuration
         groups = geoip_config.groups(configuration)
-        bridge = {key for key in groups if ('set', nft_singleton_name('address-group', *key)) in bridge_rebuild}
-        selections = {key: countries for key, countries in groups.items()
-                      if ('set', nft_singleton_name('address-group', *key)) in rebuild}
+        inet = referenced_sets(groups, rebuild)
+        bridge = referenced_sets(groups, bridge_rebuild)
         accounting = 'connection-accounting' in configuration.get('firewall', {}).get('global-options', {})
-        if not selections and not bridge:
-            nftables.manager.apply(rendered, context.state_directory, accounting=accounting,
-                                   owner=owner, check_only=check_only)
-            return
 
         with self.lock:
-            metadata = self.cached(recovery=context.recovery, report=context.report)
+            releases = {}
+            first = set()
+            selection = Selection(groups)
+            for name in sorted(group_feeds(groups, inet | bridge)):
+                dataset = self.datasets[name]
+                release = dataset.cached(recovery=context.recovery or check_only, report=context.report,
+                                         validate=selection.validate)
+                releases[name] = release
+                if release and dataset.metadata('active') is None:
+                    first.add(name)
 
-            if metadata is None:
-                members = {key: [] for key in selections.keys() | bridge}
-            else:
-                # Populate groups left empty by earlier commits before marking this table active.
-                if self.metadata('active') is None:
-                    selections = groups
+            # A first usable feed also fills groups that were installed empty earlier.
+            if first:
+                affected = {key for key, feeds in groups.items() if first.intersection(feeds)}
+                inet.update(affected)
+                bridge.update(referenced_sets(affected, nftables_bridge.references(configuration)))
+                for name in group_feeds(groups, affected) - releases.keys():
+                    releases[name] = self.datasets[name].metadata('active')
 
-                try:
-                    members = read_rows(self.database(metadata), metadata['sha1'], {key: groups[key] for key in selections.keys() | bridge})
-                except (OSError, EOFError, ValueError, csv.Error, zlib.error) as error:
-                    raise OperationalError(f'Cannot read GeoIP cache: {error}') from error
-
-            nftables.manager.apply(rendered + '\n' + elements(selections, members, table) + elements(bridge, members, table, table_family='bridge'),
-                                   context.state_directory, accounting=accounting,
+            if inet or bridge:
+                rendered += '\n' + self.statements(groups, inet, bridge, releases, table, selection)
+            nftables.manager.apply(rendered, context.state_directory, accounting=accounting,
                                    owner=owner, check_only=check_only)
-            if not check_only and metadata is not None:
-                self.publish(metadata, table)
+            if not check_only:
+                for name in first:
+                    self.datasets[name].publish(releases[name])
 
     def update(self, engine):
         access.require_role('net-admin')
+        with self.update_lock:
+            return self._update(engine)
+
+    def _update(self, engine):
         with engine.mutex:
             self.ready(engine)
-            if not self.scopes(engine.running):
+            groups = geoip_config.groups(engine.running)
+            if not groups:
                 return {'text': 'No GeoIP address-groups configured.\n'}
 
-        # Never hold the engine lock while contacting DB-IP. A commit may proceed.
-        release = self.download()
-        with engine.runtime_apply():
+        # Fetch outside the engine lock. Re-read the running selectors before installing.
+        selection = Selection(groups)
+        downloaded = {}
+        warnings = []
+        for name in sorted(group_feeds(groups, groups)):
+            try:
+                downloaded[name] = self.datasets[name].download(selection.validate)
+            except OperationalError as error:
+                warnings.append(f'Warning: {name}: {error}\n')
+
+        with engine.runtime_apply(), self.lock:
             access.require_role('net-admin')
             self.ready(engine)
-            scopes = self.scopes(engine.running)
-            if not scopes:
+            groups = geoip_config.groups(engine.running)
+            if not groups:
                 return {'text': 'No GeoIP address-groups remain configured.\n'}
-            with self.lock:
-                current = []
-                for table in scopes:
-                    metadata = self.metadata('active')
-                    current.append(metadata is not None and metadata['sha1'] == release['sha1'])
-                if all(current):
-                    return {'text': f"GeoIP is unchanged ({release['release']}); no sets updated.\n"}
-                try:
-                    updates = []
-                    for table, selections in scopes.items():
-                        members = read_rows(self.database(release), release['sha1'], selections)
-                        updates.append(elements(selections, members, table))
-                        refs = nftables_bridge.references(engine.running)
-                        bridge = [key for key in selections if ('set', nft_singleton_name('address-group', *key)) in refs]
-                        if bridge:
-                            updates.append(elements(bridge, members, table, table_family='bridge'))
-                    nftables.manager.apply('\n'.join(updates), engine.store.directory, owner='geoip')
-                    for table in scopes:
-                        self.publish(release, table)
-                except Exception as error:
-                    # Do not risk replacing an uncertain live outcome with a metadata-write failure.
-                    if not isinstance(error, RecoveryError):
-                        self.record('check', {'time': now(), 'error': str(error)})
-                    raise
-                count = sum(len(selections) for selections in scopes.values())
-                return {'text': f"GeoIP updated to {release['release']}; refreshed {count} address-groups.\n"}
+            releases = {}
+            changed = set()
+            for name in group_feeds(groups, groups):
+                active = self.datasets[name].metadata('active')
+                release = downloaded.get(name, active)
+                releases[name] = release
+                if release and (active is None or active['sha1'] != release['sha1']):
+                    changed.add(name)
 
-    @staticmethod
-    def scopes(configuration):
-        selections = geoip_config.groups(configuration)
-        return {'nvyr_filter': selections} if selections else {}
+            if not changed:
+                message = 'GeoIP is unchanged; no sets updated.\n' if not warnings else 'No sets updated.\n'
+                return {'text': ''.join(warnings) + message}
+
+            affected = {key for key, feeds in groups.items() if changed.intersection(feeds)}
+            bridge = referenced_sets(affected, nftables_bridge.references(engine.running))
+            try:
+                batch = self.statements(groups, affected, bridge, releases, 'nvyr_filter', selection)
+                nftables.manager.apply(batch, engine.store.directory, owner='geoip')
+                for name in sorted(changed):
+                    self.datasets[name].publish(releases[name])
+            except RecoveryError:
+                raise
+            except Exception as error:
+                for name in changed:
+                    self.datasets[name].record('check', {'time': now(), 'error': str(error)})
+                raise
+
+            versions = ', '.join(f"{name} {releases[name]['release']}" for name in sorted(changed))
+            return {'text': ''.join(warnings) + f'GeoIP updated to {versions}; refreshed {len(affected)} address-groups.\n'}
 
     @staticmethod
     def ready(engine):
@@ -307,11 +401,20 @@ class Manager:
     def status(self, engine):
         access.require_role('read-only')
         with engine.mutex, self.lock:
-            return {'active': self.metadata('active'), 'downloaded': self.metadata('downloaded'),
-                    'check': self.metadata('check'), 'attribution': ATTRIBUTION,
-                    'groups': [{'family': family, 'name': name, 'countries': list(countries), 'table': table}
-                               for table, selections in self.scopes(engine.running).items()
-                               for (family, name), countries in sorted(selections.items())]}
+            datasets = {name: {key: dataset.metadata(key) for key in ('active', 'downloaded', 'check')}
+                        for name, dataset in self.datasets.items()}
+            groups = []
+            definitions = lookup(engine.running, ('firewall', 'group', 'address-group'), {})
+            for family, names in sorted(definitions.items()):
+                for name, definition in sorted(names.items()):
+                    if 'geoip' in definition:
+                        selectors = definition['geoip']
+                        groups.append({'family': family, 'name': name, 'table': 'nvyr_filter',
+                                       'countries': sorted(selectors.get('country', ())),
+                                       'regions': sorted(selectors.get('region', ())),
+                                       'asns': sorted(map(int, selectors.get('asn', ())))})
+            # The original status fields describe the country feed. Both feeds are available by name.
+            return dict(datasets['country'], datasets=datasets, groups=groups, attribution=ATTRIBUTION)
 
 
 manager = Manager()

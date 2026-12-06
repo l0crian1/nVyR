@@ -16,8 +16,9 @@ def refresh(family, address, replacement, version):
 import gzip, threading
 from dataclasses import replace
 from types import SimpleNamespace
-from nvyr.helpers import geoip, nftables
+from nvyr.helpers import geoip, nftables, nftables_lifecycle
 from tests.test_geoip import page, release
+from tests.lifecycle import RuntimeEngine
 
 run('ip', 'link', 'set', 'lo', 'up')
 geoip.manager = geoip.Manager(directory / 'geoip')
@@ -35,7 +36,9 @@ tree = {{'firewall': {{'group': {{'address-group': {{'{family}': {{'LOCAL': {{'g
 effective = schema.defaults(tree)
 context = replace(firewall_context(effective, {{}}, 'firewall', ('firewall',), previous_effective={{}}), state_directory=directory)
 firewall.verify(effective, context)
-firewall.apply(firewall.generate(effective, context), context)
+rendered = firewall.generate(effective, context)
+rebuild = nftables_lifecycle.plan(context, nftables.manager)['rebuild']
+geoip.manager.apply(rendered['rules'], context, rebuild, bridge_rebuild=rendered['bridge-rebuild'])
 
 def ping():
     return subprocess.run(['ping', '{version}', '-c', '1', '-W', '1', '{address}'], capture_output=True).returncode
@@ -47,7 +50,7 @@ rules = run('nft', '-a', 'list', 'chain', 'inet', 'nvyr_filter', '{family}_outpu
 assert 'counter packets 1' in rules
 
 # A database refresh updates membership while retaining the referenced set and chain.
-engine = SimpleNamespace(running=tree, mutex=threading.RLock(), busy=False, unhealthy=False,
+engine = RuntimeEngine(running=tree, mutex=threading.RLock(), busy=False, unhealthy=False,
                          store=SimpleNamespace(directory=directory))
 current_payload = second
 assert 'refreshed 1' in geoip.manager.update(engine)['text']
