@@ -4,6 +4,9 @@ restart:
   description: Restart a managed service
   children:
 
+    include_schema:
+    - file: operational/ipsec-restart.yaml.i
+
     container:
       kind: tag_node
       optional_value: true

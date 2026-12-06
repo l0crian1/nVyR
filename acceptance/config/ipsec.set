@@ -1,0 +1,10 @@
+# An offline peer must install its XFRM trap during both commit and boot replay.
+set interfaces ipsec ipsec972 interface-id 972
+set vpn ipsec ike-profile BOOTIKE proposal 1 encryption aes128gcm16 prf prfsha256 dh-group ecp256
+set vpn ipsec esp-profile BOOTESP proposal 1 encryption aes128gcm16
+set vpn ipsec peer BOOTIKE remote-address 198.18.220.90 ike-profile BOOTIKE
+set vpn ipsec peer BOOTIKE authentication local-id head.test
+set vpn ipsec peer BOOTIKE authentication remote-id branch.test
+set vpn ipsec peer BOOTIKE authentication pre-shared-key acceptance-test-only
+set vpn ipsec peer BOOTIKE child LAN esp-profile BOOTESP
+set vpn ipsec peer BOOTIKE child LAN interface ipsec972 start-action on-demand

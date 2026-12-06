@@ -20,7 +20,7 @@ def visible_link(device):
     """Exclude infrastructure devices using native metadata, never name prefixes."""
     link_type = device.get('link_type')
     kind = device.get('linkinfo', {}).get('info_kind')
-    if kind in ip_tunnel.KINDS:
+    if kind in (*ip_tunnel.KINDS, 'vti', 'vti6'):
         return device['linkinfo'].get('info_data', {}).get('remote') not in (None, 'any', '0.0.0.0', '::')
     # PIM register devices have no kind; Ethernet tunnels still need kind checks.
     return link_type not in {'pimreg', 'ipip', 'tunnel', 'tunnel6', 'gre', 'ipgre', 'ip6gre'} and kind not in {

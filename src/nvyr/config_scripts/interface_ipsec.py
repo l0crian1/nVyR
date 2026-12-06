@@ -1,0 +1,20 @@
+"""Manage routed XFRM interfaces through netlinkd."""
+
+from nvyr.helpers import interfaces, ipsec_interfaces
+
+
+def get_config(context):
+    return ipsec_interfaces.configuration(context, 'ipsec')
+
+
+def generate(configuration, context):
+    return ipsec_interfaces.definitions(configuration, 'ipsec')
+
+
+def verify(configuration, context):
+    # Validate kernel link ownership before any device is created or updated.
+    interfaces.manager.request('validate', owner='ipsec', links=generate(configuration, context), recovery=context.recovery)
+
+
+def apply(links, context):
+    interfaces.manager.replace('ipsec', links, recovery=context.recovery)

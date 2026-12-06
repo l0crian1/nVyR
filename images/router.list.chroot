@@ -33,6 +33,10 @@ mtr-tiny
 curl
 iproute2
 wireguard-tools
+charon-systemd
+strongswan-swanctl
+libstrongswan-standard-plugins
+openssl
 wpasupplicant
 net-tools
 netcat-openbsd

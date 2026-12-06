@@ -19,6 +19,8 @@ INTF_TYPES = {
     'ethernet': 'eth',
     'dummy': 'dum',
     'wireguard': 'wg',
+    'ipsec': 'ipsec',
+    'vti': 'vti',
     'macsec': 'macsec',
     'macvlan': 'macvlan',
     'vxlan': 'vxlan',

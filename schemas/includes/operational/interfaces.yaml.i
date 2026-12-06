@@ -16,6 +16,8 @@ interfaces:
     - file: operational/bond.yaml.i
     - file: operational/vxlan.yaml.i
     - file: operational/tunnel.yaml.i
+    - file: operational/ipsec-interface.yaml.i
+    - file: operational/vti-interface.yaml.i
     - file: operational/interface_options.yaml.i
       as: null
       add:

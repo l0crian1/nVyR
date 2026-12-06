@@ -4,6 +4,9 @@ reset:
   access: net-admin
   children:
 
+    include_schema:
+    - file: operational/ipsec-reset.yaml.i
+
     interfaces:
       kind: node
       description: Interface runtime controls

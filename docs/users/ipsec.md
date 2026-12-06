@@ -1,0 +1,74 @@
+# IKEv2 site-to-site IPsec
+
+Use an XFRM interface when the routing table should choose which traffic enters the VPN. Assign it addresses and use static routes, BGP or an IGP as on a point-to-point link. The interface ID associates the local Linux interface with the child SA. Each endpoint chooses its own ID. The outer peer still needs underlay reachability.
+
+## Routed example
+
+This is the west router. On the east router, reverse the public endpoints and identities, use `10.24.0.2/30` on the tunnel, and route the west LAN through `10.24.0.1`. Both peers need the same secret. Replace the example value before deployment.
+
+```text
+set interfaces ipsec ipsec10 interface-id 10
+set interfaces ipsec ipsec10 address 10.24.0.1/30
+set vpn ipsec ike-profile SITE proposal 1 encryption aes128gcm16 prf prfsha256 dh-group ecp256
+set vpn ipsec esp-profile SITE proposal 1 encryption aes128gcm16
+set vpn ipsec peer EAST local-address 192.0.2.1
+set vpn ipsec peer EAST remote-address 198.51.100.1
+set vpn ipsec peer EAST ike-profile SITE
+set vpn ipsec peer EAST authentication local-id @west.example
+set vpn ipsec peer EAST authentication remote-id @east.example
+set vpn ipsec peer EAST authentication pre-shared-key 'replace-with-a-random-shared-secret'
+set vpn ipsec peer EAST child LAN esp-profile SITE
+set vpn ipsec peer EAST child LAN interface ipsec10
+set vpn ipsec peer EAST child LAN start-action on-demand
+set protocols static route 10.25.0.0/16 next-hop 10.24.0.2
+```
+
+A ping to `10.24.0.2` triggers negotiation with `on-demand`. Select `initiate` to start negotiation when loading the configuration, or `responder` to wait for the remote peer. The default is `responder`. Setting both peers to `responder` leaves both waiting. Permit UDP 500 and 4500 and native ESP (IP protocol 50) as appropriate on the underlay. `force-udp-encapsulation` carries ESP in UDP even without NAT.
+
+The optional interface `vrf` places the inner tunnel routes in that VRF. IKE and the outer peer route use the default routing instance. strongSwan does not add routes for the remote selectors. Check underlay routing separately from the route to the remote LAN.
+
+## VTI and policy-based peers
+
+To use a VTI, replace the XFRM interface in the example with these commands. The two keys are local XFRM policy marks. Use distinct marks for separate tunnels with overlapping selectors. The address family of the outer endpoints selects VTI or VTI6.
+
+```text
+set interfaces vti vti10 source-address 192.0.2.1
+set interfaces vti vti10 remote-address 198.51.100.1
+set interfaces vti vti10 key inbound 10
+set interfaces vti vti10 key outbound 10
+set interfaces vti vti10 address 10.24.0.1/30
+set vpn ipsec peer EAST child LAN interface vti10
+```
+
+For a policy-based VPN, omit the tunnel interface and configure both traffic selectors. Here the ordinary underlay route carries traffic to the remote subnet, and the installed policy encrypts packets matching the local and remote prefixes.
+
+```text
+set vpn ipsec peer EAST child LAN local-prefix 10.23.0.0/16
+set vpn ipsec peer EAST child LAN remote-prefix 10.25.0.0/16
+```
+
+Each side reverses the prefixes. Multiple prefixes and both IP families are supported. On a routed child, omitting both selector lists proposes all IPv4 and IPv6 addresses.
+
+## Certificate authentication
+
+Place the local PEM certificate, its unencrypted private key and the trusted CA certificate under `/config/auth/ipsec/`. Restrict the directory and private key to root. Configure the identities from the certificates. For the example above, use the following three settings in place of the shared secret.
+
+```text
+set vpn ipsec peer EAST authentication certificate local-certificate west.pem
+set vpn ipsec peer EAST authentication certificate private-key west-key.pem
+set vpn ipsec peer EAST authentication certificate trusted-ca site-ca.pem
+```
+
+## Operations
+
+```text
+show vpn ipsec peers EAST
+show vpn ipsec ike-sa peer EAST
+show vpn ipsec child-sa peer EAST
+show vpn ipsec policies interface ipsec10
+rekey vpn ipsec peer EAST child LAN
+reset vpn ipsec peer EAST
+restart vpn ipsec
+```
+
+`child-sa` shows negotiated transforms and directional traffic counters. `policies` shows the kernel policies, including traps installed before the peer is online. Rekey requests fresh keys for a peer or child. Reset terminates its active SA. Subsequent negotiation follows the configured startup policy and peer behavior. Restart interrupts all active IPsec peers and reloads the committed configuration.

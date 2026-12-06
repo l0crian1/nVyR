@@ -19,6 +19,7 @@ Configure and operate nVyR. For implementation and maintenance, use the
 - [GRE, GRETAP and IP-in-IP tunnel interfaces](tunnels.md)
 - [Bond interfaces and LACP](bonds.md)
 - [WireGuard interfaces](wireguard.md)
+- [IKEv2 site-to-site IPsec](ipsec.md)
 - [MACsec interfaces and key agreement](macsec.md)
 - [MACVLAN interfaces](interfaces.md#macvlan-interfaces)
 - [Persistent Ethernet names](interface-naming.md)

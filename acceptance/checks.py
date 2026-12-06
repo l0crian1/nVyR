@@ -994,6 +994,13 @@ def check_macsec(options):
     assert_operational_output('show macsec macsec973 detail', 'Secured', 'Yes', '0973', 'GCM-AES-128')
 
 
+def check_ipsec(options):
+    """An offline on-demand peer has a loaded connection and a kernel acquisition policy."""
+    assert_link('ipsec972', kind='xfrm', up=True)
+    assert_operational_output('show vpn ipsec peers BOOTIKE', 'BOOTIKE@LAN')
+    assert_operational_output('show vpn ipsec policies interface ipsec972', 'dir out', 'if_id 0x3cc')
+
+
 def check_wireguard(options):
     """Replayed keys establish dual-stack tunnels with inner traffic in a VRF."""
     from nvyr.helpers import wireguard
@@ -1024,6 +1031,7 @@ def check_tunnel_forwarding(options):
 CHECKS = (
     check_tunnel_forwarding,
     check_macsec,
+    check_ipsec,
     check_evpn,
     check_wireguard,
     check_bgp_vpn,

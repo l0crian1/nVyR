@@ -469,6 +469,43 @@ class Macvlan(ParentLink):
         return super().configure(kernel, spec, baseline) or changed
 
 
+class IPsecLink(LinkType):
+    virtual = True
+    keymap = {key: field for key, field in LINK_KEYMAP.items() if key != 'mac'} | {
+        'ipsec-link': NetlinkKey('', ('NVYR_IPSEC_LINK',))}
+
+    def __init__(self, kind):
+        self.kernel_kind = kind
+
+    def arguments(self, options):
+        prefix = 'xfrm_' if self.kernel_kind == 'xfrm' else 'vti_'
+        return {prefix + key: value for key, value in options.items()}
+
+    def create(self, kernel, spec):
+        kernel.ipr.link('add', ifname=spec['name'], kind=self.kernel_kind,
+                        **self.arguments(spec['attributes']['ipsec-link']))
+
+    def configure(self, kernel, spec, baseline):
+        name = spec['name']
+        attributes = dict(spec['attributes'])
+        desired = attributes.pop('ipsec-link')
+        device = kernel.device(name)
+        data = device['message'].get_nested('IFLA_LINKINFO', 'IFLA_INFO_DATA')
+        prefix = 'IFLA_XFRM_' if self.kernel_kind == 'xfrm' else 'IFLA_VTI_'
+        changed = any(data.get_attr(prefix + key.upper()) != value for key, value in desired.items())
+        if changed:
+            kernel.ipr.link('set', index=device['index'], kind=self.kernel_kind, **self.arguments(desired))
+            kernel.refresh(name)
+        if self.kernel_kind in ('vti', 'vti6'):
+            # The VTI already performs its own policy check on the tunnel path.
+            for family in ('ipv4', 'ipv6'):
+                setting = Path('/proc/sys/net') / family / 'conf' / name / 'disable_policy'
+                if setting.exists() and setting.read_text().strip() != '1':
+                    setting.write_text('1')
+        original = {key: value for key, value in baseline.items() if key != 'ipsec-link'}
+        return super().configure(kernel, dict(spec, attributes=attributes), original) or changed
+
+
 class Tunnel(LinkType):
     virtual = True
     keymap = {key: field for key, field in LINK_KEYMAP.items() if key != 'mac'} | {
@@ -670,6 +707,7 @@ class Bridge(LinkType):
 TYPES = {'ethernet': LinkType(), 'dummy': Dummy(), 'loopback': Loopback(), 'vrf': VRF(),
          'virtual-ethernet': VirtualEthernet(), 'vlan': VLAN(), 'bridge': Bridge(), 'bond': Bond(),
          'wireguard': WireGuard(), 'macsec': Macsec(), 'macvlan': Macvlan(), 'vxlan': VXLAN(),
+         **{kind: IPsecLink(kind) for kind in ('xfrm', 'vti', 'vti6')},
          **{kind: Tunnel(kind) for kind in ip_tunnel.KINDS}}
 
 

@@ -231,6 +231,19 @@ def config_path(context, path):
     return [Suggestion(name, '') for name in value]
 
 
+@register('ipsec-interfaces')
+def ipsec_interfaces(context):
+    return [*config_path(context, 'interfaces ipsec'), *config_path(context, 'interfaces vti')]
+
+
+@register('ipsec-children')
+def ipsec_children(context):
+    if 'peer' not in context.path:
+        return []
+    peer = context.path[context.path.index('peer') + 1]
+    return config_path(context, f'vpn ipsec peer {peer} child')
+
+
 @register('bond-members')
 def bond_members(context):
     if 'bond' not in context.path:

@@ -114,6 +114,13 @@
     ]
   },
   {
+    "script": "ipsec",
+    "priority": 13,
+    "paths": [
+      "interfaces ipsec <name>"
+    ]
+  },
+  {
     "script": "macvlan",
     "priority": 13,
     "paths": [
@@ -132,6 +139,13 @@
     "priority": 13,
     "paths": [
       "interfaces tunnel <name>"
+    ]
+  },
+  {
+    "script": "vti",
+    "priority": 13,
+    "paths": [
+      "interfaces vti <name>"
     ]
   },
   {
@@ -289,6 +303,13 @@
     "paths": [
       "service dns forwarding",
       "vrf name <name> service dns forwarding"
+    ]
+  },
+  {
+    "script": "vpn-ipsec",
+    "priority": 61,
+    "paths": [
+      "vpn ipsec"
     ]
   },
   {

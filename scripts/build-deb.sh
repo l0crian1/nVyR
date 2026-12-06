@@ -165,6 +165,8 @@ install -m 0644 "$repository/packaging/nvyr-ssh@.service" "$stage/usr/lib/system
 install -m 0644 "$repository/packaging/nvyr-ntp.service" "$stage/usr/lib/systemd/system/nvyr-ntp.service"
 install -m 0644 "$repository/packaging/nvyr-macsec@.service" "$stage/usr/lib/systemd/system/nvyr-macsec@.service"
 install -m 0644 "$repository/packaging/nvyr-lldp.service" "$stage/usr/lib/systemd/system/nvyr-lldp.service"
+install -m 0644 "$repository/packaging/nvyr-ipsec.service" "$stage/usr/lib/systemd/system/nvyr-ipsec.service"
+install -D -m 0644 "$repository/packaging/nvyr-ipsec.conf" "$stage/etc/strongswan.d/nvyr-ipsec.conf"
 for unit in nvyr-dns@.service nvyr-dns-refresh.service nvyr-dns-refresh.timer; do
     install -m 0644 "$repository/packaging/$unit" "$stage/usr/lib/systemd/system/$unit"
 done

@@ -38,6 +38,15 @@ children: # operational
   - file: operational/images.yaml.i
     as: null
 
+  rekey:
+    kind: node
+    access: net-admin
+    description: Refresh security association keys
+    children:
+
+      include_schema:
+      - file: operational/ipsec-rekey.yaml.i
+
   configure:
     kind: node
     access: net-admin
@@ -74,6 +83,7 @@ children: # operational
       include_schema:
       - file: operational/interfaces.yaml.i
       - file: operational/wireguard-show.yaml.i
+      - file: operational/ipsec-show.yaml.i
       - file: operational/macsec-show.yaml.i
       - file: operational/system.yaml.i
       - file: operational/logs.yaml.i

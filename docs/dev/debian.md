@@ -416,6 +416,12 @@ packages. [shadow](https://security-tracker.debian.org/tracker/source-package/sh
 [passt](https://security-tracker.debian.org/tracker/source-package/passt),
 [dbus](https://security-tracker.debian.org/tracker/source-package/dbus).
 
+IKEv2 uses Debian's `charon-systemd`, `strongswan-swanctl` and
+`libstrongswan-standard-plugins`. The nVyR service starts the packaged daemon
+when IPsec is configured and loads credentials and connections through VICI.
+Debian publishes fixes for these binaries under the strongswan source package.
+[Debian strongSwan tracker](https://security-tracker.debian.org/tracker/source-package/strongswan).
+
 ## Image build identity
 
 `show version` reads the image's `/usr/share/nvyr/build.json`. The builder records

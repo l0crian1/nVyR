@@ -1,0 +1,13 @@
+[Unit]
+Description=nVyR IKEv2 site-to-site IPsec
+After=network.target nvyr-netlinkd.service
+Conflicts=strongswan.service
+
+[Service]
+Type=notify
+Environment=SWANCTL_DIR=/run/nvyr-ipsec/current
+ExecStart=/usr/sbin/charon-systemd
+ExecStartPost=/usr/sbin/swanctl --load-all --noprompt
+ExecReload=/usr/sbin/swanctl --load-all --clear --noprompt
+Restart=on-failure
+RestartSec=2

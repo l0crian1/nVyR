@@ -245,6 +245,85 @@
       "description": "Change runtime selection",
       "access": "net-admin",
       "children": {
+        "vpn": {
+          "kind": "node",
+          "description": "Virtual private networks",
+          "children": {
+            "ipsec": {
+              "kind": "node",
+              "description": "Clear active security associations",
+              "children": {
+                "peer": {
+                  "kind": "tag_node",
+                  "description": "IKE peer",
+                  "hints": {
+                    "name": "IKE peer"
+                  },
+                  "suggestors": [
+                    {
+                      "name": "config-path",
+                      "args": {
+                        "path": "vpn ipsec peer"
+                      }
+                    }
+                  ],
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z0-9][A-Za-z0-9_-]{0,62}"
+                        }
+                      }
+                    }
+                  },
+                  "command": {
+                    "argv": [
+                      "ipsec.nvyr.op",
+                      "reset",
+                      "@5"
+                    ]
+                  },
+                  "children": {
+                    "child": {
+                      "kind": "leaf_node",
+                      "description": "ESP child",
+                      "suggestors": [
+                        {
+                          "name": "ipsec-children"
+                        }
+                      ],
+                      "hints": {
+                        "name": "ESP child"
+                      },
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z0-9][A-Za-z0-9_-]{0,62}"
+                            }
+                          }
+                        }
+                      },
+                      "command": {
+                        "argv": [
+                          "ipsec.nvyr.op",
+                          "reset",
+                          "@5",
+                          "--child",
+                          "@7"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "interfaces": {
           "kind": "node",
           "description": "Interface runtime controls",
@@ -1897,6 +1976,22 @@
       "access": "net-admin",
       "description": "Restart a managed service",
       "children": {
+        "vpn": {
+          "kind": "node",
+          "description": "Virtual private networks",
+          "children": {
+            "ipsec": {
+              "kind": "node",
+              "description": "Restart the IKE daemon and reload all IPsec configuration",
+              "command": {
+                "argv": [
+                  "ipsec.nvyr.op",
+                  "restart"
+                ]
+              }
+            }
+          }
+        },
         "container": {
           "kind": "tag_node",
           "optional_value": true,
@@ -14195,6 +14290,92 @@
         }
       }
     },
+    "rekey": {
+      "kind": "node",
+      "access": "net-admin",
+      "description": "Refresh security association keys",
+      "children": {
+        "vpn": {
+          "kind": "node",
+          "description": "Virtual private networks",
+          "children": {
+            "ipsec": {
+              "kind": "node",
+              "description": "Negotiate new keys",
+              "children": {
+                "peer": {
+                  "kind": "tag_node",
+                  "description": "IKE peer",
+                  "hints": {
+                    "name": "IKE peer"
+                  },
+                  "suggestors": [
+                    {
+                      "name": "config-path",
+                      "args": {
+                        "path": "vpn ipsec peer"
+                      }
+                    }
+                  ],
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z0-9][A-Za-z0-9_-]{0,62}"
+                        }
+                      }
+                    }
+                  },
+                  "command": {
+                    "argv": [
+                      "ipsec.nvyr.op",
+                      "rekey",
+                      "@5"
+                    ]
+                  },
+                  "children": {
+                    "child": {
+                      "kind": "leaf_node",
+                      "description": "ESP child",
+                      "suggestors": [
+                        {
+                          "name": "ipsec-children"
+                        }
+                      ],
+                      "hints": {
+                        "name": "ESP child"
+                      },
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z0-9][A-Za-z0-9_-]{0,62}"
+                            }
+                          }
+                        }
+                      },
+                      "command": {
+                        "argv": [
+                          "ipsec.nvyr.op",
+                          "rekey",
+                          "@5",
+                          "--child",
+                          "@7"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "configure": {
       "kind": "node",
       "access": "net-admin",
@@ -14651,6 +14832,154 @@
                   }
                 }
               ]
+            },
+            "ipsec": {
+              "kind": "tag_node",
+              "optional_value": true,
+              "description": "Routed XFRM interface information",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "ipsec[0-9]+"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "ipsecN": "Interface name"
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "interfaces ipsec"
+                  }
+                }
+              ],
+              "command": {
+                "argv": [
+                  "interfaces.nvyr.op",
+                  "show",
+                  "--intf_type",
+                  "ipsec",
+                  "--intf_name",
+                  "@4"
+                ],
+                "strip_private": true
+              },
+              "children": {
+                "detail": {
+                  "kind": "leaf_node",
+                  "valueless": true,
+                  "description": "Detailed kernel interface information",
+                  "command": {
+                    "argv": [
+                      "interfaces.nvyr.op",
+                      "show",
+                      "--intf_type",
+                      "ipsec",
+                      "--intf_name",
+                      "@4",
+                      "--detail"
+                    ],
+                    "strip_private": true
+                  }
+                },
+                "statistics": {
+                  "kind": "leaf_node",
+                  "valueless": true,
+                  "description": "Interface packet and byte counters",
+                  "command": {
+                    "argv": [
+                      "interfaces.nvyr.op",
+                      "show",
+                      "--intf_type",
+                      "ipsec",
+                      "--intf_name",
+                      "@4",
+                      "--statistics"
+                    ],
+                    "strip_private": true
+                  }
+                }
+              }
+            },
+            "vti": {
+              "kind": "tag_node",
+              "optional_value": true,
+              "description": "Routed VTI interface information",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "vti[0-9]+"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "vtiN": "Interface name"
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "interfaces vti"
+                  }
+                }
+              ],
+              "command": {
+                "argv": [
+                  "interfaces.nvyr.op",
+                  "show",
+                  "--intf_type",
+                  "vti",
+                  "--intf_name",
+                  "@4"
+                ],
+                "strip_private": true
+              },
+              "children": {
+                "detail": {
+                  "kind": "leaf_node",
+                  "valueless": true,
+                  "description": "Detailed kernel interface information",
+                  "command": {
+                    "argv": [
+                      "interfaces.nvyr.op",
+                      "show",
+                      "--intf_type",
+                      "vti",
+                      "--intf_name",
+                      "@4",
+                      "--detail"
+                    ],
+                    "strip_private": true
+                  }
+                },
+                "statistics": {
+                  "kind": "leaf_node",
+                  "valueless": true,
+                  "description": "Interface packet and byte counters",
+                  "command": {
+                    "argv": [
+                      "interfaces.nvyr.op",
+                      "show",
+                      "--intf_type",
+                      "vti",
+                      "--intf_name",
+                      "@4",
+                      "--statistics"
+                    ],
+                    "strip_private": true
+                  }
+                }
+              }
             },
             "detail": {
               "kind": "leaf_node",
@@ -15219,6 +15548,188 @@
                           "--detail"
                         ],
                         "strip_private": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "vpn": {
+          "kind": "node",
+          "description": "Virtual private networks",
+          "children": {
+            "ipsec": {
+              "kind": "node",
+              "description": "IKEv2 and ESP state",
+              "children": {
+                "peers": {
+                  "kind": "tag_node",
+                  "description": "Loaded IKEv2 connections",
+                  "hints": {
+                    "name": "Loaded IKEv2 connections"
+                  },
+                  "optional_value": true,
+                  "suggestors": [
+                    {
+                      "name": "config-path",
+                      "args": {
+                        "path": "vpn ipsec peer"
+                      }
+                    }
+                  ],
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z0-9][A-Za-z0-9_-]{0,62}"
+                        }
+                      }
+                    }
+                  },
+                  "command": {
+                    "argv": [
+                      "ipsec.nvyr.op",
+                      "peers",
+                      "--peer",
+                      "@5"
+                    ]
+                  }
+                },
+                "ike-sa": {
+                  "kind": "node",
+                  "description": "Established IKE security associations",
+                  "command": {
+                    "argv": [
+                      "ipsec.nvyr.op",
+                      "ike"
+                    ]
+                  },
+                  "children": {
+                    "peer": {
+                      "kind": "leaf_node",
+                      "description": "Filter by peer",
+                      "hints": {
+                        "name": "Filter by peer"
+                      },
+                      "suggestors": [
+                        {
+                          "name": "config-path",
+                          "args": {
+                            "path": "vpn ipsec peer"
+                          }
+                        }
+                      ],
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z0-9][A-Za-z0-9_-]{0,62}"
+                            }
+                          }
+                        }
+                      },
+                      "command": {
+                        "argv": [
+                          "ipsec.nvyr.op",
+                          "ike",
+                          "--peer",
+                          "@6"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "child-sa": {
+                  "kind": "node",
+                  "description": "ESP security associations and traffic counters",
+                  "command": {
+                    "argv": [
+                      "ipsec.nvyr.op",
+                      "children"
+                    ]
+                  },
+                  "children": {
+                    "peer": {
+                      "kind": "leaf_node",
+                      "description": "Filter by peer",
+                      "hints": {
+                        "name": "Filter by peer"
+                      },
+                      "suggestors": [
+                        {
+                          "name": "config-path",
+                          "args": {
+                            "path": "vpn ipsec peer"
+                          }
+                        }
+                      ],
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z0-9][A-Za-z0-9_-]{0,62}"
+                            }
+                          }
+                        }
+                      },
+                      "command": {
+                        "argv": [
+                          "ipsec.nvyr.op",
+                          "children",
+                          "--peer",
+                          "@6"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "policies": {
+                  "kind": "node",
+                  "description": "Installed kernel IPsec policies",
+                  "command": {
+                    "argv": [
+                      "ipsec.nvyr.op",
+                      "policies"
+                    ]
+                  },
+                  "children": {
+                    "interface": {
+                      "kind": "leaf_node",
+                      "description": "Filter by interface",
+                      "suggestors": [
+                        {
+                          "name": "ipsec-interfaces"
+                        }
+                      ],
+                      "hints": {
+                        "name": "Filter by interface"
+                      },
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "(ipsec|vti)[0-9]+"
+                            }
+                          }
+                        }
+                      },
+                      "command": {
+                        "argv": [
+                          "ipsec.nvyr.op",
+                          "policies",
+                          "--interface",
+                          "@6"
+                        ]
                       }
                     }
                   }

@@ -5,6 +5,7 @@ are trusted application code, not user-supplied configuration expressions.
 Nftables helpers translate configuration already checked by the schema and verify().
 """
 
+import base64
 import ipaddress
 import os
 from pathlib import Path
@@ -35,9 +36,24 @@ class RenderingError(RouterError):
     code = 'template'
 
 
-def lldp_quote(value):
-    """Quote one lldpcli token, preserving quotes, backslashes and Unicode."""
+def quote_token(value):
+    """Quote a configuration token, preserving quotes, backslashes and Unicode."""
     return '"' + str(value).replace('\\', '\\\\').replace('"', '\\"') + '"'
+
+
+def ipsec_proposals(profile):
+    proposals = profile.get('proposal', {})
+    fields = ('encryption', 'integrity', 'prf', 'dh-group', 'pfs-group')
+    ordered = []
+    for number in sorted(proposals, key=int):
+        proposal = proposals[number]
+        ordered.append('-'.join(proposal[field] for field in fields if field in proposal))
+    return ','.join(ordered) or 'default'
+
+
+def ipsec_secret(value):
+    """Encode arbitrary shared-key text in swanctl's base64 input syntax."""
+    return '0s' + base64.b64encode(value.encode()).decode('ascii')
 
 
 def lldp_interface_pattern(configuration):
@@ -59,7 +75,10 @@ class TemplateRenderer:
                            'cgnat_map_name': cgnat.map_name,
                            'cgnat_elements': cgnat.elements,
                            'nft_cgnat_rule': nft.nft_cgnat_rule,
-                           'lldp_quote': lldp_quote,
+                           'lldp_quote': quote_token,
+                           'ipsec_quote': quote_token,
+                           'ipsec_secret': ipsec_secret,
+                           'ipsec_proposals': ipsec_proposals,
                            'lldp_interface_pattern': lldp_interface_pattern,
                            'logging_severity': logging_formatters.severity,
                            'logging_program_condition': logging_formatters.program_condition,

@@ -1,0 +1,72 @@
+connections {
+{% for name, peer in peers.items() -%}
+    {{ name }} {
+        version = 2
+        local_addrs = {{ ipsec_quote(peer.get('local-address', '%any')) }}
+        remote_addrs = {{ ipsec_quote(peer['remote-address']) }}
+        proposals = {{ ipsec_proposals(ike_profiles[peer['ike-profile']]) }}
+{% for key, field in [('rekey-time','rekey_time'),('reauth-time','reauth_time')] -%}
+{% if key in ike_profiles[peer['ike-profile']] -%}
+        {{ field }} = {{ ike_profiles[peer['ike-profile']][key] }}
+{% endif -%}
+{% endfor -%}
+{% if 'dead-peer-detection' in peer and 'interval' in peer['dead-peer-detection'] -%}
+        dpd_delay = {{ peer['dead-peer-detection']['interval'] }}
+{% endif -%}
+{% if 'force-udp-encapsulation' in peer -%}
+        encap = yes
+{% endif -%}
+{% set auth = peer.authentication -%}
+        local {
+            auth = {{ 'pubkey' if 'certificate' in auth else 'psk' }}
+            id = {{ ipsec_quote(auth['local-id']) }}
+{% if 'certificate' in auth -%}
+            certs = {{ auth.certificate['local-certificate'] }}
+{% endif -%}
+        }
+        remote {
+            auth = {{ 'pubkey' if 'certificate' in auth else 'psk' }}
+            id = {{ ipsec_quote(auth['remote-id']) }}
+{% if 'certificate' in auth -%}
+            cacerts = {{ auth.certificate['trusted-ca'] | join(',') }}
+{% endif -%}
+        }
+        children {
+{% for child_name, child in peer.child.items() if 'disable' not in child -%}
+            {{ name }}@{{ child_name }} {
+                mode = tunnel
+                local_ts = {{ child.get('local-prefix', ['0.0.0.0/0','::/0']) | join(',') }}
+                remote_ts = {{ child.get('remote-prefix', ['0.0.0.0/0','::/0']) | join(',') }}
+{% set esp = esp_profiles[child['esp-profile']] -%}
+                esp_proposals = {{ ipsec_proposals(esp) }}
+{% if 'rekey-time' in esp -%}
+                rekey_time = {{ esp['rekey-time'] }}
+{% endif -%}
+{% if 'lifetime' in esp -%}
+                life_time = {{ esp.lifetime }}
+{% endif -%}
+                start_action = {{ {'responder':'none','initiate':'start','on-demand':'trap'}[child.get('start-action','responder')] }}
+                dpd_action = {{ child.get('dpd-action','clear') }}
+{% set iface = child.get('interface') -%}
+{% if iface in xfrm -%}
+                if_id_in = {{ xfrm[iface]['interface-id'] }}
+                if_id_out = {{ xfrm[iface]['interface-id'] }}
+{% elif iface in vti -%}
+                mark_in = {{ vti[iface].key.inbound }}
+                mark_out = {{ vti[iface].key.outbound }}
+{% endif -%}
+            }
+{% endfor -%}
+        }
+    }
+{% endfor -%}
+}
+secrets {
+{% for name, peer in peers.items() if 'pre-shared-key' in peer.authentication -%}
+    ike-{{ name }} {
+        id-1 = {{ ipsec_quote(peer.authentication['local-id']) }}
+        id-2 = {{ ipsec_quote(peer.authentication['remote-id']) }}
+        secret = {{ ipsec_secret(peer.authentication['pre-shared-key']) }}
+    }
+{% endfor -%}
+}

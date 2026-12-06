@@ -8422,6 +8422,13 @@ set
 │   │   │   ├── mtu <1280-65535>
 │   │   │   └── vrf <name>
 │   │   └── vrf <name>
+│   ├── ipsec <ipsecN>
+│   │   ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
+│   │   ├── description <text>
+│   │   ├── disable
+│   │   ├── interface-id <value>
+│   │   ├── mtu <1280-65535>
+│   │   └── vrf <value>
 │   ├── loopback <lo>
 │   │   ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
 │   │   └── description <text>
@@ -8810,6 +8817,17 @@ set
 │   │   │   ├── mtu <1280-65535>
 │   │   │   └── vrf <name>
 │   │   └── vrf <name>
+│   ├── vti <vtiN>
+│   │   ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
+│   │   ├── description <text>
+│   │   ├── disable
+│   │   ├── key
+│   │   │   ├── inbound <value>
+│   │   │   └── outbound <value>
+│   │   ├── mtu <1280-65535>
+│   │   ├── remote-address <value>
+│   │   ├── source-address <value>
+│   │   └── vrf <value>
 │   ├── vxlan <vxlanN>
 │   │   ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
 │   │   ├── checksum
@@ -11410,6 +11428,49 @@ set
 │   │   ├── op-command <operational-command>
 │   │   └── service-account <name>
 │   └── time-zone <area/location>
+├── vpn
+│   └── ipsec
+│       ├── esp-profile <name>
+│       │   ├── lifetime <value>
+│       │   ├── proposal <number>
+│       │   │   ├── encryption <value>
+│       │   │   ├── integrity <value>
+│       │   │   └── pfs-group <value>
+│       │   └── rekey-time <value>
+│       ├── ike-profile <name>
+│       │   ├── proposal <number>
+│       │   │   ├── dh-group <value>
+│       │   │   ├── encryption <value>
+│       │   │   ├── integrity <value>
+│       │   │   └── prf <value>
+│       │   ├── reauth-time <value>
+│       │   └── rekey-time <value>
+│       └── peer <name>
+│           ├── authentication
+│           │   ├── certificate
+│           │   │   ├── local-certificate <value>
+│           │   │   ├── private-key <value>
+│           │   │   └── trusted-ca <value>
+│           │   ├── local-id <value>
+│           │   ├── pre-shared-key <value>
+│           │   └── remote-id <value>
+│           ├── child <name>
+│           │   ├── description <text>
+│           │   ├── disable
+│           │   ├── dpd-action <value>
+│           │   ├── esp-profile <value>
+│           │   ├── interface <value>
+│           │   ├── local-prefix <value>
+│           │   ├── remote-prefix <value>
+│           │   └── start-action <value>
+│           ├── dead-peer-detection
+│           │   └── interval <value>
+│           ├── description <text>
+│           ├── disable
+│           ├── force-udp-encapsulation
+│           ├── ike-profile <value>
+│           ├── local-address <value>
+│           └── remote-address <value>
 └── vrf
     └── name <name>
         ├── protocols
@@ -13640,6 +13701,11 @@ operational mode
 │   ├── cancel
 │   ├── in <minutes>
 │   └── now
+├── rekey
+│   └── vpn
+│       └── ipsec
+│           └── peer <name>
+│               └── child <name>
 ├── release
 │   ├── dhcp
 │   │   └── interface <interface>
@@ -13655,12 +13721,18 @@ operational mode
 │   └── dhcpv6
 │       └── interface <interface>
 ├── reset
-│   └── interfaces
-│       └── bond <bondN>
-│           └── active-member <interface>
+│   ├── interfaces
+│   │   └── bond <bondN>
+│   │       └── active-member <interface>
+│   └── vpn
+│       └── ipsec
+│           └── peer <name>
+│               └── child <name>
 ├── restart
-│   └── container [<name>]
-│       └── pod <name>
+│   ├── container [<name>]
+│   │   └── pod <name>
+│   └── vpn
+│       └── ipsec
 ├── set
 │   ├── system
 │   │   └── boot
@@ -15668,6 +15740,9 @@ operational mode
 │   │   │   ├── statistics
 │   │   │   └── transceiver
 │   │   ├── hardware-statistics
+│   │   ├── ipsec [<ipsecN>]
+│   │   │   ├── detail
+│   │   │   └── statistics
 │   │   ├── macsec [<macsecN>]
 │   │   │   ├── detail
 │   │   │   └── statistics
@@ -15679,6 +15754,9 @@ operational mode
 │   │   ├── statistics
 │   │   ├── transceiver
 │   │   ├── tunnel [<tunN>]
+│   │   ├── vti [<vtiN>]
+│   │   │   ├── detail
+│   │   │   └── statistics
 │   │   ├── vxlan [<vxlanN>]
 │   │   │   ├── fdb
 │   │   │   └── vni
@@ -16699,6 +16777,15 @@ operational mode
 │   ├── uptime
 │   ├── users
 │   ├── version
+│   ├── vpn
+│   │   └── ipsec
+│   │       ├── child-sa
+│   │       │   └── peer <name>
+│   │       ├── ike-sa
+│   │       │   └── peer <name>
+│   │       ├── peers [<name>]
+│   │       └── policies
+│   │           └── interface <name>
 │   ├── vrf [<name>]
 │   └── wireguard
 │       └── <wgN>
