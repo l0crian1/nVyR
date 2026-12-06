@@ -20,6 +20,8 @@ local-route:
       depends: interface
       validators:
         static-interface: {}
+      hints:
+        name: Interface name for local delivery
       suggestors:
         interfaces: {}
 

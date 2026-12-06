@@ -23025,6 +23025,9 @@
                           }
                         }
                       },
+                      "hints": {
+                        "name": "Interface name for local delivery"
+                      },
                       "suggestors": [
                         {
                           "name": "interfaces"
@@ -161024,6 +161027,9 @@
                     "name": "static-interface"
                   }
                 }
+              },
+              "hints": {
+                "name": "Interface name for local delivery"
               },
               "suggestors": [
                 {

@@ -44,7 +44,9 @@ def test_nested_registration_dispatch_and_unchanged_vrfs(controller, engine, ses
     context = calls[-1][1]
     assert set(context.scripts['static']['vrf']) == {'default', 'BLUE', 'RED'}
     assert context.previous_scripts == {}
-    assert set(calls[-1][2]) == {'default', 'BLUE', 'RED'}
+    sections, local_routes = calls[-1][2]
+    assert set(sections) == {'default', 'BLUE', 'RED'}
+    assert local_routes == {}
     assert lookup(engine.running, ('vrf', 'name', 'BLUE', 'protocols', 'static',
                                    'route', '192.0.2.0/24', 'next-hop', '198.51.100.1')) == {}
 
@@ -81,7 +83,9 @@ def test_delete_parent_selects_both_owners_and_reports_owned_removals(controller
     assert set(context.previous_scripts['static']['vrf']) == {'BLUE', 'RED'}
     assert set(context.get_deleted()) == {('vrf', 'name', 'BLUE', 'protocols', 'static')}
     assert calls[0][1].get_deleted()[('vrf', 'name', 'BLUE')] == {'table': '100'}
-    assert set(calls[1][2]) == {'default', 'RED'}
+    sections, local_routes = calls[1][2]
+    assert set(sections) == {'default', 'RED'}
+    assert local_routes == {}
 
 
 @pytest.mark.parametrize('stage', ['verify', 'generate', 'apply'])
@@ -175,7 +179,7 @@ def test_failed_child_removal_preserves_parent(controller, engine, session, call
     assert engine.running == before and engine.view(session) == {}
     assert [owner for owner, _, _ in calls] == ['vrf', 'vrf']
     assert calls[-1][1].recovery
-    assert calls[-1][2] == {'BLUE': {'kind': 'vrf', 'attributes': {'table': 100}}}
+    assert calls[-1][2] == {'BLUE': {'kind': 'vrf', 'attributes': {'table': 100}, 'addresses': []}}
 
 
 def test_failed_parent_restoration_requires_recovery(controller, engine, session, calls, monkeypatch):
@@ -235,9 +239,11 @@ def test_nested_check_defaults_and_restart(controller, engine, session, calls, m
     monkeypatch.setattr(engine.modules['static'], 'verify', verify)
     assert all(row['success'] for row in engine.check(session)['results'].values())
     assert not calls and not engine.running
-    config, context = seen[-1]
-    assert context.check_only and set(config) == {'default', 'BLUE'}
-    assert config['BLUE']['route']['192.0.2.0/24']['next-hop']['198.51.100.1']['distance'] == '1'
+    (static_routes, local_routes), context = seen[-1]
+    assert context.check_only
+    assert set(static_routes) == {'default', 'BLUE'}
+    assert local_routes == {'default': {}, 'BLUE': {}}
+    assert static_routes['BLUE']['route']['192.0.2.0/24']['next-hop']['198.51.100.1']['distance'] == '1'
     engine.commit(session)
 
     restarted = Engine(engine.schema, recorded_registry(engine.schema), engine.store)

@@ -10589,7 +10589,7 @@ set
 │   ├── local-route <x.x.x.x/x>
 │   │   ├── description <text>
 │   │   ├── disable
-│   │   └── interface <value>
+│   │   └── interface <name>
 │   ├── mpls
 │   │   ├── default-ttl <1-255>
 │   │   ├── disable-ttl-propagation
@@ -12129,7 +12129,7 @@ set
         │   ├── local-route <x.x.x.x/x>
         │   │   ├── description <text>
         │   │   ├── disable
-        │   │   └── interface <value>
+        │   │   └── interface <name>
         │   ├── ospf
         │   │   ├── area <0-4294967295|x.x.x.x>
         │   │   │   ├── authentication <plaintext|message-digest>
