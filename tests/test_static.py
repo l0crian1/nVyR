@@ -7,6 +7,7 @@ import pytest
 from nvyr.config_scripts import protocols_static
 from nvyr.helpers import frr_reload, interfaces
 from nvyr.errors import RouterError
+from nvyr.helpers import static_local
 
 
 @pytest.fixture
@@ -45,6 +46,39 @@ def test_static_ipv4_ipv6_multiple_hops_distances_defaults_and_deletion(controll
 
     assert engine.commit(session)['results']['static']['success']
     assert applied[-1][1] == {'default': []}
+
+
+def test_local_route_lifecycle(controller, engine, session, applied, monkeypatch):
+    installed = {}
+    key = (255, '192.0.2.6/32')
+    monkeypatch.setattr(static_local, 'installed', installed.copy)
+
+    def update(action, identity, device):
+        if action == 'del':
+            del installed[identity]
+        else:
+            installed[identity] = device
+
+    monkeypatch.setattr(static_local, 'update', update)
+    controller.execute('set protocols local-route 192.0.2.6/32 interface lo', session)
+    assert engine.commit(session)['results']['static']['success']
+    assert installed == {key: 'lo'}
+    assert applied[-1][1]['default'] == ['ip route 192.0.2.6/32 blackhole']
+
+    controller.execute('set protocols static route 192.0.2.6/32 interface lo', session)
+    assert 'duplicates' in engine.commit(session)['results']['static']['error']
+    controller.execute('delete protocols static', session)
+    controller.execute('set protocols local-route 192.0.2.6/32 disable', session)
+    assert engine.commit(session)['results']['static']['success']
+    assert not installed and not applied[-1][1]['default']
+
+    def fail(*args, **kwargs):
+        raise RouterError('FRR reload failed')
+
+    monkeypatch.setattr(frr_reload.manager, 'apply', fail)
+    controller.execute('delete protocols local-route 192.0.2.6/32 disable', session)
+    assert 'FRR reload failed' in engine.commit(session)['results']['static']['error']
+    assert not installed
 
 
 @pytest.mark.parametrize('path', [
@@ -107,8 +141,8 @@ def test_vrf_sections_separate_identical_prefixes_and_next_hop_resolution(monkey
              'route6': {'2001:db8:100::/64': {'next-hop': {'2001:db8::1': {'distance': '1'}}}}}
     configuration = {'blue': route, 'red': route, 'default': {}}
     monkeypatch.setattr(interfaces, 'local_addresses', lambda vrf: set())
-    protocols_static.verify(configuration, SimpleNamespace(check_only=False))
-    sections = protocols_static.generate(configuration, None)
+    protocols_static.verify_static(configuration, SimpleNamespace(check_only=False))
+    sections = protocols_static.frr_sections(configuration)
 
     assert sections == {
         'default': [],
@@ -129,16 +163,16 @@ def test_local_next_hop_validation_uses_resolution_vrf_and_reports_route_vrf(mon
     monkeypatch.setattr(interfaces, 'local_addresses', addresses)
     values = {'distance': '1'}
     config = {'red': {'route': {'192.0.2.0/24': {'next-hop': {'198.51.100.1': values}}}}}
-    protocols_static.verify(config, SimpleNamespace(check_only=False))  # An address local in blue is valid in red.
+    protocols_static.verify_static(config, SimpleNamespace(check_only=False))  # An address local in blue is valid in red.
 
     assert calls == ['red']
 
     values['vrf'] = 'blue'
 
     with pytest.raises(RouterError, match='VRF red:.*198.51.100.1.*local system in VRF blue'):
-        protocols_static.verify(config, SimpleNamespace(check_only=False))
+        protocols_static.verify_static(config, SimpleNamespace(check_only=False))
 
-    assert protocols_static.generate(config, None) == {
+    assert protocols_static.frr_sections(config) == {
         'red': ['ip route 192.0.2.0/24 198.51.100.1 nexthop-vrf blue']}
 
 
@@ -184,7 +218,7 @@ def test_local_addresses_follow_vrf_master_topology_and_include_down_links(monke
 def test_static_template_normalizes_addresses():
     configuration = {'blue': {'route6': {'2001:0db8:0100::/64': {'next-hop': {
         '2001:0db8:0000::1': {'distance': '10', 'vrf': 'red'}}}}}}
-    assert protocols_static.generate(configuration, None) == {
+    assert protocols_static.frr_sections(configuration) == {
         'blue': ['ipv6 route 2001:db8:100::/64 2001:db8::1 10 nexthop-vrf red']}
 
 
@@ -208,9 +242,9 @@ def test_loaded_static_identifiers_reject_command_injection(controller, session,
 def test_generate_empty_routes_is_defensive_but_verify_rejects_them(configuration):
     if configuration:
         with pytest.raises(RouterError, match='at least one enabled next-hop'):
-            protocols_static.verify({'blue': configuration}, SimpleNamespace(check_only=False))
+            protocols_static.verify_static({'blue': configuration}, SimpleNamespace(check_only=False))
 
-    assert protocols_static.generate({'blue': configuration}, None) == {'blue': []}
+    assert protocols_static.frr_sections({'blue': configuration}) == {'blue': []}
 
 
 @pytest.mark.parametrize('family,prefix,hop', [
@@ -273,7 +307,7 @@ def test_template_receives_original_effective_config_dict(monkeypatch):
         return shared_render(name, variables)
 
     monkeypatch.setattr(protocols_static, 'render', render)
-    assert protocols_static.generate({'blue': configuration}, None) == {'blue': [
+    assert protocols_static.frr_sections({'blue': configuration}) == {'blue': [
         'ip route 198.51.100.0/24 192.0.2.2 10',
         'ipv6 route 2001:db8:100::/64 2001:db8::2',
     ]}

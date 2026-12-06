@@ -55,7 +55,7 @@ def test_explicit_null_payload_family(monkeypatch, family, prefix, hop, label):
     monkeypatch.setattr(interfaces, 'local_addresses', lambda vrf=None: set())
     configuration = {'default': {family: {prefix: {'next-hop': {hop: {'label': label}}}}}}
     with pytest.raises(ValidationError, match='explicit-null'):
-        protocols_static.verify(configuration, SimpleNamespace(check_only=False))
+        protocols_static.verify_static(configuration, SimpleNamespace(check_only=False))
 
 
 @pytest.mark.parametrize('value,valid', [('16000/24000', True), ('16000/0', True), ('2', True),

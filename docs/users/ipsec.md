@@ -27,11 +27,25 @@ A ping to `10.24.0.2` triggers negotiation with `on-demand`. Select `initiate` t
 
 The optional interface `vrf` places the inner tunnel routes in that VRF. By default the outer peer uses the default routing instance. For XFRM, `source-vrf` selects the routing table for encrypted packets and `source-interface` sets the Linux XFRM lower device. Choose one. Linux fixes the lower device at interface creation, so changing it requires deleting and committing the interface before recreating it. strongSwan does not add routes for the remote selectors.
 
-To source an ordinary routed tunnel from a loopback or dummy address, set the peer's `local-address` to that address and provide a return route on the far end. You can leave the XFRM lower device unset. Linux then routes encrypted traffic to the peer over the uplink.
+For a floating IPv4 endpoint in the default underlay, configure a local route,
+set the peer's `local-address` to that IP, and provide a return route on the far
+end. Leave the floating IP unassigned. For example:
+
+```text
+set protocols local-route 192.0.2.6/32 interface lo
+set vpn ipsec peer EAST local-address 192.0.2.6
+```
+
+Assigning the IP to a loopback or dummy interface makes IKE select that device
+for its outbound packets. With the local route alone, IKE follows the route to
+the peer. The cleartext XFRM interface can be in the default or a named VRF.
 
 For example, `set interfaces ipsec ipsec10 source-vrf WAN` puts the ESP underlay in `WAN`. IKE uses separate UDP sockets. To allow unbound UDP listeners in the default VRF to receive from all VRFs, configure `set vrf bind-to-all udp`. The corresponding TCP setting is `set vrf bind-to-all tcp`. Both default to off. Selecting an underlay leaves those settings untouched.
 
-**XFRM front-door VRF limitation:** Set the IPsec peer’s `local-address` to an address on the interface used to reach the remote peer. Tunnel negotiation fails when `local-address` is a floating IPv4 `/32` on a dummy interface in the same VRF.
+**XFRM front-door VRF limitation.** Use an IP on the underlay egress interface
+as the peer's `local-address`. The VRF device can remain unnumbered. A floating
+IPv4 local route in the underlay VRF did not negotiate with either a default
+or a named overlay.
 
 ## VTI and policy-based peers
 

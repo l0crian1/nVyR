@@ -6,6 +6,18 @@ Configure IPv4 and IPv6 static routes in the default routing instance or a named
 VRF. FRR selects active routes and installs them through Zebra. For the shared
 reload, ownership and recovery implementation, see [FRR integration](../dev/frr.md).
 
+## Local delivery
+
+`set protocols local-route 192.0.2.6/32 interface lo` makes the address local to
+Linux without assigning it to an interface. The device names the local route.
+Normal routing to the remote destination selects the uplink. Use
+`set vrf name BLUE protocols local-route 192.0.2.6/32 interface dum0` for local
+delivery in BLUE, with dum0 in that VRF.
+
+FRR shows a static blackhole route for the same prefix so routing protocols can
+advertise it with `redistribute static`. The kernel local route handles incoming
+traffic first. Disabling or deleting the local route withdraws both entries.
+
 ## Configuration
 
 ```text

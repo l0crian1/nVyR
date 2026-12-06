@@ -1,13 +1,9 @@
-"""IPv4/IPv6 static routes reconciled through the shared FRR reload pipeline.
-
-Lifecycle input is {route_vrf: static_subtree}. Script registrations identify the
-routing instances; only get_config() knows their CLI paths.
-"""
+"""Manage FRR static routes and IPv4 kernel local routes for each routing instance."""
 
 import ipaddress
 
-from nvyr.errors import ValidationError
-from nvyr.helpers import frr_reload, frr_static, interfaces
+from nvyr.errors import RecoveryError, ValidationError
+from nvyr.helpers import frr_reload, frr_static, interfaces, static_local
 from nvyr.helpers.template import render
 from nvyr.tree import lookup
 
@@ -15,13 +11,17 @@ ROOT = ('protocols', 'static')
 DEFAULT_VRF = 'default'
 
 
-def get_config(context):
-    configuration = {DEFAULT_VRF: lookup(context.effective, ROOT, {})}
-    for vrf in context.scripts.get('static', {}).get('vrf', ()):
-        if vrf != DEFAULT_VRF:
-            configuration[vrf] = lookup(context.effective, ('vrf', 'name', vrf, *ROOT), {})
+def _configuration(tree, scripts):
+    static, local = {}, {}
+    for vrf in {DEFAULT_VRF, *scripts.get('static', {}).get('vrf', ())}:
+        root = () if vrf == DEFAULT_VRF else ('vrf', 'name', vrf)
+        static[vrf] = lookup(tree, (*root, *ROOT), {})
+        local[vrf] = lookup(tree, (*root, 'protocols', 'local-route'), {})
+    return static, local
 
-    return configuration
+
+def get_config(context):
+    return _configuration(context.effective, context.scripts)
 
 
 def _verify_paths(route, vrf, path, local, version):
@@ -81,7 +81,7 @@ def _verify_paths(route, vrf, path, local, version):
     return bool(identities), gateways
 
 
-def verify(configuration, context):
+def verify_static(configuration, context):
     """Validate enabled routes in the VRF-keyed effective configuration.
 
     Destination/source identities must be unique and each enabled route must have
@@ -137,16 +137,78 @@ def verify(configuration, context):
         context.report('Static routing: skipped next-hop host address checks; they run during commit.\n')
 
 
-def generate(configuration, context):
+def verify(configuration, context):
+    static, local = configuration
+    verify_static(static, context)
+    for vrf, routes in local.items():
+        defined = {ipaddress.ip_network(p) for p, route in lookup(static[vrf], ('route',), {}).items()
+                   if 'disable' not in route}
+        for prefix, route in routes.items():
+            if 'disable' in route:
+                continue
+            # Local delivery needs a device; the prefix deliberately has no interface address.
+            if 'interface' not in route:
+                raise ValidationError(f'VRF {vrf}: local-route {prefix} requires an interface')
+            network = ipaddress.ip_network(prefix)
+            # One static advertisement must have exactly one configuration owner.
+            if network in defined:
+                raise ValidationError(f'VRF {vrf}: local-route {prefix} duplicates another route to {network}')
+            defined.add(network)
+
+
+def frr_sections(configuration, local=None):
     generated = {}
     for vrf, routes in sorted(configuration.items()):
         text = render('frr/static.conf.j2', {'vrf': vrf, 'configuration': routes})
-        generated[vrf] = sorted(text.strip().splitlines())
+        lines = text.strip().splitlines()
+        for prefix, route in (local or {}).get(vrf, {}).items():
+            if 'disable' not in route:
+                lines.append(f'ip route {ipaddress.ip_network(prefix)} blackhole')
+        generated[vrf] = sorted(lines)
 
     return generated
 
 
-def apply(generated, context):
+def generate(configuration, context):
+    static, local = configuration
+    delivery = {}
+    for vrf, routes in local.items():
+        for prefix, route in routes.items():
+            if 'disable' in route:
+                continue
+            network = str(ipaddress.ip_network(prefix))
+            table = 255 if vrf == DEFAULT_VRF else int(lookup(context.effective, ('vrf', 'name', vrf, 'table')))
+            delivery[table, network] = route['interface']
+    return frr_sections(static, local), delivery
+
+
+def _reload(generated, context):
     frr_reload.manager.apply('static', generated, context.state_directory,
                              adapter=frr_static.adapter, daemons=('staticd', 'zebra'),
                              recovery=context.recovery)
+
+
+def apply(generated, context):
+    sections, delivery = generated
+    previous = _configuration(context.previous_effective, context.previous_scripts)
+    if not delivery and not any(previous[1].values()):
+        _reload(sections, context)
+        return
+
+    before = static_local.installed()
+    reloaded = False
+    try:
+        static_local.install(delivery, before)
+        _reload(sections, context)
+        reloaded = True
+        static_local.withdraw(delivery, before)
+    except Exception:
+        try:
+            current = static_local.installed()
+            static_local.install(before, current)
+            if reloaded:
+                _reload(frr_sections(*previous), context)
+            static_local.withdraw(before, current)
+        except Exception as error:
+            raise RecoveryError(f'Unable to restore local routes: {error}') from error
+        raise

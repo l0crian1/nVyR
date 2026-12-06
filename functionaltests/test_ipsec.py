@@ -19,7 +19,8 @@ from smoketests.support import configuration_case, wait_for
 
 
 @contextmanager
-def site(directory, number, mode='xfrm', certificates=None, esp='aes128gcm16', underlay_vrf=None):
+def site(directory, number, mode='xfrm', certificates=None, esp='aes128gcm16', underlay_vrf=None,
+         floating=None):
     """Give the remote daemon its own network, PID file and VICI socket."""
     port = f'ike-wan{number}'
     local = f'198.18.{number}.1'
@@ -43,6 +44,9 @@ def site(directory, number, mode='xfrm', certificates=None, esp='aes128gcm16', u
         flags = ['nodad'] if prefix == 64 else []
         cmd(['ip', 'addr', 'add', f'{local}/{prefix}', 'dev', port, *flags])
         cmd(peer + ['addr', 'add', f'{remote}/{prefix}', 'dev', 'uplink', *flags])
+        if floating:
+            cmd(peer + ['route', 'add', floating + '/32', 'via', local, 'dev', 'uplink'])
+            local = floating
         if mode == 'policy':
             local_ts, remote_ts = '198.19.227.0/30', '198.19.226.0/30'
             if_ids = ''
@@ -254,21 +258,39 @@ def test_front_door_links_and_independent_vrf_listeners(config, request):
         assert listeners() == ('0', '0')
 
 
-def test_xfrm_front_door_encrypted_forwarding(config, request, tmp_path):
-    """Negotiate from an address on the VRF egress and carry default-VRF traffic over ESP."""
+@pytest.mark.parametrize('floating', [False, True], ids=['uplink-address', 'local-route'])
+@pytest.mark.parametrize(('underlay', 'overlay'), [
+    (None, None), ('IKEWAN', None), (None, 'IKELAN'), ('IKEWAN', 'IKELAN'),
+], ids=['default-default', 'wan-default', 'default-lan', 'wan-lan'])
+def test_xfrm_routing_domains(config, request, tmp_path, underlay, overlay, floating):
+    """Check actual ESP forwarding with independent IKE/ESP underlay and cleartext overlay."""
     with configuration_case(config, request, config.get_config()):
-        config.set('set vrf name IKEWAN table 42229')
-        config.set('set vrf bind-to-all udp')
-        config.commit()
-        with site(tmp_path / 'peer', 228, underlay_vrf='IKEWAN') as peer:
-            assert_ping_reply(peer['remote'], vrf='IKEWAN')
+        if underlay:
+            config.set('set vrf name IKEWAN table 42229')
+            config.set('set vrf bind-to-all udp')
+        if overlay:
+            config.set('set vrf name IKELAN table 42230')
+        if floating:
+            if underlay:
+                config.set('set interfaces dummy dum229 vrf IKEWAN')
+            root = 'set vrf name IKEWAN protocols' if underlay else 'set protocols'
+            device = 'dum229' if underlay else 'lo'
+            config.set(f'{root} local-route 192.0.2.228/32 interface {device}')
+        if underlay or overlay or floating:
+            config.commit()
+        with site(tmp_path / 'peer', 228, underlay_vrf=underlay,
+                  floating='192.0.2.228' if floating else None) as peer:
+            assert_ping_reply(peer['remote'], vrf=underlay)
             configure(config, peer)
-            config.set('set interfaces ipsec ipsec228 source-vrf IKEWAN')
+            if underlay:
+                config.set('set interfaces ipsec ipsec228 source-vrf IKEWAN')
+            if overlay:
+                config.set('set interfaces ipsec ipsec228 vrf IKELAN')
             config.set('set vpn ipsec peer SITE228 child LAN start-action initiate')
             config.commit()
             wait_for(lambda: association('SITE228'), lambda sa: 'INSTALLED' in sa,
-                     description='IPsec child SA through the IKEWAN underlay', timeout=20)
-            encrypted_ping(peer, peer['inner'] + '.2', tmp_path)
+                     description='IPsec child SA through the selected underlay', timeout=20)
+            encrypted_ping(peer, peer['inner'] + '.2', tmp_path, vrf=overlay)
             assert_operational_output('show vpn ipsec child-sa peer SITE228', 'INSTALLED', 'SITE228@LAN')
 
 

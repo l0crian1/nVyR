@@ -22,7 +22,7 @@ SCOPES = [
 
 def payload(config):
     effective = Schema.bundled().defaults({'protocols': {'static': config}})
-    return static.generate({'default': effective['protocols']['static']}, None)['default']
+    return static.frr_sections({'default': effective['protocols']['static']})['default']
 
 
 @pytest.mark.parametrize('scope', SCOPES)
@@ -128,7 +128,7 @@ def test_cross_field_errors_in_check_and_commit(route, message, monkeypatch):
     config = {'default': {'route': {'192.0.2.0/24': route}}}
     for check_only in (True, False):
         with pytest.raises(RouterError, match=message):
-            static.verify(config, SimpleNamespace(check_only=check_only, report=lambda text: None))
+            static.verify_static(config, SimpleNamespace(check_only=check_only, report=lambda text: None))
 
 
 def test_disabled_paths_skip_checks_but_enabled_alternatives_are_valid(monkeypatch):
@@ -140,7 +140,7 @@ def test_disabled_paths_skip_checks_but_enabled_alternatives_are_valid(monkeypat
              'interface': {'eth0': {'disable': True}}, 'blackhole': {'disable': True}, 'reject': {}}
     config = {'route': {'192.0.2.0/24': route}}
     before = deepcopy(config)
-    static.verify({'default': config}, SimpleNamespace(check_only=False))
+    static.verify_static({'default': config}, SimpleNamespace(check_only=False))
     assert payload(config) == ['ip route 192.0.2.0/24 reject']
     assert config == before
 
@@ -153,17 +153,17 @@ def test_source_specific_coexistence_disable_and_duplicate_detection(monkeypatch
         '2001:db8:400::/64': {'disable': True},
     }}}
     config = {'route6': {'2001:db8:100::/64': route}}
-    static.verify({'default': config}, SimpleNamespace(check_only=False))
+    static.verify_static({'default': config}, SimpleNamespace(check_only=False))
     assert payload(config) == ['ipv6 route 2001:db8:100::/64 2001:db8::1',
                                'ipv6 route 2001:db8:100::/64 from 2001:db8:200::/64 eth1',
                                'ipv6 route 2001:db8:100::/64 from 2001:db8:300::/64 reject']
 
     route['source-specific']['from']['::/0'] = {'blackhole': {}}
     with pytest.raises(RouterError, match='duplicates another destination/source'):
-        static.verify({'default': config}, SimpleNamespace(check_only=False))
+        static.verify_static({'default': config}, SimpleNamespace(check_only=False))
 
     route['disable'] = True
-    static.verify({'default': config}, SimpleNamespace(check_only=False))
+    static.verify_static({'default': config}, SimpleNamespace(check_only=False))
     assert payload(config) == []
 
 
@@ -171,7 +171,7 @@ def test_empty_enabled_source_specific_entry_rejected():
     config = {'default': {'route6': {'2001:db8::/64': {'blackhole': {},
         'source-specific': {'from': {'2001:db8:100::/64': {}}}}}}}
     with pytest.raises(RouterError, match='source-specific from 2001:db8:100::/64: at least one enabled'):
-        static.verify(config, SimpleNamespace(check_only=True))
+        static.verify_static(config, SimpleNamespace(check_only=True))
 
 
 def test_check_only_skips_host_queries_and_commit_caches_by_resolution_vrf(monkeypatch):
@@ -186,9 +186,9 @@ def test_check_only_skips_host_queries_and_commit_caches_by_resolution_vrf(monke
         '198.51.100.1': {'vrf': 'RED'}, '198.51.100.2': {'vrf': 'RED'},
         '198.51.100.99': {'vrf': 'RED', 'disable': True},
     }}}}}
-    static.verify(config, SimpleNamespace(check_only=True, report=messages.append))
+    static.verify_static(config, SimpleNamespace(check_only=True, report=messages.append))
     assert not queries and len(messages) == 1
-    static.verify(config, SimpleNamespace(check_only=False))
+    static.verify_static(config, SimpleNamespace(check_only=False))
     assert queries == ['RED']
 
 

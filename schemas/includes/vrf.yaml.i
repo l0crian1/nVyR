@@ -84,6 +84,9 @@ vrf:
             - file: protocols/static.yaml.i
               replace:
                 /script/register/vrf: {tag: name}
+            - file: protocols/local-route.yaml.i
+              replace:
+                /script/register/vrf: {tag: name}
             - file: protocols/bgp.yaml.i
               remove:
               - /children/neighbor/children/address-family/children/l2vpn-evpn

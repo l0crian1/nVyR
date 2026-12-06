@@ -10586,6 +10586,10 @@ set
 │   │       ├── ordered-control
 │   │       ├── router-id <router-id>
 │   │       └── wait-for-sync <1-10000>
+│   ├── local-route <x.x.x.x/x>
+│   │   ├── description <text>
+│   │   ├── disable
+│   │   └── interface <value>
 │   ├── mpls
 │   │   ├── default-ttl <1-255>
 │   │   ├── disable-ttl-propagation
@@ -12121,6 +12125,10 @@ set
         │   │   └── topology <ipv6-unicast|ipv4-multicast|ipv6-multicast|ipv4-management|
         │   │                 ipv6-management|ipv6-dstsrc>
         │   │       └── overload
+        │   ├── local-route <x.x.x.x/x>
+        │   │   ├── description <text>
+        │   │   ├── disable
+        │   │   └── interface <value>
         │   ├── ospf
         │   │   ├── area <0-4294967295|x.x.x.x>
         │   │   │   ├── authentication <plaintext|message-digest>

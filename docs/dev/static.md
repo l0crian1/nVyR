@@ -27,6 +27,12 @@ eligibility. Errors identify the route, source prefix where applicable, and VRF.
 All additions, withdrawals, disable/re-enable operations and VRFs use one shared
 FRR reload per static apply.
 
+The same owner handles `protocols local-route` separately from the FRR static
+configuration tree. It adds IPv4 local-delivery entries through iproute2 using
+routing protocol 245, in table 255 for the default VRF or the configured VRF's
+table. It renders a matching FRR blackhole for redistribution. Local delivery
+is installed before the FRR reload and removed after withdrawal.
+
 ## Next-hop validation
 
 `verify()` queries current host addresses in the next hop's resolution VRF using

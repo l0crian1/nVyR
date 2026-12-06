@@ -215,7 +215,9 @@
     "script": "static",
     "priority": 40,
     "paths": [
+      "protocols local-route <name>",
       "protocols static",
+      "vrf name <name> protocols local-route <name>",
       "vrf name <name> protocols static"
     ]
   },

@@ -52,7 +52,7 @@ def native(tmp_path):
 
 def apply(native, configuration):
     manager, state = native
-    desired = static.generate(configuration, None)
+    desired = static.frr_sections(configuration)
     manager.apply('static', desired, state, adapter=adapter, daemons=('staticd', 'zebra'))
     assert adapter.select(manager.snapshot(), desired) == desired
     return desired

@@ -63,7 +63,7 @@ def test_static_label_stack_readback_and_removal(native, family, prefix, hop):
             entry.pop('label')
         else:
             entry['label'] = stack
-        desired = protocols_static.generate(configuration, None)
+        desired = protocols_static.frr_sections(configuration)
         manager.apply('static', desired, state, adapter=frr_static.adapter, daemons=('staticd', 'zebra'))
         assert frr_static.adapter.select(manager.snapshot(), desired) == desired
     manager.apply('static', {'default': []}, state, adapter=frr_static.adapter, daemons=('staticd', 'zebra'))
@@ -77,7 +77,7 @@ def test_label_stack_with_other_path_options(native, family, prefix, hop):
     manager, state = native
     path = {'label': '17000/18000', 'interface': 'dum31', 'tag': '15', 'distance': '20',
             'metric': '30', 'weight': '2', 'onlink': {}}
-    desired = protocols_static.generate({'default': {family: {prefix: {'next-hop': {hop: path}}}}}, None)
+    desired = protocols_static.frr_sections({'default': {family: {prefix: {'next-hop': {hop: path}}}}})
     manager.apply('static', desired, state, adapter=frr_static.adapter, daemons=('staticd', 'zebra'))
     assert frr_static.adapter.select(manager.snapshot(), desired) == desired
     manager.apply('static', {'default': []}, state, adapter=frr_static.adapter, daemons=('staticd', 'zebra'))
