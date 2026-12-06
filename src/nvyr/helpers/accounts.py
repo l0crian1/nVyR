@@ -14,6 +14,11 @@ from nvyr.helpers.process import run
 SHELL = '/usr/bin/nvyr-login'
 
 
+def service_reservations(directory):
+    path = Path(directory) / 'login/service-accounts.json'
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
 class Manager:
     def __init__(self, *, run=run):
         self.run = run
@@ -32,7 +37,11 @@ class Manager:
         """Reject collisions with accounts not identified by the managed UID ledger."""
         _, ledger = self.ledger(directory)
 
+        services = service_reservations(directory)
         for name in users:
+            # A deleted service identity still owns its preserved home and numeric files.
+            if name in services:
+                raise ValidationError(f'User {name} is reserved for a service account')
             account = self.account(name)
             # Matching names alone cannot establish ownership after UID reuse or
             # out-of-band account creation.
@@ -63,6 +72,7 @@ class Manager:
 
             if name not in ledger:
                 used = {p.pw_uid for p in pwd.getpwall()} | {entry['uid'] for entry in ledger.values()}
+                used.update(entry['uid'] for entry in service_reservations(directory).values())
                 uid = next((value for value in range(1000, 60000) if value not in used), None)
                 if uid is None:
                     raise RouterError('No local user IDs remain available')

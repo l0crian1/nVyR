@@ -7,6 +7,7 @@ system:
     - file: system/cpu.yaml.i
     - file: system/task.yaml.i
     - file: system/login.yaml.i
+    - file: system/service-account.yaml.i
     - file: system/host-name.yaml.i
     - file: system/static-host-mapping.yaml.i
     - file: system/time-zone.yaml.i

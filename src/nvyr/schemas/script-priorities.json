@@ -28,6 +28,13 @@
     ]
   },
   {
+    "script": "service-account",
+    "priority": 2,
+    "paths": [
+      "system service-account <name>"
+    ]
+  },
+  {
     "script": "vrf_conntrack",
     "priority": 4,
     "paths": [

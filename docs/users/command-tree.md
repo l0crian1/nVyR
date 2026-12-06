@@ -11389,6 +11389,9 @@ set
 │   │   │   ├── nts
 │   │   │   └── prefer
 │   │   └── vrf <name>
+│   ├── service-account <name>
+│   │   ├── description <text>
+│   │   └── uid <uid>
 │   ├── static-host-mapping <hostname>
 │   │   ├── address <x.x.x.x|x:x:x:x:x:x:x:x>
 │   │   └── alias <hostname>

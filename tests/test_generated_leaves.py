@@ -16,7 +16,7 @@ DESCRIPTION = DEVICE + ('description',)
 def generated(engine, monkeypatch):
     values = []
 
-    def generate_missing(explicit, owner):
+    def generate_missing(explicit, owner, state_directory):
         assert owner == 'dummy'
         if lookup(explicit, DEVICE) is not MISSING and lookup(explicit, DESCRIPTION) is MISSING:
             value = f'generated-{len(values) + 1}'
@@ -77,7 +77,7 @@ def test_unsaved_boot_generation_preserves_saved_intent_and_repair_candidate(eng
 ])
 def test_invalid_proposals_are_atomic_per_owner(engine, session, monkeypatch, path, value):
     monkeypatch.setattr(engine.modules['dummy'], 'generate_missing',
-                        lambda explicit, owner: [(DESCRIPTION, 'partial'), (path, value)])
+                        lambda explicit, owner, state_directory: [(DESCRIPTION, 'partial'), (path, value)])
     set_(engine, session, 'interfaces dummy dum0')
     set_(engine, session, 'system host-name independent')
     assert not engine.check(session)['results']['dummy']['success']
@@ -94,7 +94,7 @@ def test_invalid_proposals_are_atomic_per_owner(engine, session, monkeypatch, pa
 
 def test_explicit_values_and_confirmed_rollback(engine, session, monkeypatch):
     monkeypatch.setattr(engine.modules['dummy'], 'generate_missing',
-                        lambda explicit, owner: [(DESCRIPTION, 'generated')])
+                        lambda explicit, owner, state_directory: [(DESCRIPTION, 'generated')])
     set_(engine, session, 'interfaces dummy dum0 description original')
     engine.commit(session)
     assert lookup(engine.running, DESCRIPTION) == 'original'
@@ -136,7 +136,7 @@ def test_pending_fill_cannot_recreate_a_deleted_parent():
 def test_regenerating_original_value_skips_unchanged_owner(engine, session, monkeypatch):
     set_(engine, session, 'interfaces dummy dum0 description same')
     engine.commit(session)
-    monkeypatch.setattr(engine.modules['dummy'], 'generate_missing', lambda explicit, owner: [(DESCRIPTION, 'same')])
+    monkeypatch.setattr(engine.modules['dummy'], 'generate_missing', lambda explicit, owner, state_directory: [(DESCRIPTION, 'same')])
     engine.mutate(session, 'delete', DESCRIPTION)
     set_(engine, session, 'system host-name router')
     assert set(engine.commit(session)['results']) == {'system'}

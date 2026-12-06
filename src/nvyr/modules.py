@@ -88,10 +88,10 @@ class CommitContext:
         return ReadOnlyTree(result)
 
 
-def missing_leaves(schema, hook, explicit, owner):
+def missing_leaves(schema, hook, explicit, owner, state_directory):
     """Validate all proposals from one owner before accepting any of them."""
     additions = {}
-    for path, value in hook(ReadOnlyTree(explicit), owner):
+    for path, value in hook(ReadOnlyTree(explicit), owner, state_directory):
         path = tuple(path)
         cursor = schema.resolve(path)
         node = cursor.node
@@ -115,7 +115,7 @@ def registry(schema):
         container, firewall, logging, interface_ethernet, interface_dummy, interface_virtual_ethernet, interface_wireguard,
         interface_tunnel,
         interface_bridge, interface_bridge_ports, interface_vxlan, interface_bond, interface_loopback, interface_macsec, interface_macvlan, protocols_static, protocols_bgp, protocols_ospf, protocols_ospfv3, protocols_rip, protocols_isis, policy,
-        service_ssh, service_dhcp, service_dns_forwarding, service_lldp, system_dns, system_login, system_hostname, system_configuration, system_ntp, system_cpu,
+        service_ssh, service_dhcp, service_dns_forwarding, service_lldp, system_dns, system_login, system_service_account, system_hostname, system_configuration, system_ntp, system_cpu,
         system_static_hosts, system_task, system_timezone, vrf, evpn_vni, vrf_conntrack, protocols_mpls, protocols_ldp,
     )
 
@@ -160,6 +160,7 @@ def registry(schema):
         'ntp': system_ntp,
         'lldp': service_lldp,
         'login': system_login,
+        'service-account': system_service_account,
         'system': system_hostname,
         'configuration': system_configuration,
     }

@@ -82,7 +82,7 @@ def get_config(context):
             'vrfs': list(lookup(context.effective, ('vrf', 'name'), {}))}
 
 
-def generate_missing(explicit, owner):
+def generate_missing(explicit, owner, state_directory):
     configuration = lookup(explicit, ('container',), {})
     networks = configuration.get('network', {})
     for kind in ('pod', 'name'):

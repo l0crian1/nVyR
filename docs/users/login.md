@@ -115,3 +115,17 @@ before it reaches the candidate, journals or saved configuration. Credential
 commands are omitted from navigation history and error echoes. Linux receives
 hashes over `chpasswd` standard input, not command-line arguments. Net-admin and
 read-only configuration displays exclude authentication fields.
+
+## Service accounts
+
+A system administrator can create a Linux identity for a service:
+
+```text
+set system service-account apps description 'Application services'
+```
+
+The first commit assigns a UID and matching private GID. To choose the ID, set
+`system service-account apps uid 4100` before committing. Saving the configuration
+preserves the assigned ID. The account has a locked password, a nologin shell,
+and no nVyR login role. Removing the account preserves its files and reserves the
+ID for the same name.

@@ -107,6 +107,7 @@ def boot():
     # ledger identities must remain available when configd restores accounts.
     _, ledger = accounts.manager.ledger(ACCOUNT_STATE)
     used = {account.pw_uid for account in pwd.getpwall()} | {entry['uid'] for entry in ledger.values()}
+    used.update(entry['uid'] for entry in accounts.service_reservations(ACCOUNT_STATE).values())
     uid = next((value for value in range(1000, 60000) if value not in used), None)
     if uid is None:
         raise RouterError('No local user IDs remain available for developer recovery')

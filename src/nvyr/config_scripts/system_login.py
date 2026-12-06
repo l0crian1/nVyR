@@ -12,6 +12,7 @@ def get_config(context):
         'current': lookup(context.effective, ROOT, {}),
         'previous': lookup(context.previous, ROOT, {}),
         'developer-enabled': developer_access.enabled(),
+        'service-names': tuple(lookup(context.effective, ('system', 'service-account'), {})),
         'developer-disable-pending': developer_access.disable_pending(),
     }
 
@@ -21,6 +22,7 @@ def verify(configuration, context):
     previous = configuration['previous']
     developer_enabled = configuration['developer-enabled']
     developer_disable_pending = configuration['developer-disable-pending']
+    service_names = configuration['service-names']
     configuration = configuration['current']
     # Unmanaged account configuration has no lifecycle work to validate.
     if not configuration and not previous:
@@ -43,6 +45,10 @@ def verify(configuration, context):
         if (user['role'] == 'dev-admin' and not developer_enabled and
                 not context.startup and lookup(previous, (name,), None) != user):
             raise ValidationError('Developer accounts require developer access enabled during installation')
+
+    # Both sections can be introduced together before either Linux account exists.
+    if configuration.keys() & set(service_names):
+        raise ValidationError('Login and service accounts must have distinct names')
 
     # Existing OS accounts must belong to nVyR's recorded account identities.
     accounts.manager.verify(configuration, context.state_directory)

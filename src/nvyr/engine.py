@@ -463,6 +463,10 @@ class Engine:
             access.require('manage login accounts')
             access.protect_login(self.view(session), overlay(self.running, [*session.mutations, *mutations]))
 
+        if any(mutation.owner == 'service-account' or mutation.path in ((), ('system',), ('system', 'service-account'))
+               for mutation in mutations):
+            access.protect_service_accounts(self.view(session), overlay(self.running, [*session.mutations, *mutations]))
+
         if any(mutation.owner == 'task' or mutation.path in ((), ('system',), ('system', 'task')) for mutation in mutations):
             access.protect_tasks(self.view(session), overlay(self.running, [*session.mutations, *mutations]))
 
@@ -674,6 +678,7 @@ class Engine:
             if replace:
                 access.protect_login(self.running, configuration)
                 access.protect_tasks(self.running, configuration)
+                access.protect_service_accounts(self.running, configuration)
 
             from nvyr.render import set_commands
 
@@ -725,7 +730,7 @@ class Engine:
             if hook is None:
                 continue
             try:
-                additions.extend(missing_leaves(self.schema, hook, intended, owner))
+                additions.extend(missing_leaves(self.schema, hook, intended, owner, self.store.directory))
             except RouterError as error:
                 errors[owner] = str(error)
             except Exception:
@@ -757,6 +762,7 @@ class Engine:
             affected = prior.changed(current) | repairing
         access.protect_login(before, intended)
         access.protect_tasks(before, intended)
+        access.protect_service_accounts(before, intended)
         if retain and additions:
             self._append(session, *additions)
             if self.scheduled and session is self.scheduled['session']:

@@ -539,7 +539,7 @@ the explicit running/saved configuration.
 
 ### Generating a missing configuration value
 
-A script can optionally implement `generate_missing(explicit, owner)`. It receives
+A script can optionally implement `generate_missing(explicit, owner, state_directory)`. It receives
 the read-only explicit candidate and the script's registered owner name. Yield
 `(absolute_path_tuple, value_string)` for each missing scalar leaf the owner needs.
 Check for absence before computing a random value. The parent must already exist.

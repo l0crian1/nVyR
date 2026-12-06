@@ -94,6 +94,11 @@ def protect_tasks(before, after):
             raise RouterError('Permission denied: managing a host exec task requires sys-admin access')
 
 
+def protect_service_accounts(before, after):
+    if lookup(before, ('system', 'service-account'), {}) != lookup(after, ('system', 'service-account'), {}):
+        require_role('sys-admin')
+
+
 def protect_login(before, after):
     if lookup(before, ('system', 'login'), None) != lookup(after, ('system', 'login'), None):
         require('manage login accounts')
