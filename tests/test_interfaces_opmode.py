@@ -69,16 +69,16 @@ def test_interface_vrf_column(monkeypatch, capsys, slave_kind, master, expected,
     assert commands == [['ip', '-j', '-d', '-s', 'address', 'show']]
 
 
-def container_links(name='pd-alpine-0', kind='veth', bridge_vrf=True):
+def container_links(name='pc-alpine-0', kind='veth', bridge_vrf=True):
     """Build a port, bridge and VRF in one native interface snapshot."""
     common = {'flags': ['UP'], 'operstate': 'UP', 'addr_info': [], 'stats64': {'rx': {}, 'tx': {}}}
-    bridge = dict(common, ifname='pd-LAN', linkinfo={'info_kind': 'bridge'})
+    bridge = dict(common, ifname='pn-LAN', linkinfo={'info_kind': 'bridge'})
     if bridge_vrf:
         bridge['master'] = 'BLUE'
         bridge['linkinfo']['info_slave_kind'] = 'vrf'
 
     return [
-        dict(common, ifname=name, master='pd-LAN', linkinfo={'info_kind': kind, 'info_slave_kind': 'bridge'}),
+        dict(common, ifname=name, master='pn-LAN', linkinfo={'info_kind': kind, 'info_slave_kind': 'bridge'}),
         bridge,
         dict(common, ifname='BLUE', linkinfo={'info_kind': 'vrf'}),
     ]
@@ -95,19 +95,19 @@ def test_container_port_inherits_bridge_vrf(monkeypatch, capsys, scoped, detail)
 
     monkeypatch.setattr(interfaces, 'exists', lambda name: True)
     monkeypatch.setattr(interfaces, 'cmd', snapshot)
-    interfaces.show(intf_name='pd-alpine-0' if scoped else None, detail=detail)
+    interfaces.show(intf_name='pc-alpine-0' if scoped else None, detail=detail)
     output = capsys.readouterr().out
 
-    assert 'pd-alpine-0' in output
+    assert 'pc-alpine-0' in output
     assert 'BLUE' in output
     assert 'default' not in output
     if scoped:
-        assert 'pd-LAN' not in output
+        assert 'pn-LAN' not in output
     assert commands == [['ip', '-j', '-d', '-s', 'address', 'show']]
 
 
 @pytest.mark.parametrize('name,kind,bridge_vrf', [
-    ('veth0', 'veth', True), ('pd-test', 'dummy', True), ('pd-alpine-0', 'veth', False),
+    ('veth0', 'veth', True), ('pd-test', 'dummy', True), ('pc-alpine-0', 'veth', False),
 ])
 def test_bridge_inheritance_only_applies_to_container_veth(name, kind, bridge_vrf):
     """Ordinary bridge ports and non-VRF bridges retain the default display."""
@@ -132,9 +132,9 @@ def test_raw_scoped_query_keeps_native_output(monkeypatch):
 
     monkeypatch.setattr(interfaces, 'exists', lambda name: True)
     monkeypatch.setattr(interfaces, 'cmd', snapshot)
-    raw, formatted = interfaces._get_kernel_data(True, 'pd-alpine-0')
+    raw, formatted = interfaces._get_kernel_data(True, 'pc-alpine-0')
     assert raw == port and formatted is None
-    assert commands == [['ip', '-j', '-d', '-s', 'address', 'show', 'dev', 'pd-alpine-0']]
+    assert commands == [['ip', '-j', '-d', '-s', 'address', 'show', 'dev', 'pc-alpine-0']]
 
 
 def test_scoped_vlan_detail_resolves_parent_and_link_local(monkeypatch, capsys):

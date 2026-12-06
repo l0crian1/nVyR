@@ -273,8 +273,8 @@ container/network configuration and commit using the previous build before updat
 then recreate it with the new naming and attachment IDs. Persistent volume data is
 retained when those objects are removed.
 
-Netavark creates each bridge as `pd-<network>` and each host-side veth as
-`pd-<container>-<id>`. Attachment `id` defaults directly to `0`, accepts `0` through
+Netavark creates each bridge as `pn-<network>` and each host-side veth as
+`pc-<container>-<id>`. Attachment `id` defaults directly to `0`, accepts `0` through
 `9`, and must be unique among bridge attachments in a container. A second bridge attachment needs another ID:
 
 ```text
@@ -282,7 +282,7 @@ set container name WEB network SERVICES id 0
 set container name WEB network PRIVATE id 1
 ```
 
-These create `pd-WEB-0` and `pd-WEB-1`, attached to `pd-SERVICES` and `pd-PRIVATE`.
+These create `pc-WEB-0` and `pc-WEB-1`, attached to `pn-SERVICES` and `pn-PRIVATE`.
 To give the application stable names inside its network namespace, set
 `interface-name` on each attachment you want to name:
 
@@ -303,8 +303,22 @@ underscores and hyphens. Podman's network-mode names (`bridge`, `host`, `none`,
 descriptions remain configuration metadata; nVyR does not set Linux interface
 descriptions because Netavark does not expose that option.
 
-Generated bridge and veth names must not collide: a network named `WEB-0` conflicts
-with container `WEB` attachment ID `0`.
+A network named `WEB-0` creates bridge `pn-WEB-0`. Container `WEB` attachment
+0 uses host veth `pc-WEB-0`. Pods use the same `pc-` prefix. On a
+`host-bridge` network only the veth gets a generated name. MACVLAN and IPvlan
+attachments use their configured parent.
+
+The 0.6.0 installer migrates exact saved references to known Podman host
+interfaces when you retain your configuration. The 0.5.0 installer copies
+those references as saved. In that case the new image migrates them on its
+first boot. Booting the previous image restores its own names and configuration.
+
+Review wildcard selectors such as `pd-*` before upgrading. The 0.6.0
+installer identifies the configuration path that needs attention. On 0.5.0,
+review it before installing because that installer cannot flag it. Use
+`pn-*` for managed bridges, `pc-*` for host veths, or both where the policy
+needs both. Commit and save your changes. Check external scripts, monitoring
+and imported lists for old names as well.
 
 ```text
 set container network PRIVATE subnet 172.21.0.0/24
@@ -696,7 +710,7 @@ set container pod WEB network BACKEND id 1
 set container pod WEB network BACKEND address 172.21.0.10 alias web-backend
 ```
 
-These attachments create `pd-WEB-0` and `pd-WEB-1`. Attachment IDs default to `0`,
+These attachments create `pc-WEB-0` and `pc-WEB-1`. Attachment IDs default to `0`,
 must be unique within the pod, and range from `0` to `9`. Pod names follow the
 same ten-character limit as containers, and pod and container names must be
 distinct. The container name `pod` is reserved for pod operational commands.

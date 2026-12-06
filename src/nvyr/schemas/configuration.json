@@ -35311,6 +35311,7 @@
                     },
                     "interface": {
                       "kind": "tag_node",
+                      "depends": "interface",
                       "description": "Participating interface",
                       "anchor": true,
                       "children": {
@@ -35570,6 +35571,7 @@
                                   "children": {
                                     "exclude-interface": {
                                       "kind": "leaf_node",
+                                      "depends": "interface",
                                       "description": "Exclude an interface from backup selection",
                                       "validators": {
                                         "mode": "AND",
@@ -53758,6 +53760,7 @@
                         },
                         "inbound-bridge": {
                           "kind": "leaf_node",
+                          "depends": "interface",
                           "description": "Value for inbound bridge",
                           "hints": {
                             "name": "Exact inbound bridge name, for example br0"
@@ -53776,6 +53779,7 @@
                         },
                         "outbound-bridge": {
                           "kind": "leaf_node",
+                          "depends": "interface",
                           "description": "Value for outbound bridge",
                           "hints": {
                             "name": "Exact outbound bridge name, for example br0"
@@ -65413,6 +65417,7 @@
                         },
                         "inbound-bridge": {
                           "kind": "leaf_node",
+                          "depends": "interface",
                           "description": "Value for inbound bridge",
                           "hints": {
                             "name": "Exact inbound bridge name, for example br0"
@@ -65431,6 +65436,7 @@
                         },
                         "outbound-bridge": {
                           "kind": "leaf_node",
+                          "depends": "interface",
                           "description": "Value for outbound bridge",
                           "hints": {
                             "name": "Exact outbound bridge name, for example br0"
@@ -68770,6 +68776,7 @@
                     "interface": {
                       "kind": "leaf_node",
                       "multi": true,
+                      "depends": "interface",
                       "description": "Ingress interface name or trailing prefix wildcard",
                       "validators": {
                         "mode": "AND",
@@ -73380,6 +73387,7 @@
                             "outbound-interface": {
                               "kind": "leaf_node",
                               "negatable": true,
+                              "depends": "interface",
                               "description": "Match outgoing interface names or route existence",
                               "multi": true,
                               "choices": {
@@ -76933,6 +76941,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -80383,6 +80392,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -83802,6 +83812,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -87116,6 +87127,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -90408,6 +90420,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -91288,6 +91301,7 @@
                     "interface": {
                       "kind": "leaf_node",
                       "multi": true,
+                      "depends": "interface",
                       "description": "Ingress interface name or trailing prefix wildcard",
                       "validators": {
                         "mode": "AND",
@@ -96169,6 +96183,7 @@
                             "outbound-interface": {
                               "kind": "leaf_node",
                               "negatable": true,
+                              "depends": "interface",
                               "description": "Match outgoing interface names or route existence",
                               "multi": true,
                               "choices": {
@@ -99828,6 +99843,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -103403,6 +103419,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -106947,6 +106964,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -110386,6 +110404,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -113803,6 +113822,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -114681,6 +114701,7 @@
                     "interface": {
                       "kind": "leaf_node",
                       "multi": true,
+                      "depends": "interface",
                       "description": "Ingress interface name or trailing prefix wildcard",
                       "validators": {
                         "mode": "AND",
@@ -117971,6 +117992,7 @@
                             "outbound-interface": {
                               "kind": "leaf_node",
                               "negatable": true,
+                              "depends": "interface",
                               "description": "Match outgoing interface names or route existence",
                               "multi": true,
                               "choices": {
@@ -120596,6 +120618,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -123227,6 +123250,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -125827,6 +125851,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -128322,6 +128347,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -130774,6 +130800,7 @@
                                 "outbound-interface": {
                                   "kind": "leaf_node",
                                   "negatable": true,
+                                  "depends": "interface",
                                   "description": "Match outgoing interface names or route existence",
                                   "multi": true,
                                   "choices": {
@@ -134235,6 +134262,7 @@
                       "kind": "leaf_node",
                       "multi": true,
                       "negatable": true,
+                      "depends": "interface",
                       "description": "Match the inbound bridge device",
                       "hints": {
                         "name": "Receiving bridge name or trailing prefix wildcard (br*)"
@@ -134257,6 +134285,7 @@
                       "kind": "leaf_node",
                       "multi": true,
                       "negatable": true,
+                      "depends": "interface",
                       "description": "Match the outbound bridge device",
                       "hints": {
                         "name": "Transmitting bridge name or trailing prefix wildcard (br*)"
@@ -138264,6 +138293,7 @@
                           "kind": "leaf_node",
                           "multi": true,
                           "negatable": true,
+                          "depends": "interface",
                           "description": "Match the inbound bridge device",
                           "hints": {
                             "name": "Receiving bridge name or trailing prefix wildcard (br*)"
@@ -142273,6 +142303,7 @@
                           "kind": "leaf_node",
                           "multi": true,
                           "negatable": true,
+                          "depends": "interface",
                           "description": "Match the inbound bridge device",
                           "hints": {
                             "name": "Receiving bridge name or trailing prefix wildcard (br*)"
@@ -146390,6 +146421,7 @@
                           "kind": "leaf_node",
                           "multi": true,
                           "negatable": true,
+                          "depends": "interface",
                           "description": "Match the inbound bridge device",
                           "hints": {
                             "name": "Receiving bridge name or trailing prefix wildcard (br*)"
@@ -146412,6 +146444,7 @@
                           "kind": "leaf_node",
                           "multi": true,
                           "negatable": true,
+                          "depends": "interface",
                           "description": "Match the outbound bridge device",
                           "hints": {
                             "name": "Transmitting bridge name or trailing prefix wildcard (br*)"
@@ -150397,6 +150430,7 @@
                           "kind": "leaf_node",
                           "multi": true,
                           "negatable": true,
+                          "depends": "interface",
                           "description": "Match the outbound bridge device",
                           "hints": {
                             "name": "Transmitting bridge name or trailing prefix wildcard (br*)"
@@ -154361,6 +154395,7 @@
                           "kind": "leaf_node",
                           "multi": true,
                           "negatable": true,
+                          "depends": "interface",
                           "description": "Match the outbound bridge device",
                           "hints": {
                             "name": "Transmitting bridge name or trailing prefix wildcard (br*)"
@@ -156064,6 +156099,7 @@
           "kind": "leaf_node",
           "strip_kind": "ip",
           "multi": true,
+          "depends": "interface",
           "description": "System DNS server address or interface providing learned DNS",
           "script": {
             "name": "dns",
@@ -156438,6 +156474,7 @@
             "interface": {
               "kind": "leaf_node",
               "multi": true,
+              "depends": "interface",
               "description": "Accept labeled packets on this interface",
               "validators": {
                 "mode": "AND",
@@ -157039,6 +157076,7 @@
                     },
                     "interface": {
                       "kind": "tag_node",
+                      "depends": "interface",
                       "description": "LDP discovery interface",
                       "anchor": true,
                       "validators": {
@@ -157538,6 +157576,7 @@
                     },
                     "interface": {
                       "kind": "tag_node",
+                      "depends": "interface",
                       "description": "LDP discovery interface",
                       "anchor": true,
                       "validators": {
@@ -182614,6 +182653,7 @@
             },
             "interface": {
               "kind": "tag_node",
+              "depends": "interface",
               "description": "Participating interface",
               "anchor": true,
               "children": {
@@ -182904,6 +182944,7 @@
                           "children": {
                             "exclude-interface": {
                               "kind": "leaf_node",
+                              "depends": "interface",
                               "description": "Exclude an interface from backup selection",
                               "validators": {
                                 "mode": "AND",
@@ -185414,6 +185455,7 @@
                     },
                     "peer": {
                       "kind": "leaf_node",
+                      "depends": "bgp-policy-peer",
                       "description": "Peer address, interface or peer-group name",
                       "validators": {
                         "mode": "AND",
@@ -185429,6 +185471,7 @@
                     },
                     "source-peer": {
                       "kind": "leaf_node",
+                      "depends": "bgp-policy-peer",
                       "description": "Peer address, interface or peer-group name",
                       "validators": {
                         "mode": "AND",
@@ -186259,6 +186302,7 @@
             },
             "chassis-interface": {
               "kind": "leaf_node",
+              "depends": "interface",
               "description": "Interfaces considered for native chassis identity",
               "multi": true,
               "suggestors": [
@@ -186297,6 +186341,7 @@
             },
             "management-interface": {
               "kind": "leaf_node",
+              "depends": "interface",
               "description": "Select management addresses from matching interfaces",
               "multi": true,
               "suggestors": [
@@ -186513,6 +186558,7 @@
             },
             "interface": {
               "kind": "tag_node",
+              "depends": "interface",
               "description": "Select interfaces; only exact names accept overrides",
               "suggestors": [
                 {
@@ -186654,6 +186700,7 @@
             },
             "exclude-interface": {
               "kind": "leaf_node",
+              "depends": "interface",
               "description": "Exclude matching interfaces from LLDP participation",
               "multi": true,
               "suggestors": [

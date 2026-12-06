@@ -19,7 +19,7 @@ def test_dual_stack_pod_survives_bridge_reapply(runtime, topology):
                'name': {'MEMBER': {**application(), 'capability': ['net-raw'], 'pod': 'POD'}}}
     try:
         runtime.apply(runtime.generate(desired, bridges=bridges))
-        assert host_link('pd-POD-0')['master'] == 'br90'
+        assert host_link('pc-POD-0')['master'] == 'br90'
         addresses = cmd(['podman', 'exec', 'MEMBER', 'ip', 'addr', 'show', 'lan0'])
         assert '192.0.2.20/24' in addresses and 'fd00:90::20/64' in addresses
 
@@ -28,7 +28,7 @@ def test_dual_stack_pod_survives_bridge_reapply(runtime, topology):
         manager.reconcile()
         assert not manager.failures
         assert 'master' not in host_link('dum91')
-        assert host_link('pd-POD-0')['master'] == 'br90'
+        assert host_link('pc-POD-0')['master'] == 'br90'
         for tool, gateway, address in [('ping', '192.0.2.1', '192.0.2.20'), ('ping6', 'fd00:90::1', 'fd00:90::20')]:
             cmd(['podman', 'exec', 'MEMBER', tool, '-c', '2', '-W', '3', gateway])
             cmd(['ping', '-c', '2', '-W', '3', address])
@@ -37,4 +37,4 @@ def test_dual_stack_pod_survives_bridge_reapply(runtime, topology):
 
     assert host_link('br90')['ifindex'] == before
     assert host_link('dum90')['master'] == 'br90'
-    assert rc_cmd(['ip', 'link', 'show', 'pd-POD-0'])[0] != 0
+    assert rc_cmd(['ip', 'link', 'show', 'pc-POD-0'])[0] != 0

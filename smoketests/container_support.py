@@ -62,9 +62,9 @@ def container_suite(config, request):
         assert_not_in('NVYRBASE', lookup(running, ('container', 'network'), {}))
         assert_not_in('NVYRSMOKE', lookup(running, ('vrf', 'name'), {}))
         for link in json.loads(cmd(['ip', '-j', '-d', 'link', 'show'])):
-            assert_not_in(link['ifname'], ('NVYRSMOKE', 'pd-NVYRBASE', 'pd-NVYRSMOKE', 'pd-NVYRSMOKE2',
-                                           'pd-NVYRSMOKE-0', 'pd-NVYRSMOKE-9', 'pd-NVYRSMOK2-0',
-                                           'pd-NVYRPOD-0', 'pd-NVYRPOD-9'))
+            assert_not_in(link['ifname'], ('NVYRSMOKE', 'pn-NVYRBASE', 'pn-NVYRSMOKE', 'pn-NVYRSMOKE2', 'pn-NVYRSMOKE-0',
+                                           'pc-NVYRSMOKE-0', 'pc-NVYRSMOKE-9', 'pc-NVYRSMOK2-0',
+                                           'pc-NVYRPOD-0', 'pc-NVYRPOD-9'))
             assert_false(link.get('linkinfo', {}).get('info_data', {}).get('table') == 28405,
                          msg='Container smoketest VRF table is already in use')
         for vrf in lookup(running, ('vrf', 'name'), {}).values():

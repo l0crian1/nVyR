@@ -23,7 +23,7 @@ def test_ipv6_pod_attachment(config, image):
     config.commit()
 
     network = network_unit_name('NVYRSMOKE')
-    assert quadlet('pod', 'NVYRPOD')['Network'] == [f'{network}.network:host_interface_name=pd-NVYRPOD-0,ip6=fd00:230::10']
+    assert quadlet('pod', 'NVYRPOD')['Network'] == [f'{network}.network:host_interface_name=pc-NVYRPOD-0,ip6=fd00:230::10']
     assert quadlet()['Pod'] == [pod_unit_name('NVYRPOD') + '.pod']
 
 
@@ -38,8 +38,8 @@ def test_pod_multiple_attachments(config, image):
     config.set('set container name NVYRSMOKE pod NVYRPOD')
     config.commit()
 
-    first = network_unit_name('NVYRSMOKE') + '.network:host_interface_name=pd-NVYRPOD-0'
-    second = network_unit_name('NVYRSMOKE2') + '.network:host_interface_name=pd-NVYRPOD-9'
+    first = network_unit_name('NVYRSMOKE') + '.network:host_interface_name=pc-NVYRPOD-0'
+    second = network_unit_name('NVYRSMOKE2') + '.network:host_interface_name=pc-NVYRPOD-9'
     assert set(quadlet('pod', 'NVYRPOD')['Network']) == {first, second}
 
 

@@ -28,9 +28,10 @@ def test_section_steps_resume_at_saved_version_and_validate_target(monkeypatch, 
 
     monkeypatch.setitem(STEPS, 'system', (first, second))
     field = {None: 'old-name', 2: 'intermediate', 3: 'host-name'}[start]
-    metadata = {'extra': 'keep', 'dependencies': {'obsolete': {}}}
+    metadata = {'extra': 'keep', 'dependencies': {'obsolete': {}},
+                'section_versions': {'container': section_versions()['container']}}
     if start is not None:
-        metadata['section_versions'] = {'system': start}
+        metadata['section_versions']['system'] = start
     saved = saved_document({'system': {field: 'router'}}, metadata=metadata)
     original = deepcopy(saved)
     result = migrate(saved)

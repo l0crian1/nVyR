@@ -86,7 +86,7 @@ use it only if retaining this lab across reboot.
 - **Bridge:** br60 has spanning tree, a static MAC entry, IPv4/IPv6 addresses and
   the veth62 member. Its veth63 peer in OPSB is the NTP test client.
 - **Containers:** `OPSWEB` serves HTTP on port 8080 using Alpine's BusyBox httpd.
-  Its network `OPSNET` is attached to OPSA; `pd-OPSWEB-0` should therefore show
+  Its network `OPSNET` is attached to OPSA; `pc-OPSWEB-0` should therefore show
   that VRF. `OPSOFF` is intentionally disabled and exercises disabled-service
   reporting; it is not expected to have a running Podman object.
 - **NAT:** TCP entering veth60 for `10.60.10.1:8080` is translated to

@@ -954,6 +954,7 @@ isis:
 
     interface:
       kind: tag_node
+      depends: interface
       description: Participating interface
       anchor: true
       children:
@@ -1142,6 +1143,7 @@ isis:
 
                     exclude-interface:
                       kind: leaf_node
+                      depends: interface
                       description: Exclude an interface from backup selection
                       validators:
                         regex:

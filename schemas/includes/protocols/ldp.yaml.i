@@ -291,6 +291,7 @@ ldp:
 
             interface:
               kind: tag_node
+              depends: interface
               description: LDP discovery interface
               anchor: true
               validators:
@@ -584,6 +585,7 @@ ldp:
 
             interface:
               kind: tag_node
+              depends: interface
               description: LDP discovery interface
               anchor: true
               validators:

@@ -472,9 +472,9 @@ def check_container_network_ipv4(options):
     networks = container['NetworkSettings']['Networks']
     assert_equal(networks['BOOTNET']['IPAddress'], '198.18.203.10')
     assert_equal(networks['BOOTVRF']['IPAddress'], '198.18.204.10')
-    assert_link('pd-BOOTBOX-0', kind='veth', master='pd-BOOTNET')
-    assert_link('pd-BOOTBOX-1', kind='veth', master='pd-BOOTVRF')
-    assert_link('pd-BOOTVRF', kind='bridge', master='BOOTRIGHT', mtu=1400)
+    assert_link('pc-BOOTBOX-0', kind='veth', master='pn-BOOTNET')
+    assert_link('pc-BOOTBOX-1', kind='veth', master='pn-BOOTVRF')
+    assert_link('pn-BOOTVRF', kind='bridge', master='BOOTRIGHT', mtu=1400)
 
 
 def check_container_network_ipv6(options):
@@ -502,7 +502,7 @@ def check_container_routes(options):
 
 def check_container_direct_networks(options):
     net = workload_net('BOOTEDGE')
-    assert_bridge_vlans('pd-BOOTEDGE-0', {95: (True, True)})
+    assert_bridge_vlans('pc-BOOTEDGE-0', {95: (True, True)})
     links = {link['ifname']: link for link in json.loads(cmd([*net, 'ip', '-j', '-d', 'addr', 'show']))}
     with ConfigurationSession() as config:
         generated = config.get_config()['container']['name']['BOOTEDGE']['network']['BOOTMAC']['mac-address']
@@ -567,7 +567,7 @@ def check_container_pod(options):
     network = infra['NetworkSettings']['Networks']['BOOTNET']
     assert_equal(network['IPAddress'], '198.18.203.20')
     assert_equal(network['GlobalIPv6Address'], '2001:db8:203::20')
-    assert_link('pd-BOOTPOD-0', kind='veth', master='pd-BOOTNET')
+    assert_link('pc-BOOTPOD-0', kind='veth', master='pn-BOOTNET')
 
 
 def check_firewall_table(options):

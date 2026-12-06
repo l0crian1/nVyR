@@ -134,7 +134,7 @@ def runtime(tmp_path, monkeypatch):
         configuration={'name': {'DNS': {'image': 'alpine', 'environment': {'SECRET': {'value': 'hidden'}}},
                                  'FAILED': {'image': 'alpine'}, 'DISABLED': {'image': 'alpine', 'disable': True}},
                        'network': {'LAN': {'vrf': 'BLUE'}, 'MISSING': {}}},
-        networks=[{'name': 'LAN', 'id': 'network-id', 'network_interface': 'pd-LAN', 'driver': 'bridge',
+        networks=[{'name': 'LAN', 'id': 'network-id', 'network_interface': 'pn-LAN', 'driver': 'bridge',
                    'subnets': [{'subnet': '192.0.2.0/24', 'gateway': '192.0.2.1'}],
                    'options': {'vrf': 'BLUE', 'mtu': '1400'}, 'dns_enabled': False}],
         stats=[{'name': 'DNS', 'cpu_percent': '2.00%', 'mem_usage': '1 MB / 512 MB',
@@ -288,7 +288,7 @@ def test_network_inventory_and_scoped_attachments(runtime):
     records = json.loads(views.show(runtime, 'networks', raw=True))
     assert records[1]['name'] == 'MISSING' and records[1]['state'] == 'Missing'
     network = records[0]
-    assert network['interface'] == 'pd-LAN' and network['vrf'] == 'BLUE'
+    assert network['interface'] == 'pn-LAN' and network['vrf'] == 'BLUE'
     assert network['subnets'][0]['gateway'] == '192.0.2.1'
     assert {(item['name'], item['type']) for item in network['attachments']} == {
         ('DNS', 'Container'), ('STOPPED', 'Container'), ('WEB', 'Pod')}

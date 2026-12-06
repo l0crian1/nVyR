@@ -119,8 +119,8 @@ def test_attachment_ids_default_uniqueness_and_bounds(controller, engine, sessio
     verify_container(engine.view(session)['container'])
     unit = container_unit('APP', engine.view(session)['container']['name']['APP'], IMAGE_ID)
     assert 'ContainerName=APP\n' in unit
-    assert 'Network=nvyr-network-4c414e.network:host_interface_name=pd-APP-0\n' in unit
-    assert 'Network=nvyr-network-57414e.network:host_interface_name=pd-APP-9\n' in unit
+    assert 'Network=nvyr-network-4c414e.network:host_interface_name=pc-APP-0\n' in unit
+    assert 'Network=nvyr-network-57414e.network:host_interface_name=pc-APP-9\n' in unit
 
     with pytest.raises(RouterError):
         controller.execute('set container name APP network WAN id 10', session)
@@ -139,8 +139,8 @@ def test_interface_name_length_boundaries(controller, engine, session):
     controller.execute('set container network ABCDEFGHIJKL subnet 172.29.210.0/24', session)
     controller.execute('set container name ABCDEFGHIJ image alpine network ABCDEFGHIJKL id 9', session)
     verify_container(engine.view(session)['container'])
-    assert config.bridge_name('ABCDEFGHIJKL') == 'pd-ABCDEFGHIJKL'
-    assert config.veth_name('ABCDEFGHIJ', {'id': '9'}) == 'pd-ABCDEFGHIJ-9'
+    assert config.bridge_name('ABCDEFGHIJKL') == 'pn-ABCDEFGHIJKL'
+    assert config.veth_name('ABCDEFGHIJ', {'id': '9'}) == 'pc-ABCDEFGHIJ-9'
 
     with pytest.raises(RouterError):
         controller.execute('set container network ABCDEFGHIJKLM', session)
@@ -163,12 +163,12 @@ def test_cli_rejects_invalid_names_ids_and_reserved_network_modes(controller, se
             controller.execute(f'set container name APP network LAN id {identifier}', session)
 
 
-def test_bridge_and_attachment_name_collision_rejected():
-    """A network named APP-0 cannot share its bridge name with APP's default attachment."""
+def test_bridge_and_attachment_with_the_same_suffix():
     section = configuration()
     section['network']['APP-0'] = {'subnet': {'172.29.211.0/24': {}}}
-    with pytest.raises(ValidationError, match='pd-APP-0 conflicts'):
-        verify_container(section)
+    verify_container(section)
+    assert config.bridge_name('APP-0') == 'pn-APP-0'
+    assert config.veth_name('APP', {}) == 'pc-APP-0'
 
 
 def test_ten_networks_have_distinct_names_and_preserve_ids():
@@ -182,8 +182,8 @@ def test_ten_networks_have_distinct_names_and_preserve_ids():
 
     del section['name']['APP']['network']['NET0']
     unit = container_unit('APP', section['name']['APP'], IMAGE_ID)
-    assert 'Network=nvyr-network-4e455431.network:host_interface_name=pd-APP-1\n' in unit
-    assert 'Network=nvyr-network-4e455439.network:host_interface_name=pd-APP-9\n' in unit
+    assert 'Network=nvyr-network-4e455431.network:host_interface_name=pc-APP-1\n' in unit
+    assert 'Network=nvyr-network-4e455439.network:host_interface_name=pc-APP-9\n' in unit
 
 
 def test_image_operations_permissions_and_mapping(controller):
@@ -345,7 +345,7 @@ def test_unit_quoting_limits_and_network_settings():
     argv = network_unit('LAN', network)
     assert 'IPv6=true' in argv and 'Internal=true' in argv and 'DisableDNS=true' in argv
     assert 'NetworkName=LAN' in argv
-    assert 'InterfaceName=pd-LAN' in argv
+    assert 'InterfaceName=pn-LAN' in argv
 
 
 class FakeRuntime(ContainerHarness):
@@ -395,8 +395,8 @@ class FakeRuntime(ContainerHarness):
 def test_host_interface_collision_rejected_before_workload_changes(tmp_path):
     """A name collision fails before the transaction journal or any service mutations."""
     runtime = FakeRuntime(tmp_path)
-    runtime.links = [{'ifname': 'pd-APP-0', 'linkinfo': {'info_kind': 'veth'}}]
-    with pytest.raises(RouterError, match='pd-APP-0 already exists'):
+    runtime.links = [{'ifname': 'pc-APP-0', 'linkinfo': {'info_kind': 'veth'}}]
+    with pytest.raises(RouterError, match='pc-APP-0 already exists'):
         runtime.apply(runtime.generate(configuration()))
     assert not runtime.pending.exists()
     assert not any(event[0] == 'systemctl' for event in runtime.events)

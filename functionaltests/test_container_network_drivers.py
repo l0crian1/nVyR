@@ -61,7 +61,7 @@ def test_access_vlan_survives_rejected_bridge_edit(config, request, image):
         config.set('set container name CTCLIENT network CTSECOND id 0')
         config.commit()
 
-        port = 'pd-CTCLIENT-0'
+        port = 'pc-CTCLIENT-0'
         container_id = assert_container_running('CTCLIENT')['Id']
         ifindex = Path('/sys/class/net', port, 'ifindex')
         original_index = ifindex.read_text()
@@ -105,7 +105,7 @@ def test_dhcp_on_tagged_network(config, peer, image, tmp_path, driver):
         assert '192.0.2.5' in [address['local'] for address in addresses[0]['addr_info']]
         cmd([*client, 'ping', '-c', '2', '-w', '4', '192.0.2.1'])
         if driver == 'host-bridge':
-            assert_bridge_vlans('pd-CTCLIENT-0', {20: (True, True)})
+            assert_bridge_vlans('pc-CTCLIENT-0', {20: (True, True)})
             wait_for(log.read_text, lambda s: 'DHCPREQUEST (type 3) received from 192.0.2.5 to 192.0.2.1' in s,
                      description='unicast renewal on the workload VLAN', timeout=22)
         else:

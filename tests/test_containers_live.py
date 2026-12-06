@@ -81,12 +81,12 @@ def test_native_network_and_attachment_names(runtime):
     }
     runtime.apply(runtime.generate(desired))
     bridge = json.loads(cmd(['podman', 'network', 'inspect', 'ABCDEFGHIJKL']))[0]
-    assert bridge['network_interface'] == 'pd-ABCDEFGHIJKL'
-    assert host_link('pd-ABCDEFGHIJKL')['linkinfo']['info_kind'] == 'bridge'
-    assert host_link('pd-ABCDEFGHIJ-0')['master'] == 'pd-ABCDEFGHIJKL'
-    assert host_link('pd-ABCDEFGHIJ-9')['master'] == 'pd-SECOND'
+    assert bridge['network_interface'] == 'pn-ABCDEFGHIJKL'
+    assert host_link('pn-ABCDEFGHIJKL')['linkinfo']['info_kind'] == 'bridge'
+    assert host_link('pc-ABCDEFGHIJ-0')['master'] == 'pn-ABCDEFGHIJKL'
+    assert host_link('pc-ABCDEFGHIJ-9')['master'] == 'pn-SECOND'
     peer = cmd(['podman', 'exec', 'ABCDEFGHIJ', 'cat', '/sys/class/net/wan0/iflink'])
-    assert int(peer) == host_link('pd-ABCDEFGHIJ-9')['ifindex']
+    assert int(peer) == host_link('pc-ABCDEFGHIJ-9')['ifindex']
     before = inspect('ABCDEFGHIJ')['Id']
     runtime.apply(runtime.generate(desired))
     assert inspect('ABCDEFGHIJ')['Id'] == before
@@ -94,10 +94,10 @@ def test_native_network_and_attachment_names(runtime):
     del desired['name']['ABCDEFGHIJ']['network']['ABCDEFGHIJKL']
     del desired['name']['ABCDEFGHIJ']['network']['SECOND']['interface-name']
     runtime.apply(runtime.generate(desired))
-    assert host_link('pd-ABCDEFGHIJ-9')['master'] == 'pd-SECOND'
+    assert host_link('pc-ABCDEFGHIJ-9')['master'] == 'pn-SECOND'
     peer = cmd(['podman', 'exec', 'ABCDEFGHIJ', 'cat', '/sys/class/net/eth0/iflink'])
-    assert int(peer) == host_link('pd-ABCDEFGHIJ-9')['ifindex']
-    assert rc_cmd(['ip', 'link', 'show', 'dev', 'pd-ABCDEFGHIJ-0'])[0] != 0
+    assert int(peer) == host_link('pc-ABCDEFGHIJ-9')['ifindex']
+    assert rc_cmd(['ip', 'link', 'show', 'dev', 'pc-ABCDEFGHIJ-0'])[0] != 0
 
 
 def test_native_foreign_link_collision_preserves_running_container(runtime):
@@ -105,16 +105,16 @@ def test_native_foreign_link_collision_preserves_running_container(runtime):
     desired = configuration_with_network()
     runtime.apply(runtime.generate(desired))
     before = inspect()['Id']
-    cmd(['ip', 'link', 'add', 'pd-LIVE-1', 'type', 'dummy'])
+    cmd(['ip', 'link', 'add', 'pc-LIVE-1', 'type', 'dummy'])
     try:
         desired['name']['LIVE']['network']['LIVE']['id'] = '1'
-        with pytest.raises(RouterError, match='pd-LIVE-1 already exists'):
+        with pytest.raises(RouterError, match='pc-LIVE-1 already exists'):
             runtime.apply(runtime.generate(desired))
         assert inspect()['Id'] == before
         assert inspect()['State']['Running']
-        assert host_link('pd-LIVE-1')['linkinfo']['info_kind'] == 'dummy'
+        assert host_link('pc-LIVE-1')['linkinfo']['info_kind'] == 'dummy'
     finally:
-        cmd(['ip', 'link', 'delete', 'pd-LIVE-1'])
+        cmd(['ip', 'link', 'delete', 'pc-LIVE-1'])
 
 
 def configuration_with_network():

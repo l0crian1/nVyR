@@ -131,13 +131,6 @@ def test_duplicate_static_address(config):
     assert_config_commit_rejected(config, 'already assigned')
 
 
-def test_bridge_veth_name_collision(config):
-    """Generated bridge and attachment names share one Linux interface namespace."""
-    config.set('set container network NVYRSMOKE-0 subnet 198.18.230.0/24')
-    config.set('set container name NVYRSMOKE image alpine network NVYRSMOKE-0')
-    assert_config_commit_rejected(config, 'conflicts with a configured container network bridge')
-
-
 def test_dns_without_network(config):
     """DNS settings cannot be passed to Podman's network=none mode."""
     config.set('set container name NVYRSMOKE image alpine name-server 1.1.1.1')

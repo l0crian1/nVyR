@@ -19,12 +19,12 @@ LINKS = [
     {'ifname': 'eth0', 'ifindex': 1},
     {'ifname': 'BLUE', 'ifindex': 2, 'linkinfo': {'info_kind': 'vrf'}},
     {'ifname': 'br0', 'ifindex': 3, 'master': 'BLUE'},
-    {'ifname': 'pd-app-0', 'ifindex': 4, 'master': 3},
+    {'ifname': 'pc-app-0', 'ifindex': 4, 'master': 3},
 ]
 
 
 def test_interface_domains_follow_both_master_formats():
-    assert interface_vrfs(LINKS) == {'eth0': 'default', 'BLUE': 'BLUE', 'br0': 'BLUE', 'pd-app-0': 'BLUE'}
+    assert interface_vrfs(LINKS) == {'eth0': 'default', 'BLUE': 'BLUE', 'br0': 'BLUE', 'pc-app-0': 'BLUE'}
 
 
 def test_invalid_topology_is_not_reported_as_default():
@@ -40,7 +40,7 @@ def neighbor_data(monkeypatch):
     entries = [
         {'dst': '192.0.2.20', 'dev': 'eth0', 'state': ['FAILED']},
         {'dst': '192.0.2.3', 'dev': 'eth0', 'lladdr': '02:00:00:00:00:01', 'state': ['STALE']},
-        {'dst': '198.51.100.1', 'dev': 'pd-app-0', 'state': ['INCOMPLETE']},
+        {'dst': '198.51.100.1', 'dev': 'pc-app-0', 'state': ['INCOMPLETE']},
     ]
 
     def execute(argv):
@@ -70,9 +70,9 @@ def test_neighbors_keep_unresolved_entries_and_sort_addresses(neighbor_data):
 
 
 def test_neighbors_scoped_options_reach_kernel_and_filter_vrf(neighbor_data):
-    output = json.loads(neighbors.show('show ipv6 neighbors vrf BLUE interface pd-app-0', raw=True))
-    assert len(output) == 1 and output[0]['interface'] == 'pd-app-0'
-    assert neighbor_data[-1] == ['ip', '-j', '-6', 'neighbor', 'show', 'nud', 'all', 'dev', 'pd-app-0']
+    output = json.loads(neighbors.show('show ipv6 neighbors vrf BLUE interface pc-app-0', raw=True))
+    assert len(output) == 1 and output[0]['interface'] == 'pc-app-0'
+    assert neighbor_data[-1] == ['ip', '-j', '-6', 'neighbor', 'show', 'nud', 'all', 'dev', 'pc-app-0']
 
 
 def test_neighbors_reject_unknown_filters(neighbor_data):
@@ -121,7 +121,7 @@ def test_operator_dispatch(controller, session, monkeypatch, line, script, funct
 def test_published_servers_include_source_domain_and_warnings(monkeypatch, capsys):
     observation = {'servers': [
         {'server': '1.1.1.1', 'source': 'Static', 'interface': None},
-        {'server': '192.0.2.53', 'source': 'DHCP', 'interface': 'pd-app-0'},
+        {'server': '192.0.2.53', 'source': 'DHCP', 'interface': 'pc-app-0'},
         {'server': '192.0.2.54', 'source': 'Unknown', 'interface': None},
     ], 'pending': True, 'error': 'Publication failed'}
     calls = []

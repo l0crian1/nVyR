@@ -61,4 +61,4 @@ def test_mixed_attachments_only_claim_bridge_devices():
     config = {'network': {'UPLINK': MACVLAN, 'LAN': {'subnet': {'192.0.2.0/24': {}}}},
               'pod': {'APP': {'network': {'UPLINK': {}, 'LAN': {}}}}}
     verify_container(config)
-    assert interface_owners(config) == {'pd-LAN': ('network', 'LAN'), 'pd-APP-0': ('pod', 'APP')}
+    assert interface_owners(config) == {'pn-LAN': ('network', 'LAN'), 'pc-APP-0': ('pod', 'APP')}

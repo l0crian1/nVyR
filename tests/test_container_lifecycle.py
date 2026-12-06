@@ -199,7 +199,7 @@ def test_inventory_retains_native_identity_without_configuration_or_secrets(tmp_
     saved = json.loads(runtime.state.read_text())
     cleanup = json.loads(generated['cleanup'])
     assert saved['objects'] == {'name': ['APP'], 'pod': [], 'network': ['LAN']}
-    assert saved['interfaces']['pd-APP-0'] == ['container', 'APP']
+    assert saved['interfaces']['pc-APP-0'] == ['container', 'APP']
     assert 'images' not in saved
     assert saved['inputs']['APP']['environment'] == container.fingerprint(None)
     assert set(cleanup) == {'objects', 'interfaces'}

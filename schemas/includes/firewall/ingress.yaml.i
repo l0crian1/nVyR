@@ -12,6 +12,7 @@ ingress:
         interface:
           kind: leaf_node
           multi: true
+          depends: interface
           description: Ingress interface name or trailing prefix wildcard
           validators:
             interface-match: {}

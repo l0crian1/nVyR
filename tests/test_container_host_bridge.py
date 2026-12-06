@@ -33,7 +33,7 @@ def test_host_bridge_requires_bridge_and_owns_only_workload_veths():
     with pytest.raises(ValidationError, match='configured bridge'):
         verify_container(desired)
     verify_container(desired, bridges={'br0': {}})
-    assert interface_owners(desired) == {'pd-POD-2': ('pod', 'POD')}
+    assert interface_owners(desired) == {'pc-POD-2': ('pod', 'POD')}
 
     desired['pod']['POD']['port'] = {'HTTP': {}}
     with pytest.raises(ValidationError, match='managed bridge network attachment'):

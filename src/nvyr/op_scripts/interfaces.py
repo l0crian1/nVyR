@@ -89,7 +89,7 @@ def _interface_vrf(interface, by_name):
     if info.get('info_slave_kind') == 'vrf':
         return interface['master']
 
-    if interface.get('ifname', '').startswith('pd') and info.get('info_kind') == 'veth':
+    if interface.get('ifname', '').startswith('pc-') and info.get('info_kind') == 'veth':
         bridge = by_name.get(interface.get('master'), {})
         bridge_info = bridge.get('linkinfo', {})
         if bridge_info.get('info_kind') == 'bridge' and bridge_info.get('info_slave_kind') == 'vrf':

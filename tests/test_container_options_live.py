@@ -218,9 +218,9 @@ def test_native_network_vrf_and_mtu(runtime):
     desired['name']['LIVE']['capability'] = ['net-raw']
     try:
         runtime.apply(runtime.generate(desired, vrfs=['OPTBLUE']))
-        assert host_link('pd-LIVE')['master'] == 'OPTBLUE'
-        assert host_link('pd-LIVE')['mtu'] == 1400
-        assert host_link('pd-LIVE-0')['mtu'] == 1400
+        assert host_link('pn-LIVE')['master'] == 'OPTBLUE'
+        assert host_link('pn-LIVE')['mtu'] == 1400
+        assert host_link('pc-LIVE-0')['mtu'] == 1400
         cmd(['podman', 'exec', 'LIVE', 'ping', '-c', '1', '-W', '2', '172.29.210.1'])
     finally:
         runtime.apply(runtime.generate({}))
@@ -237,7 +237,7 @@ def test_native_ipv6_network_vrf(runtime):
     }
     try:
         runtime.apply(runtime.generate(desired, vrfs=['OPTBLUE6']))
-        assert host_link('pd-LIVE')['master'] == 'OPTBLUE6'
+        assert host_link('pn-LIVE')['master'] == 'OPTBLUE6'
         cmd(['podman', 'exec', 'LIVE', 'ping6', '-c', '1', '-W', '2', 'fd00:29:210::1'])
     finally:
         runtime.apply(runtime.generate({}))
@@ -294,7 +294,7 @@ def test_dual_stack_routes_through_secondary_vrf(runtime):
         cmd([*client, 'route', 'add', 'fd00:30::/64', 'via', '2001:db8:30::1'])
 
         runtime.apply(runtime.generate(desired, vrfs=['BLUE']))
-        assert host_link('pd-GUEST')['master'] == 'BLUE'
+        assert host_link('pn-GUEST')['master'] == 'BLUE'
         for family, prefix, primary, secondary, targets in families:
             assert defaults('SERVICE', family) == {primary}
             assert not defaults('MEMBER', family)

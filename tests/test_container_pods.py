@@ -87,11 +87,11 @@ def test_pod_attachment_limits_and_bridge_collisions():
         verify_container(desired)
     desired['pod']['WEB']['network']['WAN']['id'] = '9'
     verify_container(desired)
-    assert config.interface_owners(desired)['pd-WEB-9'] == ('pod', 'WEB')
-    assert 'pd-APP-0' not in config.interface_owners(desired)
+    assert config.interface_owners(desired)['pc-WEB-9'] == ('pod', 'WEB')
+    assert 'pc-APP-0' not in config.interface_owners(desired)
     desired['network']['WEB-9'] = {'subnet': {'172.29.212.0/24': {}}}
-    with pytest.raises(ValidationError, match='pd-WEB-9 conflicts'):
-        verify_container(desired)
+    verify_container(desired)
+    assert config.interface_owners(desired)['pn-WEB-9'] == ('network', 'WEB-9')
 
 
 def test_missing_pod_and_host_network_conflicts():
@@ -120,7 +120,7 @@ def test_quadlets_share_namespace_without_redundant_member_network():
     pod.update({'host-name': 'web', 'name-server': ['1.1.1.1'],
                 'port': {'HTTP': {'protocol': 'tcp', 'source-port': '8080', 'destination-port': '80'}}})
     text = pod_unit('WEB', pod)
-    assert 'Network=nvyr-network-4c414e.network:host_interface_name=pd-WEB-0,ip=172.29.210.10' in text
+    assert 'Network=nvyr-network-4c414e.network:host_interface_name=pc-WEB-0,ip=172.29.210.10' in text
     assert 'PodName=WEB' in text and 'ExitPolicy=continue' in text
     assert 'DNS=1.1.1.1' in text and 'HostName=web' in text
     assert 'PublishPort=0.0.0.0:8080:80/tcp' in text

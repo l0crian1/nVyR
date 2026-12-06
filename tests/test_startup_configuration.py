@@ -105,7 +105,7 @@ def test_boot_stamps_unversioned_baseline_and_keeps_durable_accounts(startup):
 def test_manual_migration_blocks_only_affected_policy_until_repaired(startup, monkeypatch, rollback):
     schema, modules, store = startup
     path = ('firewall', 'ipv4', 'input', 'filter', 'rule', '10', 'inbound-interface')
-    rule = {'action': 'drop', 'inbound-interface': ['pd-*']}
+    rule = {'action': 'drop', 'inbound-interface': ['legacy-*']}
     saved = {'firewall': {'ipv4': {'input': {'filter': {'rule': {'10': rule}}}}},
              'interfaces': {'dummy': {'dum9': {}}}, 'service': {'ssh': {}}, 'system': {'old-hostname': 'router'}}
     atomic_json(store.saved_path, saved_document(saved))
@@ -113,7 +113,7 @@ def test_manual_migration_blocks_only_affected_policy_until_repaired(startup, mo
 
     def check_reference(tree):
         entry = tree['firewall']['ipv4']['input']['filter']['rule']['10']
-        if 'pd-*' in entry['inbound-interface']:
+        if 'legacy-*' in entry['inbound-interface']:
             entry['action'] = 'accept'  # A failed step must discard even earlier writes.
             raise ManualChange(path, 'choose the intended interface pattern')
 
@@ -140,7 +140,7 @@ def test_manual_migration_blocks_only_affected_policy_until_repaired(startup, mo
     def correct(engine):
         session = engine.open('root', 'console')
         controller = Controller(engine)
-        controller.execute('delete ' + ' '.join(path) + ' pd-*', session)
+        controller.execute('delete ' + ' '.join(path) + ' legacy-*', session)
         controller.execute('set ' + ' '.join(path) + ' pc-*', session)
         return session
 

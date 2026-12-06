@@ -48,6 +48,7 @@ include_schema:
           valueless: true
     /children/entry/children/inbound-bridge:
       kind: leaf_node
+      depends: interface
       description: Value for inbound bridge
       hints:
         name: Exact inbound bridge name, for example br0
@@ -55,6 +56,7 @@ include_schema:
         regex: {pattern: '[a-zA-Z0-9_][a-zA-Z0-9_.:-]{0,14}'}
     /children/entry/children/outbound-bridge:
       kind: leaf_node
+      depends: interface
       description: Value for outbound bridge
       hints:
         name: Exact outbound bridge name, for example br0

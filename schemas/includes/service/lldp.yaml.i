@@ -53,6 +53,7 @@ lldp:
 
     chassis-interface:
       kind: leaf_node
+      depends: interface
       description: Interfaces considered for native chassis identity
       multi: true
       suggestors:
@@ -74,6 +75,7 @@ lldp:
 
     management-interface:
       kind: leaf_node
+      depends: interface
       description: Select management addresses from matching interfaces
       multi: true
       suggestors:
@@ -198,6 +200,7 @@ lldp:
 
     interface:
       kind: tag_node
+      depends: interface
       description: Select interfaces; only exact names accept overrides
       suggestors:
         interfaces: {}
@@ -279,6 +282,7 @@ lldp:
 
     exclude-interface:
       kind: leaf_node
+      depends: interface
       description: Exclude matching interfaces from LLDP participation
       multi: true
       suggestors:

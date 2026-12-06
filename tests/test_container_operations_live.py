@@ -33,9 +33,9 @@ def test_attachment_routes_and_dependency_health(runtime):
         assert '192.0.2.10 – 192.0.2.20' in show(runtime, 'networks', name='SERVICES')
         pod, = json.loads(show(runtime, 'pods', name='WEB', raw=True))
         assert pod['networks'][0]['interface'] == 'svc0'
-        assert pod['networks'][0]['host_veth'] == 'pd-WEB-0'
+        assert pod['networks'][0]['host_veth'] == 'pc-WEB-0'
         details, = json.loads(show(runtime, 'containers', name='APP', detail=True, raw=True))
-        assert {(a['interface'], a['host_veth']) for a in details['networks']} == {('lan0', 'pd-VPN-0'), ('wan0', 'pd-VPN-1')}
+        assert {(a['interface'], a['host_veth']) for a in details['networks']} == {('lan0', 'pc-VPN-0'), ('wan0', 'pc-VPN-1')}
         assert details['dependencies'][0] == {'name': 'DB', 'state': 'active', 'health': 'healthy',
                                                'relationships': ['required', 'start-after']}
 

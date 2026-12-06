@@ -10,7 +10,7 @@ VOLUME_ROOT = '/config/containers'
 
 
 def bridge_name(network):
-    return 'pd-' + network
+    return 'pn-' + network
 
 
 def network_driver(network):
@@ -50,7 +50,7 @@ def verify_ipvlan_parents(configuration, macvlans):
 
 
 def veth_name(container, attachment):
-    return f'pd-{container}-{int(attachment.get("id", "0"))}'
+    return f'pc-{container}-{int(attachment.get("id", "0"))}'
 
 
 def interface_owners(configuration):

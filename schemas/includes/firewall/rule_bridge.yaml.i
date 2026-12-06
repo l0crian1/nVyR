@@ -127,6 +127,7 @@ include_schema:
       kind: leaf_node
       multi: true
       negatable: true
+      depends: interface
       description: Match the inbound bridge device
       hints:
         name: Receiving bridge name or trailing prefix wildcard (br*)
@@ -138,6 +139,7 @@ include_schema:
       kind: leaf_node
       multi: true
       negatable: true
+      depends: interface
       description: Match the outbound bridge device
       hints:
         name: Transmitting bridge name or trailing prefix wildcard (br*)

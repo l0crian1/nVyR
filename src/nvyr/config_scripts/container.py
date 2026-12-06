@@ -258,7 +258,6 @@ def verify(configuration, context):
     mac_addresses = set()
     parent_modes = {}
     ports = []
-    bridge_names = {config.bridge_name(name) for name, network in networks.items() if config.network_driver(network) == 'bridge'}
     pods = lookup(configuration, ('pod',), {})
     containers = lookup(configuration, ('name',), {})
     ordering = TopologicalSorter()
@@ -297,7 +296,7 @@ def verify(configuration, context):
     except CycleError as error:
         raise ValidationError('Container startup ordering cycle: ' + ' -> '.join(error.args[1])) from None
 
-    # Pods and containers share native names and the pd-<name>-<id> interface namespace.
+    # Pods and containers share native names and the pc-<name>-<id> interface namespace.
     if pods.keys() & containers.keys():
         raise ValidationError('Pod and container names must be distinct: ' + ', '.join(sorted(pods.keys() & containers.keys())))
     # Quadlet reserves <pod>-infra for the native namespace-holding container.
@@ -379,11 +378,6 @@ def verify(configuration, context):
                     other = attachment_ids[identifier]
                     raise ValidationError(f'{path}: networks {other} and {network} use duplicate id {identifier}; assign unique IDs from 0 to 9')
                 attachment_ids[identifier] = network
-
-                # A bridge and a host veth must have distinct Linux interface names.
-                interface = config.veth_name(name, settings)
-                if interface in bridge_names:
-                    raise ValidationError(f'{path} network {network}: interface {interface} conflicts with a configured container network bridge')
 
             # Active endpoints on the same link need distinct Ethernet addresses.
             if 'mac-address' in settings and 'disable' not in container:

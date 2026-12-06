@@ -53,10 +53,10 @@ def test_pod_multiple_networks_ipv6_dns_and_publishing(runtime):
     settings['port'] = {'HTTP': {'protocol': 'tcp', 'source-address': '127.0.0.1',
                                 'source-port': '28389', 'destination-port': '8080'}}
     runtime.apply(runtime.generate(desired))
-    assert host_link('pd-LIVEPOD-9')['master'] == 'pd-SECOND'
+    assert host_link('pc-LIVEPOD-9')['master'] == 'pn-SECOND'
     for member in ('LIVE', 'LIVE2'):
         peer = cmd(['podman', 'exec', member, 'cat', '/sys/class/net/lan0/iflink'])
-        assert int(peer) == host_link('pd-LIVEPOD-9')['ifindex']
+        assert int(peer) == host_link('pc-LIVEPOD-9')['ifindex']
     infra = inspect(pod()['InfraContainerID'])
     assert infra['HostConfig']['Dns'] == ['1.1.1.1']
     cmd(['podman', 'exec', 'LIVE', 'sh', '-c', 'echo published >/tmp/index.html; httpd -p 8080 -h /tmp'])

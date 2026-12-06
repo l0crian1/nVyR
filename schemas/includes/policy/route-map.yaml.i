@@ -404,6 +404,7 @@ route-map:
 
             peer:
               kind: "leaf_node"
+              depends: bgp-policy-peer
               description: "Peer address, interface or peer-group name"
               validators:
                 bgp-policy-peer: {}
@@ -412,6 +413,7 @@ route-map:
 
             source-peer:
               kind: "leaf_node"
+              depends: bgp-policy-peer
               description: "Peer address, interface or peer-group name"
               validators:
                 bgp-policy-peer: {}

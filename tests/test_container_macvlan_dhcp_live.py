@@ -50,7 +50,7 @@ def test_tagged_dhcp_reservation(runtime, tmp_path, driver):
                 assert '192.0.2.5/24' in cmd(['podman', 'exec', 'CLIENT', 'ip', '-4', 'addr'])
                 cmd(['podman', 'exec', 'CLIENT', 'ping', '-c', '1', '-W', '2', '192.0.2.1'])
                 if driver == 'host-bridge':
-                    assert vlan_inventory('pd-CLIENT-0') == {20: (True, True)}
+                    assert vlan_inventory('pc-CLIENT-0') == {20: (True, True)}
                     assert 'nameserver 192.0.2.53' in cmd(['podman', 'exec', 'CLIENT', 'cat', '/etc/resolv.conf'])
                     assert rc_cmd(['podman', 'exec', 'CLIENT', 'ping', '-c', '1', '-W', '1', '192.0.2.8'])[0] == 1
                     if attempt == 0:
@@ -61,4 +61,4 @@ def test_tagged_dhcp_reservation(runtime, tmp_path, driver):
                     wait_for(log.read_text, lambda text: text.count('DHCPRELEASE (type 7) received from 192.0.2.5') > attempt,
                              description='DHCP release on the workload VLAN')
                     assert 'master br20' in cmd(['ip', 'link', 'show', 'mv-parent'])
-                    assert rc_cmd(['ip', 'link', 'show', 'pd-CLIENT-0'])[0] != 0
+                    assert rc_cmd(['ip', 'link', 'show', 'pc-CLIENT-0'])[0] != 0

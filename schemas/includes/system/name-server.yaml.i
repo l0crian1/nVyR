@@ -2,6 +2,7 @@ name-server:
   kind: leaf_node
   strip_kind: ip
   multi: true
+  depends: interface
   description: System DNS server address or interface providing learned DNS
   script:
     name: dns

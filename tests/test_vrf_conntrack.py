@@ -49,7 +49,7 @@ def test_members_and_shared_map(tmp_path):
     config = configuration()
     assert vrf_conntrack.members(gathered(config, tmp_path)) == {
         'BLUE': 'BLUE', 'RED': 'RED', 'eth1': 'BLUE', 'eth1.10': 'RED',
-        'dum0': 'RED', 'veth1': 'BLUE', 'br0': 'BLUE', 'pd-apps': 'RED',
+        'dum0': 'RED', 'veth1': 'BLUE', 'br0': 'BLUE', 'pn-apps': 'RED',
     }
     rendered, prepared = prepare(config, tmp_path)
     assert rendered.count('map interfaces {') == 1

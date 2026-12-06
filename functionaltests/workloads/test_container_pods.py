@@ -27,9 +27,9 @@ def test_ipv4_pod_shared_localhost():
     pod = json.loads(cmd(['podman', 'pod', 'inspect', 'POD4']))[0]
     assert_equal(first['Pod'], pod['Id'])
     assert_equal(second['Pod'], pod['Id'])
-    assert_not_equal(rc_cmd(['ip', 'link', 'show', 'pd-P4FIRST-0'])[0], 0)
-    link = json.loads(cmd(['ip', '-j', 'link', 'show', 'pd-POD4-0']))[0]
-    assert_equal(link['master'], 'pd-PODLAN4')
+    assert_not_equal(rc_cmd(['ip', 'link', 'show', 'pc-P4FIRST-0'])[0], 0)
+    link = json.loads(cmd(['ip', '-j', 'link', 'show', 'pc-POD4-0']))[0]
+    assert_equal(link['master'], 'pn-PODLAN4')
     # Exercise the actual member network namespaces without assuming an HTTP server in the image.
     with container_socket('P4SECOND') as listener, container_socket('P4FIRST') as sender:
         listener.bind(('127.0.0.1', 0))

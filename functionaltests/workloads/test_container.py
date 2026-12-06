@@ -109,7 +109,7 @@ def test_network_edit_recreates_attached_workload(config):
     config.set('set container network CTEDITNET mtu 1400')
     config.commit()
     assert_not_equal(assert_container_running('CTNETEDIT')['Id'], previous)
-    link = json.loads(cmd(['ip', '-j', 'link', 'show', 'dev', 'pd-CTNETEDIT-0']))[0]
+    link = json.loads(cmd(['ip', '-j', 'link', 'show', 'dev', 'pc-CTNETEDIT-0']))[0]
     assert_equal(link['mtu'], 1400)
 
 
@@ -170,12 +170,12 @@ def test_show_disabled_container():
 def test_show_container_network_inventory():
     """The scoped network view correlates the bridge, VRF and assigned container address."""
     record = json.loads(container_commands.networks(name='CTVRFNET', raw=True))[0]
-    assert_equal(record['interface'], 'pd-CTVRFNET')
+    assert_equal(record['interface'], 'pn-CTVRFNET')
     assert_equal(record['vrf'], 'CTVRF')
     assert_equal(record['subnets'][0]['gateway'], '198.18.235.1')
     assert_equal(record['attachments'][0]['container'], 'CTNETVIEW')
     assert_in('198.18.235.10/24', record['attachments'][0]['addresses'])
-    assert_in('pd-CTVRFNET', container_commands.networks())
+    assert_in('pn-CTVRFNET', container_commands.networks())
 
 
 def test_show_container_image_inventory():
@@ -300,8 +300,8 @@ def test_ipv6_static_attachment():
     container = assert_container_running('CTIPV6')
     assert_equal(container['NetworkSettings']['Networks']['CTIP6NET']['GlobalIPv6Address'],
                  'fd00:198:18:230::10')
-    link = json.loads(cmd(['ip', '-j', 'link', 'show', 'dev', 'pd-CTIPV6-0']))[0]
-    assert_equal(link['master'], 'pd-CTIP6NET')
+    link = json.loads(cmd(['ip', '-j', 'link', 'show', 'dev', 'pc-CTIPV6-0']))[0]
+    assert_equal(link['master'], 'pn-CTIP6NET')
 
 
 def test_dual_stack_attachment():

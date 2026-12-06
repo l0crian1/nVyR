@@ -36,6 +36,17 @@ def inspect_smoke_network():
     return json.loads(output)[0]
 
 
+def test_network_named_after_attachment(config, image):
+    """The managed bridge and host veth can have the same suffix."""
+    config.set('set container network NVYRSMOKE-0 subnet 198.18.230.0/24')
+    config.set(f'set container name NVYRSMOKE image {image} network NVYRSMOKE-0')
+    idle_container(config)
+    config.commit()
+    master = Path('/sys/class/net/pc-NVYRSMOKE-0/master')
+    wait_for(lambda: master.resolve().name, lambda name: name == 'pn-NVYRSMOKE-0',
+             description='host veth attached to its managed bridge')
+
+
 def test_ipv4_network(config):
     """Netavark receives the configured subnet, gateway, and DNS setting."""
     config.set('set container network NVYRSMOKE subnet 198.18.230.0/24 gateway 198.18.230.1')
@@ -44,7 +55,7 @@ def test_ipv4_network(config):
     network = inspect_smoke_network()
     assert_equal(network['subnets'][0]['subnet'], '198.18.230.0/24')
     assert_equal(network['dns_enabled'], False)
-    assert_equal(network['network_interface'], 'pd-NVYRSMOKE')
+    assert_equal(network['network_interface'], 'pn-NVYRSMOKE')
 
 
 def test_network_vrf_and_mtu(config):
@@ -321,7 +332,7 @@ def test_network_attachment_and_defaults(config, image):
     assert {'--interactive=true', '--tty=true'} <= set(podman_arguments(settings))
     assert {'--memory=536870912', '--memory-swap=536870912', '--cpus=1'} <= set(podman_arguments(settings))
     network = network_unit_name('NVYRSMOKE')
-    assert settings['Network'] == [f'{network}.network:host_interface_name=pd-NVYRSMOKE-0,ip=198.18.230.10']
+    assert settings['Network'] == [f'{network}.network:host_interface_name=pc-NVYRSMOKE-0,ip=198.18.230.10']
 
 
 def test_network_attachment_ids(config, image):
@@ -334,8 +345,8 @@ def test_network_attachment_ids(config, image):
     config.set('set container name NVYRSMOKE network NVYRSMOKE2 id 9')
     config.commit()
 
-    first = network_unit_name('NVYRSMOKE') + '.network:host_interface_name=pd-NVYRSMOKE-0'
-    second = network_unit_name('NVYRSMOKE2') + '.network:host_interface_name=pd-NVYRSMOKE-9'
+    first = network_unit_name('NVYRSMOKE') + '.network:host_interface_name=pc-NVYRSMOKE-0'
+    second = network_unit_name('NVYRSMOKE2') + '.network:host_interface_name=pc-NVYRSMOKE-9'
     assert set(quadlet()['Network']) == {first, second}
 
     config.delete('delete container name NVYRSMOKE network NVYRSMOKE')
@@ -418,7 +429,7 @@ def test_ipv6_static_attachment(config, image):
     config.commit()
 
     network = network_unit_name('NVYRSMOKE')
-    assert quadlet()['Network'] == [f'{network}.network:host_interface_name=pd-NVYRSMOKE-0,ip6=fd00:198:18:230::10']
+    assert quadlet()['Network'] == [f'{network}.network:host_interface_name=pc-NVYRSMOKE-0,ip6=fd00:198:18:230::10']
 
 
 def test_dual_stack_attachment(config, image):
@@ -434,7 +445,7 @@ def test_dual_stack_attachment(config, image):
     network = network_unit_name('NVYRSMOKE')
     reference, options = quadlet()['Network'][0].split(':', 1)
     assert reference == f'{network}.network'
-    assert set(options.split(',')) == {'host_interface_name=pd-NVYRSMOKE-0', 'ip=198.18.230.10', 'ip6=fd00:198:18:230::10'}
+    assert set(options.split(',')) == {'host_interface_name=pc-NVYRSMOKE-0', 'ip=198.18.230.10', 'ip6=fd00:198:18:230::10'}
 
 
 def test_default_network_isolation(config, image):

@@ -7,6 +7,7 @@ mpls:
     interface:
       kind: leaf_node
       multi: true
+      depends: interface
       description: Accept labeled packets on this interface
       validators:
         regex: {pattern: '[A-Za-z][A-Za-z0-9_.-]{0,14}'}

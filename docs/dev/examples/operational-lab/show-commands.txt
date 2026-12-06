@@ -47,8 +47,8 @@ show interfaces veth60 detail
 show interfaces veth65 detail
 show interfaces dum60 detail
 show interfaces lo detail
-show interfaces pd-OPSNET detail
-show interfaces pd-OPSWEB-0 detail
+show interfaces pn-OPSNET detail
+show interfaces pc-OPSWEB-0 detail
 show interfaces ethernet
 show interfaces ethernet eth1 detail
 show interfaces ethernet eth1 statistics

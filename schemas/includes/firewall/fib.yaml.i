@@ -42,6 +42,7 @@ fib:
         outbound-interface:
           kind: leaf_node
           negatable: true
+          depends: interface
           description: Match outgoing interface names or route existence
           multi: true
           choices:
