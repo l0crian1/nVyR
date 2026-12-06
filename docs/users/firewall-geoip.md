@@ -68,3 +68,23 @@ IP Geolocation by [DB-IP](https://db-ip.com). Country Lite data is licensed unde
 [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/).
 nVyR selects country ranges and merges adjacent/overlapping ranges when loading them into nftables.
 Geolocation describes DB-IP's country classification, not a guarantee of a user's physical location.
+
+## Regions
+
+`geoip region` accepts continents and named country collections. Use
+`show firewall geoip region european-union` to list the exact codes and names.
+Regions expand locally using the Country Lite cache. A group includes the union
+of its selected countries and regions.
+
+The seven continents follow [GeoNames countryInfo](https://download.geonames.org/export/dump/countryInfo.txt)
+([attribution](https://www.geonames.org/export/)). Kosovo belongs to Europe.
+Unlocated/reserved addresses are available through `country ZZ`. The packaged
+region definitions also include:
+
+- `us-canada-mexico` selects exactly US, CA and MX.
+- `central-america`, `caribbean` and `latin-america-and-caribbean` follow [UN M49](https://unstats.un.org/unsd/methodology/m49/). Central America includes Mexico.
+- `european-union` uses the [EU member-state codes](https://european-union.europa.eu/principles-countries-history/eu-countries_en). `european-economic-area` adds [Iceland, Liechtenstein and Norway](https://www.efta.int/eea-relations-eu/eea-institutions-two-pillar-structure/eea-efta-states). Separately coded territories are only selected if their code is listed.
+- `nordic-region` includes the eight [Nordic countries and territories](https://www.norden.org/en/information/facts-about-nordic-countries).
+- `asean` uses the eleven [ASEAN member states](https://asean.org/about-asean/), including Timor-Leste.
+
+Region membership ships with nVyR. The DB-IP refresh updates the associated address ranges.

@@ -4,6 +4,8 @@
 from tabulate import tabulate
 
 from nvyr import opmode
+from nvyr.helpers.geoip_config import COUNTRIES
+from nvyr.helpers.geoip_regions import REGIONS
 from nvyr.protocol import Client
 
 
@@ -18,6 +20,11 @@ def request(operation):
 @opmode.command
 def update():
     print(request('geoip-update')['text'], end='')
+
+
+@opmode.command
+def region(name: str):
+    print(tabulate([(code, COUNTRIES[code]) for code in REGIONS[name]], headers=['Code', 'Country']))
 
 
 @opmode.command

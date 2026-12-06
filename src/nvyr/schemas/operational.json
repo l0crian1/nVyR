@@ -24407,6 +24407,35 @@
                   "geoip.nvyr.op",
                   "show"
                 ]
+              },
+              "children": {
+                "region": {
+                  "kind": "tag_node",
+                  "description": "List the country codes and names included in a GeoIP region",
+                  "command": {
+                    "argv": [
+                      "geoip.nvyr.op",
+                      "region",
+                      "@5"
+                    ]
+                  },
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "geoip-region": {
+                        "name": "geoip-region"
+                      }
+                    }
+                  },
+                  "suggestors": [
+                    {
+                      "name": "geoip-regions"
+                    }
+                  ],
+                  "hints": {
+                    "region": "Named GeoIP region"
+                  }
+                }
               }
             },
             "trace": {

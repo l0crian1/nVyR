@@ -44,6 +44,14 @@ def register(name):
     return decorate
 
 
+@register('geoip-regions')
+def geoip_regions(context):
+    from nvyr.helpers.geoip_regions import REGIONS
+
+    return [Suggestion(name, ', '.join(codes) if len(codes) <= 8 else f'{len(codes)} country codes')
+            for name, codes in sorted(REGIONS.items())]
+
+
 @register('geoip-countries')
 def geoip_countries(context):
     from nvyr.helpers.geoip_config import COUNTRIES

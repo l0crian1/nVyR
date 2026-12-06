@@ -285,6 +285,13 @@ def geoip_country(value):
     return ValidationFailure(suggestions=suggest_values(value, COUNTRIES, ignore_case=True, cutoff=1))
 
 
+@register('geoip-region', 'a named GeoIP region')
+def geoip_region(value):
+    from nvyr.helpers.geoip_regions import REGIONS
+
+    return value in REGIONS
+
+
 @register('quota-bytes', 'whole bytes with optional k, m or g suffix, from 0 through 9223372036854775807 bytes')
 def quota_bytes(value):
     if re.fullmatch(r'[0-9]{1,19}[kmg]?', value) is None:

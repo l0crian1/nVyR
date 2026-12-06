@@ -1767,7 +1767,8 @@ set
 │   │   │   │   │   ├── interval <duration>
 │   │   │   │   │   └── source <path-or-url>
 │   │   │   │   ├── geoip
-│   │   │   │   │   └── country <country>
+│   │   │   │   │   ├── country <country>
+│   │   │   │   │   └── region <region>
 │   │   │   │   ├── include-group <name>
 │   │   │   │   └── last-used
 │   │   │   └── ipv6 <name>
@@ -1787,7 +1788,8 @@ set
 │   │   │       │   ├── interval <duration>
 │   │   │       │   └── source <path-or-url>
 │   │   │       ├── geoip
-│   │   │       │   └── country <country>
+│   │   │       │   ├── country <country>
+│   │   │       │   └── region <region>
 │   │   │       ├── include-group <name>
 │   │   │       └── last-used
 │   │   ├── counter-group <name>
@@ -15318,6 +15320,7 @@ operational mode
 │   │   ├── flowtable [<name>]
 │   │   │   └── detail
 │   │   ├── geoip
+│   │   │   └── region <region>
 │   │   ├── group
 │   │   │   ├── address-group
 │   │   │   │   ├── detail

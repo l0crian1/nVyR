@@ -109,6 +109,29 @@ def test_country_schema_multi_completion_and_typos(controller, session):
             controller.execute('set firewall group address-group ipv4 USA geoip country ' + code, session)
 
 
+def test_regions_match_their_published_membership(controller, session, capsys):
+    from nvyr.helpers.geoip_regions import REGIONS
+    from nvyr.op_scripts.geoip import region
+
+    continents = ['africa', 'antarctica', 'asia', 'europe', 'north-america', 'oceania', 'south-america']
+    codes = [code for name in continents for code in REGIONS[name]]
+    assert len(codes) == len(set(codes))
+    assert set(codes) == geoip_config.COUNTRIES.keys() - {'ZZ'}
+    assert 'XK' in REGIONS['europe']
+    assert set(REGIONS['us-canada-mexico']) == {'US', 'CA', 'MX'}
+    assert len(REGIONS['european-union']) == 27
+    assert set(REGIONS['european-economic-area']) == set(REGIONS['european-union']) | {'IS', 'LI', 'NO'}
+    assert 'MX' in REGIONS['central-america'] and 'PR' in REGIONS['caribbean']
+    assert 'TL' in REGIONS['asean'] and 'GL' in REGIONS['nordic-region']
+
+    controller.execute('set firewall group address-group ipv4 TEST geoip region us-canada-mexico country US', session)
+    assert geoip_config.groups(controller.engine.view(session))['ipv4', 'TEST'] == ('CA', 'MX', 'US')
+    choices = controller.completion('run show firewall geoip region ', session, explicit=True)
+    assert 'european-union' in dict(choices['candidates'])
+    region('us-canada-mexico')
+    assert 'Mexico' in capsys.readouterr().out
+
+
 def test_geoip_verification_rejects_empty_and_mixed_sources():
     with pytest.raises(ValidationError, match='at least one country'):
         geoip_config.verify('ipv4', 'TEST', {'geoip': {}})

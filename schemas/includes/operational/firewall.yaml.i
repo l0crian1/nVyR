@@ -38,6 +38,18 @@ firewall:
       kind: node
       description: DB-IP database version, update status and configured country groups
       command: ['geoip.nvyr.op', 'show']
+      children:
+
+        region:
+          kind: tag_node
+          description: List the country codes and names included in a GeoIP region
+          command: ['geoip.nvyr.op', 'region', '@5']
+          validators:
+            geoip-region: {}
+          suggestors:
+            geoip-regions: {}
+          hints:
+            region: Named GeoIP region
 
     include_schema:
     - file: operational/firewall_trace_show.yaml.i

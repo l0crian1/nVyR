@@ -1,6 +1,7 @@
 """Pure configuration checks for DB-IP Country Lite address groups."""
 
 from nvyr.errors import ValidationError
+from nvyr.helpers.geoip_regions import REGIONS
 from nvyr.tree import lookup
 
 
@@ -267,7 +268,11 @@ def groups(configuration):
     for family, definitions in lookup(configuration, ('firewall', 'group', 'address-group'), {}).items():
         for name, definition in definitions.items():
             if 'geoip' in definition:
-                result[family, name] = tuple(sorted(definition['geoip'].get('country', ())))
+                selectors = definition['geoip']
+                countries = set(selectors.get('country', ()))
+                for region in selectors.get('region', ()):
+                    countries.update(REGIONS[region])
+                result[family, name] = tuple(sorted(countries))
     return result
 
 
@@ -279,11 +284,15 @@ def verify(family, name, definition):
     path = f'firewall group address-group {family} {name}'
     countries = definition['geoip'].get('country', ())
     # An empty selector must not install an unintentionally empty policy set.
-    if not countries:
-        raise ValidationError(f'{path}: geoip requires at least one country')
+    regions = definition['geoip'].get('region', ())
+    if not countries and not regions:
+        raise ValidationError(f'{path}: geoip requires at least one country or region')
     # Verify programmatic input too; only DB-IP's supported codes are meaningful.
     if not set(countries) <= COUNTRIES.keys():
         raise ValidationError(f'{path}: invalid GeoIP country code')
+    # Unknown regions cannot be expanded into DB-IP country codes.
+    if not set(regions) <= REGIONS.keys():
+        raise ValidationError(f'{path}: invalid GeoIP region')
     # One source owns membership, so refreshing it cannot erase manual policy.
     if definition.get('address') or 'dynamic' in definition:
         raise ValidationError(f'{path}: geoip cannot be combined with address or dynamic')
