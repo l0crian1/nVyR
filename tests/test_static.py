@@ -63,14 +63,22 @@ def test_local_route_lifecycle(controller, engine, session, applied, monkeypatch
     controller.execute('set protocols local-route 192.0.2.6/32 interface lo', session)
     assert engine.commit(session)['results']['static']['success']
     assert installed == {key: 'lo'}
-    assert applied[-1][1]['default'] == ['ip route 192.0.2.6/32 blackhole']
+    assert applied[-1][1]['default'] == []
 
-    controller.execute('set protocols static route 192.0.2.6/32 interface lo', session)
-    assert 'duplicates' in engine.commit(session)['results']['static']['error']
+    controller.execute('set protocols static route 192.0.2.6/32 blackhole', session)
+    assert engine.commit(session)['results']['static']['success']
+    assert installed == {key: 'lo'}
+    assert applied[-1][1]['default'] == ['ip route 192.0.2.6/32 blackhole']
     controller.execute('delete protocols static', session)
+    assert engine.commit(session)['results']['static']['success']
+    assert installed == {key: 'lo'}
+    assert applied[-1][1]['default'] == []
+
+    controller.execute('set protocols static route 192.0.2.6/32 blackhole', session)
     controller.execute('set protocols local-route 192.0.2.6/32 disable', session)
     assert engine.commit(session)['results']['static']['success']
-    assert not installed and not applied[-1][1]['default']
+    assert not installed
+    assert applied[-1][1]['default'] == ['ip route 192.0.2.6/32 blackhole']
 
     def fail(*args, **kwargs):
         raise RouterError('FRR reload failed')

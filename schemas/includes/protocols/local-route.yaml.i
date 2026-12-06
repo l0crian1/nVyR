@@ -2,7 +2,7 @@ local-route:
   kind: tag_node
   anchor: true
   strip_kind: ipv4
-  description: IPv4 prefix delivered to this router and available for static redistribution
+  description: IPv4 prefix delivered locally to this router
   validators:
     network: {version: 4}
   hints:

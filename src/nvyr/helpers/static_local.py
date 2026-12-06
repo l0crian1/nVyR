@@ -1,4 +1,4 @@
-"""IPv4 local delivery, independent of the FRR static route used for redistribution."""
+"""IPv4 kernel local routes configured under protocols local-route."""
 
 import ipaddress
 import json

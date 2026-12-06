@@ -14,9 +14,9 @@ Normal routing to the remote destination selects the uplink. Use
 `set vrf name BLUE protocols local-route 192.0.2.6/32 interface dum0` for local
 delivery in BLUE, with dum0 in that VRF.
 
-FRR shows a static blackhole route for the same prefix so routing protocols can
-advertise it with `redistribute static`. The kernel local route handles incoming
-traffic first. Disabling or deleting the local route withdraws both entries.
+To advertise the same prefix with `redistribute static`, you can separately
+configure `set protocols static route 192.0.2.6/32 blackhole`. Each route can
+be added or removed independently.
 
 ## Configuration
 

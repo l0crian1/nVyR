@@ -30,8 +30,7 @@ FRR reload per static apply.
 The same owner handles `protocols local-route` separately from the FRR static
 configuration tree. It adds IPv4 local-delivery entries through iproute2 using
 routing protocol 245, in table 255 for the default VRF or the configured VRF's
-table. It renders a matching FRR blackhole for redistribution. Local delivery
-is installed before the FRR reload and removed after withdrawal.
+table. Only explicitly configured static routes are rendered for FRR.
 
 ## Next-hop validation
 

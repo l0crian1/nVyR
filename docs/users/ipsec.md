@@ -42,10 +42,12 @@ the peer. The cleartext XFRM interface can be in the default or a named VRF.
 
 For example, `set interfaces ipsec ipsec10 source-vrf WAN` puts the ESP underlay in `WAN`. IKE uses separate UDP sockets. To allow unbound UDP listeners in the default VRF to receive from all VRFs, configure `set vrf bind-to-all udp`. The corresponding TCP setting is `set vrf bind-to-all tcp`. Both default to off. Selecting an underlay leaves those settings untouched.
 
-**XFRM front-door VRF limitation.** Use an IP on the underlay egress interface
-as the peer's `local-address`. The VRF device can remain unnumbered. A floating
-IPv4 local route in the underlay VRF did not negotiate with either a default
-or a named overlay.
+**XFRM front-door VRF.** Use an IP on the underlay egress interface as the
+peer's `local-address`. An unassigned floating IPv4 `/32` with only a local
+route in the underlay VRF failed to negotiate. Assigning the `/32` directly to
+the underlay VRF device allowed IKE and encrypted traffic with both a default
+and a named overlay. nVyR has no configuration command to assign that address
+to the VRF device.
 
 ## VTI and policy-based peers
 

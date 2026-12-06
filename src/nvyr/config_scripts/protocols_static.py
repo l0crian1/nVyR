@@ -141,8 +141,7 @@ def verify(configuration, context):
     static, local = configuration
     verify_static(static, context)
     for vrf, routes in local.items():
-        defined = {ipaddress.ip_network(p) for p, route in lookup(static[vrf], ('route',), {}).items()
-                   if 'disable' not in route}
+        defined = set()
         for prefix, route in routes.items():
             if 'disable' in route:
                 continue
@@ -150,21 +149,17 @@ def verify(configuration, context):
             if 'interface' not in route:
                 raise ValidationError(f'VRF {vrf}: local-route {prefix} requires an interface')
             network = ipaddress.ip_network(prefix)
-            # One static advertisement must have exactly one configuration owner.
+            # Two local routes cannot select different delivery devices for the same prefix.
             if network in defined:
                 raise ValidationError(f'VRF {vrf}: local-route {prefix} duplicates another route to {network}')
             defined.add(network)
 
 
-def frr_sections(configuration, local=None):
+def frr_sections(configuration):
     generated = {}
     for vrf, routes in sorted(configuration.items()):
         text = render('frr/static.conf.j2', {'vrf': vrf, 'configuration': routes})
-        lines = text.strip().splitlines()
-        for prefix, route in (local or {}).get(vrf, {}).items():
-            if 'disable' not in route:
-                lines.append(f'ip route {ipaddress.ip_network(prefix)} blackhole')
-        generated[vrf] = sorted(lines)
+        generated[vrf] = sorted(text.strip().splitlines())
 
     return generated
 
@@ -179,7 +174,7 @@ def generate(configuration, context):
             network = str(ipaddress.ip_network(prefix))
             table = 255 if vrf == DEFAULT_VRF else int(lookup(context.effective, ('vrf', 'name', vrf, 'table')))
             delivery[table, network] = route['interface']
-    return frr_sections(static, local), delivery
+    return frr_sections(static), delivery
 
 
 def _reload(generated, context):
@@ -196,18 +191,14 @@ def apply(generated, context):
         return
 
     before = static_local.installed()
-    reloaded = False
     try:
         static_local.install(delivery, before)
-        _reload(sections, context)
-        reloaded = True
         static_local.withdraw(delivery, before)
+        _reload(sections, context)
     except Exception:
         try:
             current = static_local.installed()
             static_local.install(before, current)
-            if reloaded:
-                _reload(frr_sections(*previous), context)
             static_local.withdraw(before, current)
         except Exception as error:
             raise RecoveryError(f'Unable to restore local routes: {error}') from error
