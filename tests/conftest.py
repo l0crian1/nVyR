@@ -64,8 +64,8 @@ def isolated_network_profiles(tmp_path, monkeypatch):
     from nvyr.config_scripts import container as containers
 
     monkeypatch.setattr(system, 'apply_hostname', lambda *args, **kwargs: None)
-    monkeypatch.setattr(accounts, 'manager', SimpleNamespace(verify=lambda *args, **kwargs: None,
-                                                           apply=lambda *args, **kwargs: None))
+    monkeypatch.setattr(accounts.manager, 'verify', lambda *args, **kwargs: None)
+    monkeypatch.setattr(accounts.manager, 'apply', lambda *args, **kwargs: None)
 
     # Only opt-in container tests may program the real packet filter.
     monkeypatch.setattr(nftables, 'manager', SimpleNamespace(apply=lambda *args, **kwargs: None,

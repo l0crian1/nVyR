@@ -110,3 +110,13 @@ Known FRR VPNv6/IPv4-nexthop limitations are recorded in
 [upstream issues](upstream-issues.md#vpnv6-over-ipv4-mpls-transport-incorrect-nexthop-programming).
 Deferred conntrack UPDATE events/address filters, SR/SRv6 and physical hardware
 offload are not claimed as supported by these checks.
+
+## 0.7.0 release coverage
+
+| Feature | What to verify |
+| --- | --- |
+| Podman interface renames | Acceptance checks the new bridge and veth names and their membership across reboot. For image qualification, exercise a saved `pd-` reference through both installer migration and legacy first-boot migration. Boot the previous image to check rollback. |
+| GeoIP regions and ASNs | The smoke and functional suites install mixed selectors. On a Linux host with network namespaces, run `NVYR_NETWORK_TEST=1 python3 -m pytest tests/test_geoip_forwarding.py` to pass IPv4 and IPv6 traffic through routed and bridged policies. Its local feeds give each selector a distinct address and let the test change ASN membership during refresh. |
+| Service accounts, containers and tasks | Acceptance boots a rootless container and checks its host UID, private bridge, address and the task unit's execution account. Functional tests run a rootless pod with a mapped volume, execute a scheduled and manual task under its assigned UID and GID, and exercise secret delivery, rotation and isolation between stores. |
+| IPsec | Run `functionaltests/test_ipsec.py` for policy-based and route-based traffic, VTI/VTI6, certificates, routing and front-door VRFs. The front-door test negotiates with a remote peer reached through the VRF and checks encrypted packets on the egress. |
+| Intel QAT | Run the IPsec functional tests on a supported accelerator with firmware counters available. They check rekey, hardware activity during traffic and rejection of driver removal while a tunnel uses it. Acceptance also checks boot on a router without a device. |

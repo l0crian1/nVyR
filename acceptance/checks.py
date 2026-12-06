@@ -7,7 +7,7 @@ import socket
 import uuid
 
 from nvyr.config_session import ConfigurationSession
-from nvyr.helpers import container_config, cpu_settings, dhcp_hosts, kea, logging_runtime
+from nvyr.helpers import container_accounts, container_config, cpu_settings, dhcp_hosts, kea, logging_runtime, qat
 from nvyr.helpers.process import cmd, rc_cmd
 from nvyr.helpers.interfaces import manager
 from nvyr.tree import lookup
@@ -96,6 +96,21 @@ def check_system_tasks(options):
     assert_equal(cmd(['systemctl', 'is-active', 'nvyr-task-system-op-BOOT-AUDIT.timer']).strip(), 'active')
     assert_operational_output('show system tasks BOOT-AUDIT', 'BOOT-AUDIT', 'Armed')
     assert_operational_output('show system tasks BOOT-INTERVAL', 'BOOT-INTERVAL', 'Disabled')
+    assert_equal(cmd(['systemctl', 'show', 'nvyr-task-system-exec-BOOT-INTERVAL.service',
+                      '-p', 'User', '--value']).strip(), 'nvyr-boot-apps')
+
+
+def check_rootless_network(options):
+    """The same saved UID must run a workload on its private bridge after reboot."""
+    owner = container_accounts.identify('nvyr-boot-apps')
+    with ConfigurationSession() as config:
+        assert_equal(owner.uid, int(config.get_config()['system']['service-account'][owner.name]['uid']))
+    network, = json.loads(cmd(owner.command(['podman', 'network', 'inspect', 'BOOTPRIVATE'])))
+    assert_equal([item['subnet'] for item in network['subnets']], ['198.18.222.0/28'])
+    assert_equal(rc_cmd(['podman', 'network', 'exists', 'BOOTPRIVATE'])[0], 1)
+    container = assert_container_running('BOOTUSER', owner=owner)
+    assert_equal(container['NetworkSettings']['Networks']['BOOTPRIVATE']['IPAddress'], '198.18.222.2')
+    assert_equal(Path(f"/proc/{container['State']['Pid']}").stat().st_uid, owner.uid)
 
 
 def check_cpu_policy(options):
@@ -997,8 +1012,20 @@ def check_macsec(options):
 def check_ipsec(options):
     """An offline on-demand peer has a loaded connection and a kernel acquisition policy."""
     assert_link('ipsec972', kind='xfrm', up=True)
+    link, = json.loads(cmd(['ip', '-j', '-d', 'link', 'show', 'dev', 'ipsec972']))
+    assert_equal(link['link'], 'BOOTRIGHT')
+    assert_equal(Path('/proc/sys/net/ipv4/udp_l3mdev_accept').read_text().strip(), '1')
     assert_operational_output('show vpn ipsec peers BOOTIKE', 'BOOTIKE@LAN')
     assert_operational_output('show vpn ipsec policies interface ipsec972', 'dir out', 'if_id 0x3cc')
+
+
+def check_qat(options):
+    """An enabled accelerator is ready on supported hardware and optional elsewhere."""
+    devices = qat.devices()
+    if devices:
+        assert_operational_output('show system acceleration qat', 'Configured: enabled', 'Ready')
+    else:
+        assert_operational_output('show system acceleration qat', 'Configured: enabled', 'No QAT devices detected')
 
 
 def check_wireguard(options):
@@ -1040,7 +1067,8 @@ CHECKS = (
     check_static_neighbors,
     check_lldp,
     check_kernel_release, check_operational_inventory,
-    check_system_hostname, check_static_host_mapping, check_system_timezone, check_system_tasks, check_cpu_policy, check_vrfs,
+    check_system_hostname, check_static_host_mapping, check_system_timezone, check_system_tasks, check_rootless_network,
+    check_qat, check_cpu_policy, check_vrfs,
     check_dns_forwarding,
     check_ethernet, check_ethernet_ipv4, check_ethernet_ipv6, check_vlans,
     check_vlan_ipv4_traffic, check_vlan_ipv6_traffic,

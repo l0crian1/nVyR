@@ -5,8 +5,9 @@ from ipaddress import ip_address
 import json
 
 from acceptance import baseline
+from nvyr.config_scripts import system_service_account
 from nvyr.engine import Engine
-from nvyr.helpers import interfaces, kea, nftables
+from nvyr.helpers import interfaces, kea, nftables, qat
 from nvyr.helpers.kernel_settings_map import INTERFACE_SETTINGS
 from nvyr.helpers.nftables_timeouts import STATES
 from nvyr.tree import lookup, MISSING
@@ -18,6 +19,10 @@ OPTIONS = {'ethernet': 'eth1', 'image': 'alpine', 'assets': 'boot-00000000-0000-
 
 def test_comprehensive_configuration_and_restore(controller, engine, session, monkeypatch, tmp_path):
     """Exercise every literal CLI line and real verify/generate functions in one commit."""
+    # The router acceptance run provisions the real account and hardware.
+    monkeypatch.setattr(system_service_account, 'reconcile', lambda services, directory: None)
+    monkeypatch.setattr(qat, 'devices', lambda: [])
+    monkeypatch.setattr(qat, 'loaded_modules', lambda: [])
     monkeypatch.setattr(interfaces, 'local_addresses', lambda **kwargs: {
         ip_address('198.18.196.1'), ip_address('2001:db8:196::1'),
     } if kwargs.get('vrf') == 'BOOTLEFT' else set())

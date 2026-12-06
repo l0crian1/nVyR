@@ -10,12 +10,25 @@ if __name__ == '__main__':
 from nvyr.errors import RouterError
 from smoketests.assertions import assert_config_commit_rejected, assert_raises
 from smoketests.container_support import container_environment, container_suite
+from smoketests.support import configuration_case
 
 
 def test_network_requires_subnet(config):
     """A named bridge cannot silently allocate an unconfigured subnet."""
     config.set('set container network NVYRSMOKE')
     assert_config_commit_rejected(config, 'requires at least one subnet')
+
+
+def test_rootless_container_cannot_attach_to_root_owned_network(config, request):
+    with configuration_case(config, request, config.get_config()):
+        config.set('set system service-account nvyr-test-owner')
+        config.set('set container network NVYRSMOKE subnet 198.18.230.0/24')
+        config.commit()
+
+        config.set('set container name NVYRSMOKE image alpine')
+        config.set('set container name NVYRSMOKE service-account nvyr-test-owner')
+        config.set('set container name NVYRSMOKE network NVYRSMOKE')
+        assert_config_commit_rejected(config, 'must use the same Podman account')
 
 
 def test_ipv4_overlapping_networks(config):

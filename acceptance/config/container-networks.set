@@ -29,3 +29,9 @@ set container name BOOTCHILD command sleep argument infinity
 set container name BOOTCHILD network-container BOOTEDGE
 set container name BOOTCHILD depends-on BOOTBOX required
 set container name BOOTCHILD depends-on BOOTBOX start-after
+set container network BOOTPRIVATE service-account nvyr-boot-apps
+set container network BOOTPRIVATE subnet 198.18.222.0/28
+set container name BOOTUSER service-account nvyr-boot-apps
+set container name BOOTUSER image @image
+set container name BOOTUSER command sleep argument infinity
+set container name BOOTUSER network BOOTPRIVATE address 198.18.222.2

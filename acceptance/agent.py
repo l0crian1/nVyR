@@ -100,6 +100,7 @@ def prepare(directory, options):
         baseline.prepare_assets(options)
         baseline.configure(config, options)
         config.commit(comment='Boot acceptance baseline')
+        baseline.load_rootless_image(options['image'])
         expected = config.get_config()
         atomic_json(directory / 'expected.json', expected)
 

@@ -67,6 +67,7 @@ def fake_agent(tmp_path, monkeypatch):
     monkeypatch.setattr(agent.baseline, 'preflight', lambda value, options: None)
     monkeypatch.setattr(agent.baseline, 'configure', configure)
     monkeypatch.setattr(agent.baseline, 'prepare_assets', lambda options: None)
+    monkeypatch.setattr(agent.baseline, 'load_rootless_image', lambda image: None)
     snapshot = {'firewall': {}, 'routing': [], 'vrf_conntrack': {}, 'bridge_firewall': {}, 'dhcpv6_duid': '00:04:01'}
     monkeypatch.setattr(agent.snapshots, 'capture', lambda: deepcopy(snapshot))
     monkeypatch.setattr(agent, 'observations', lambda options: [{'check': 'native', 'status': 'PASSED'}])

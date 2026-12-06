@@ -19,7 +19,7 @@ from smoketests.support import configuration_case, wait_for
 
 
 @contextmanager
-def site(directory, number, mode='xfrm', certificates=None, esp='aes128gcm16'):
+def site(directory, number, mode='xfrm', certificates=None, esp='aes128gcm16', underlay_vrf=None):
     """Give the remote daemon its own network, PID file and VICI socket."""
     port = f'ike-wan{number}'
     local = f'198.18.{number}.1'
@@ -35,6 +35,8 @@ def site(directory, number, mode='xfrm', certificates=None, esp='aes128gcm16'):
         peer = ['ip', '-n', ns]
         cmd(['ip', 'link', 'add', port, 'type', 'veth', 'peer', 'name', 'uplink', 'netns', ns])
         cleanup.callback(cmd, ['ip', 'link', 'del', port])
+        if underlay_vrf:
+            cmd(['ip', 'link', 'set', port, 'master', underlay_vrf])
         cmd(['ip', 'link', 'set', port, 'up'])
         cmd(peer + ['link', 'set', 'lo', 'up'])
         cmd(peer + ['link', 'set', 'uplink', 'up'])
@@ -250,6 +252,24 @@ def test_front_door_links_and_independent_vrf_listeners(config, request):
         config.delete('delete vrf bind-to-all tcp')
         config.commit()
         assert listeners() == ('0', '0')
+
+
+def test_xfrm_front_door_encrypted_forwarding(config, request, tmp_path):
+    """Negotiate from an address on the VRF egress and carry default-VRF traffic over ESP."""
+    with configuration_case(config, request, config.get_config()):
+        config.set('set vrf name IKEWAN table 42229')
+        config.set('set vrf bind-to-all udp')
+        config.commit()
+        with site(tmp_path / 'peer', 228, underlay_vrf='IKEWAN') as peer:
+            assert_ping_reply(peer['remote'], vrf='IKEWAN')
+            configure(config, peer)
+            config.set('set interfaces ipsec ipsec228 source-vrf IKEWAN')
+            config.set('set vpn ipsec peer SITE228 child LAN start-action initiate')
+            config.commit()
+            wait_for(lambda: association('SITE228'), lambda sa: 'INSTALLED' in sa,
+                     description='IPsec child SA through the IKEWAN underlay', timeout=20)
+            encrypted_ping(peer, peer['inner'] + '.2', tmp_path)
+            assert_operational_output('show vpn ipsec child-sa peer SITE228', 'INSTALLED', 'SITE228@LAN')
 
 
 def test_policy_between_routed_lans(config, request, tmp_path):

@@ -4,7 +4,10 @@ import ipaddress
 import json
 from pathlib import Path
 import re
+import subprocess
+import tempfile
 
+from nvyr.helpers import container_accounts, container_config
 from nvyr.helpers.process import cmd
 from nvyr.lexer import quote
 from nvyr.tree import lookup
@@ -105,6 +108,8 @@ def preflight(configuration, options):
 
     if {'BOOT-AUDIT', 'BOOT-INTERVAL'}.intersection(lookup(configuration, ('system', 'task'), {})):
         raise ValueError('An acceptance task name is already in use')
+    if 'nvyr-boot-apps' in lookup(configuration, ('system', 'service-account'), {}):
+        raise ValueError('The acceptance service account is already in use')
 
     assert_config_names_unused(configuration, *LINKS)
     port = options['ethernet']
@@ -155,7 +160,7 @@ def preflight(configuration, options):
     if any(item['Name'] in workload_names for item in pods):
         raise ValueError('An acceptance pod already exists')
     networks = json.loads(cmd(['podman', 'network', 'ls', '--format', 'json']))
-    if any(item.get('name', item.get('Name')) in ('BOOTNET', 'BOOTVRF', 'BOOTHOST', 'BOOTMAC', 'BOOTIP') for item in networks):
+    if any(item.get('name', item.get('Name')) in ('BOOTNET', 'BOOTVRF', 'BOOTHOST', 'BOOTMAC', 'BOOTIP', 'BOOTPRIVATE') for item in networks):
         raise ValueError('An acceptance container network already exists')
 
 
@@ -169,6 +174,17 @@ def prepare_assets(options):
     (directory / 'firewall-list4').write_text('198.18.205.10\ninvalid.example\n198.18.205.11\n')
     (directory / 'firewall-list6').write_text('2001:db8:205::10\n2001:db8:205::11\n')
     (directory / 'firewall-map.csv').write_text('198.18.205.10,198.18.205.11,59410,udp,drop\n')
+
+
+def load_rootless_image(image):
+    """Seed the new account's private store once, using the lab's offline image."""
+    owner = container_accounts.identify('nvyr-boot-apps')
+    with tempfile.TemporaryFile() as archive:
+        subprocess.run(['podman', 'save', image], stdout=archive, check=True, timeout=180)
+        archive.seek(0)
+        subprocess.run(owner.command(['podman', 'load']), stdin=archive, stdout=subprocess.DEVNULL,
+                       check=True, timeout=180)
+    cmd(owner.command(['systemctl', 'restart', container_config.unit_name('BOOTUSER') + '.service']))
 
 
 def configure(config, options):

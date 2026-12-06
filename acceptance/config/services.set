@@ -58,7 +58,9 @@ set system task BOOT-AUDIT calendar at 03:15
 set system task BOOT-AUDIT calendar day-of-week weekdays
 set system task BOOT-AUDIT calendar day-of-month last
 
+set system service-account nvyr-boot-apps
 set system task BOOT-INTERVAL exec 'id -u'
+set system task BOOT-INTERVAL service-account nvyr-boot-apps
 set system task BOOT-INTERVAL interval 6h
 set system task BOOT-INTERVAL disable
 

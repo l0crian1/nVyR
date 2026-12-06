@@ -158,7 +158,10 @@ cross-VRF static-route coverage; the base routing transit is in the default inst
 | Feature | Fixture | Native evidence before and after reboot |
 | --- | --- | --- |
 | Time zone | `services.set`: `America/New_York` | `check_system_timezone` checks `/etc/localtime`, `/etc/timezone`, and `show date` before and after reboot. UTC restoration and invalid selections have dedicated smoketests. |
-| Scheduled tasks | `services.set`: month-end weekday audit and disabled shell interval | `check_system_tasks` checks the armed timer and disabled task before and after reboot. |
+| Scheduled tasks | `services.set` configures a month-end weekday audit and a disabled shell interval | `check_system_tasks` checks the armed timer, the disabled task, and the Linux account assigned to its service. |
+| Rootless Podman | `BOOTUSER` uses the task's service account and its private bridge | The runner loads the local image into the account's store during preparation. Both before and after reboot, `check_rootless_network` verifies the container's host UID, address and network ownership. |
+| IPsec | `ipsec.set` configures an offline on-demand peer with a front-door VRF | `check_ipsec` checks the XFRM lower device, UDP listener setting, loaded connection and acquisition policy. The functional suite negotiates with a second IKE daemon and captures ESP on the underlay. |
+| Intel QAT | `ipsec.set` enables the accelerator | `check_qat` checks device readiness on supported hardware and the no-device status elsewhere. The hardware functional tests rekey a live tunnel and check firmware counters. |
 | CPU policy | Existing system settings, or unconfigured boot behavior | `check_cpu_policy` reads CPUFreq governors and explicit energy preferences before and after reboot. No CPUFreq means a recorded skip. Alternative governors, EPP removal and invalid combinations have dedicated smoketests. |
 | Global kernel settings | `firewall.set` | Every managed scalar/default/all gate is read from procfs; automatic capacities must be positive. Nondefault ARP and timeout values are explicit. |
 | Interface IPv4/IPv6 policy | `interfaces.set` | Every registered setting is explicitly represented; procfs overrides, token, EUI-64 address, explicit/suppressed link-local and persistent privacy-secret creation are checked. |

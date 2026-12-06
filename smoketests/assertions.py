@@ -541,12 +541,13 @@ def assert_config_commit_rejected(config, message):
     assert_equal(config.get_config(), before)
 
 
-def assert_container_running(name):
+def assert_container_running(name, *, owner=None):
     """Wait for a managed workload to become running and return its native inspection."""
     from nvyr.helpers.process import rc_cmd
 
     def inspect():
-        status, output = rc_cmd(['podman', 'inspect', name])
+        command = ['podman', 'inspect', name]
+        status, output = rc_cmd(owner.command(command) if owner else command)
         return json.loads(output)[0] if status == 0 else None
 
     return wait_for(inspect, lambda value: value is not None and value['State']['Running'],
