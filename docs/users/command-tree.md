@@ -8426,9 +8426,9 @@ set
 │   │   ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
 │   │   ├── description <text>
 │   │   ├── disable
-│   │   ├── interface-id <value>
+│   │   ├── interface-id <1-4294967295>
 │   │   ├── mtu <1280-65535>
-│   │   └── vrf <value>
+│   │   └── vrf <name>
 │   ├── loopback <lo>
 │   │   ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
 │   │   └── description <text>
@@ -8822,12 +8822,12 @@ set
 │   │   ├── description <text>
 │   │   ├── disable
 │   │   ├── key
-│   │   │   ├── inbound <value>
-│   │   │   └── outbound <value>
+│   │   │   ├── inbound <1-4294967295>
+│   │   │   └── outbound <1-4294967295>
 │   │   ├── mtu <1280-65535>
-│   │   ├── remote-address <value>
-│   │   ├── source-address <value>
-│   │   └── vrf <value>
+│   │   ├── remote-address <address>
+│   │   ├── source-address <address>
+│   │   └── vrf <name>
 │   ├── vxlan <vxlanN>
 │   │   ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
 │   │   ├── checksum
@@ -11431,46 +11431,46 @@ set
 ├── vpn
 │   └── ipsec
 │       ├── esp-profile <name>
-│       │   ├── lifetime <value>
+│       │   ├── lifetime <duration>
 │       │   ├── proposal <number>
-│       │   │   ├── encryption <value>
-│       │   │   ├── integrity <value>
-│       │   │   └── pfs-group <value>
-│       │   └── rekey-time <value>
+│       │   │   ├── encryption <transform>
+│       │   │   ├── integrity <transform>
+│       │   │   └── pfs-group <group>
+│       │   └── rekey-time <duration>
 │       ├── ike-profile <name>
 │       │   ├── proposal <number>
-│       │   │   ├── dh-group <value>
-│       │   │   ├── encryption <value>
-│       │   │   ├── integrity <value>
-│       │   │   └── prf <value>
-│       │   ├── reauth-time <value>
-│       │   └── rekey-time <value>
+│       │   │   ├── dh-group <group>
+│       │   │   ├── encryption <transform>
+│       │   │   ├── integrity <transform>
+│       │   │   └── prf <transform>
+│       │   ├── reauth-time <duration>
+│       │   └── rekey-time <duration>
 │       └── peer <name>
 │           ├── authentication
 │           │   ├── certificate
-│           │   │   ├── local-certificate <value>
-│           │   │   ├── private-key <value>
-│           │   │   └── trusted-ca <value>
-│           │   ├── local-id <value>
-│           │   ├── pre-shared-key <value>
-│           │   └── remote-id <value>
+│           │   │   ├── local-certificate <filename>
+│           │   │   ├── private-key <filename>
+│           │   │   └── trusted-ca <filename>
+│           │   ├── local-id <identity>
+│           │   ├── pre-shared-key <secret>
+│           │   └── remote-id <identity>
 │           ├── child <name>
 │           │   ├── description <text>
 │           │   ├── disable
-│           │   ├── dpd-action <value>
-│           │   ├── esp-profile <value>
-│           │   ├── interface <value>
-│           │   ├── local-prefix <value>
-│           │   ├── remote-prefix <value>
-│           │   └── start-action <value>
+│           │   ├── dpd-action <action>
+│           │   ├── esp-profile <name>
+│           │   ├── interface <interface>
+│           │   ├── local-prefix <prefix>
+│           │   ├── remote-prefix <prefix>
+│           │   └── start-action <action>
 │           ├── dead-peer-detection
-│           │   └── interval <value>
+│           │   └── interval <duration>
 │           ├── description <text>
 │           ├── disable
 │           ├── force-udp-encapsulation
-│           ├── ike-profile <value>
-│           ├── local-address <value>
-│           └── remote-address <value>
+│           ├── ike-profile <name>
+│           ├── local-address <address>
+│           └── remote-address <address-or-hostname>
 └── vrf
     └── name <name>
         ├── protocols

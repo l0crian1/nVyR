@@ -17654,6 +17654,9 @@
             },
             "vrf": {
               "kind": "leaf_node",
+              "hints": {
+                "name": "Configured VRF for decrypted traffic"
+              },
               "description": "Routing instance for inner traffic",
               "validators": {
                 "mode": "AND",
@@ -17678,6 +17681,9 @@
             },
             "interface-id": {
               "kind": "leaf_node",
+              "hints": {
+                "1-4294967295": "Local XFRM interface ID"
+              },
               "description": "Local XFRM policy and SA identifier",
               "validators": {
                 "mode": "AND",
@@ -17766,6 +17772,9 @@
             },
             "vrf": {
               "kind": "leaf_node",
+              "hints": {
+                "name": "Configured VRF for decrypted traffic"
+              },
               "description": "Routing instance for inner traffic",
               "validators": {
                 "mode": "AND",
@@ -17790,6 +17799,9 @@
             },
             "source-address": {
               "kind": "leaf_node",
+              "hints": {
+                "address": "Local unicast IPv4 or IPv6 endpoint"
+              },
               "description": "Local outer IP address",
               "validators": {
                 "mode": "OR",
@@ -17805,6 +17817,9 @@
             },
             "remote-address": {
               "kind": "leaf_node",
+              "hints": {
+                "address": "Remote unicast endpoint in the same address family"
+              },
               "description": "Remote outer IP address",
               "validators": {
                 "mode": "OR",
@@ -17824,6 +17839,9 @@
               "children": {
                 "inbound": {
                   "kind": "leaf_node",
+                  "hints": {
+                    "1-4294967295": "Inbound XFRM policy mark"
+                  },
                   "description": "inbound policy mark",
                   "validators": {
                     "mode": "AND",
@@ -17840,6 +17858,9 @@
                 },
                 "outbound": {
                   "kind": "leaf_node",
+                  "hints": {
+                    "1-4294967295": "Outbound XFRM policy mark"
+                  },
                   "description": "outbound policy mark",
                   "validators": {
                     "mode": "AND",
@@ -17920,6 +17941,9 @@
                   "children": {
                     "encryption": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "transform": "Cipher or authenticated cipher to offer in this proposal"
+                      },
                       "description": "Encryption or authenticated-encryption transform",
                       "validators": {
                         "mode": "AND",
@@ -17935,6 +17959,9 @@
                     },
                     "integrity": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "transform": "HMAC integrity transform for a conventional cipher"
+                      },
                       "description": "Integrity for non-AEAD encryption",
                       "validators": {
                         "mode": "AND",
@@ -17950,6 +17977,9 @@
                     },
                     "prf": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "transform": "Pseudorandom function for IKE key derivation"
+                      },
                       "description": "IKE pseudorandom function",
                       "validators": {
                         "mode": "AND",
@@ -17965,6 +17995,9 @@
                     },
                     "dh-group": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "group": "Diffie-Hellman group for IKE key exchange"
+                      },
                       "description": "Key exchange group",
                       "validators": {
                         "mode": "AND",
@@ -17982,6 +18015,9 @@
                 },
                 "rekey-time": {
                   "kind": "leaf_node",
+                  "hints": {
+                    "duration": "Soft rekey interval, for example 50m"
+                  },
                   "description": "Time before negotiating fresh keys",
                   "validators": {
                     "mode": "AND",
@@ -17997,6 +18033,9 @@
                 },
                 "reauth-time": {
                   "kind": "leaf_node",
+                  "hints": {
+                    "duration": "Interval before repeating IKE authentication, for example 8h"
+                  },
                   "description": "Time before repeating authentication",
                   "validators": {
                     "mode": "AND",
@@ -18054,6 +18093,9 @@
                   "children": {
                     "encryption": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "transform": "Cipher or authenticated cipher to offer in this proposal"
+                      },
                       "description": "Encryption or authenticated-encryption transform",
                       "validators": {
                         "mode": "AND",
@@ -18069,6 +18111,9 @@
                     },
                     "integrity": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "transform": "HMAC integrity transform for a conventional cipher"
+                      },
                       "description": "Integrity for non-AEAD encryption",
                       "validators": {
                         "mode": "AND",
@@ -18084,6 +18129,9 @@
                     },
                     "pfs-group": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "group": "Diffie-Hellman group for child SA rekeying"
+                      },
                       "description": "Key exchange group",
                       "validators": {
                         "mode": "AND",
@@ -18101,6 +18149,9 @@
                 },
                 "rekey-time": {
                   "kind": "leaf_node",
+                  "hints": {
+                    "duration": "Soft rekey interval, for example 50m"
+                  },
                   "description": "Time before negotiating fresh keys",
                   "validators": {
                     "mode": "AND",
@@ -18116,6 +18167,9 @@
                 },
                 "lifetime": {
                   "kind": "leaf_node",
+                  "hints": {
+                    "duration": "Hard SA lifetime, for example 1h"
+                  },
                   "description": "Maximum child SA lifetime",
                   "validators": {
                     "mode": "AND",
@@ -18165,6 +18219,9 @@
                 },
                 "local-address": {
                   "kind": "leaf_node",
+                  "hints": {
+                    "address": "Local IPv4 or IPv6 endpoint"
+                  },
                   "description": "Local IKE endpoint",
                   "validators": {
                     "mode": "OR",
@@ -18180,6 +18237,9 @@
                 },
                 "remote-address": {
                   "kind": "leaf_node",
+                  "hints": {
+                    "address-or-hostname": "IPv4 address, IPv6 address or DNS hostname of the peer"
+                  },
                   "description": "Remote IKE endpoint",
                   "validators": {
                     "mode": "AND",
@@ -18192,6 +18252,9 @@
                 },
                 "ike-profile": {
                   "kind": "leaf_node",
+                  "hints": {
+                    "name": "Configured IKE profile"
+                  },
                   "description": "IKE profile",
                   "validators": {
                     "mode": "AND",
@@ -18220,6 +18283,9 @@
                   "children": {
                     "local-id": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "identity": "Identity presented to the peer, for example @west.example"
+                      },
                       "description": "local IKE identity",
                       "validators": {
                         "mode": "AND",
@@ -18232,6 +18298,9 @@
                     },
                     "remote-id": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "identity": "Expected peer identity, for example @east.example"
+                      },
                       "description": "remote IKE identity",
                       "validators": {
                         "mode": "AND",
@@ -18244,6 +18313,9 @@
                     },
                     "pre-shared-key": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "secret": "Shared key used to authenticate this peer"
+                      },
                       "description": "Shared secret for this peer",
                       "validators": {
                         "mode": "AND",
@@ -18261,6 +18333,9 @@
                       "children": {
                         "local-certificate": {
                           "kind": "leaf_node",
+                          "hints": {
+                            "filename": "Local PEM certificate under /config/auth/ipsec"
+                          },
                           "description": "File under /config/auth/ipsec",
                           "validators": {
                             "mode": "AND",
@@ -18276,6 +18351,9 @@
                         },
                         "private-key": {
                           "kind": "leaf_node",
+                          "hints": {
+                            "filename": "Unencrypted PEM private key under /config/auth/ipsec"
+                          },
                           "description": "File under /config/auth/ipsec",
                           "validators": {
                             "mode": "AND",
@@ -18291,6 +18369,9 @@
                         },
                         "trusted-ca": {
                           "kind": "leaf_node",
+                          "hints": {
+                            "filename": "Trusted CA certificate under /config/auth/ipsec"
+                          },
                           "description": "File under /config/auth/ipsec",
                           "validators": {
                             "mode": "AND",
@@ -18315,6 +18396,9 @@
                   "children": {
                     "interval": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "duration": "Idle interval before a liveness probe, for example 30s"
+                      },
                       "description": "Idle interval before a liveness check",
                       "validators": {
                         "mode": "AND",
@@ -18369,6 +18453,9 @@
                     },
                     "esp-profile": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "name": "Configured ESP profile"
+                      },
                       "description": "ESP profile",
                       "validators": {
                         "mode": "AND",
@@ -18393,6 +18480,9 @@
                     },
                     "interface": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "interface": "Configured XFRM or VTI interface"
+                      },
                       "description": "Routed XFRM or VTI interface",
                       "validators": {
                         "mode": "AND",
@@ -18414,6 +18504,9 @@
                     },
                     "local-prefix": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "prefix": "Local IPv4 or IPv6 network in CIDR notation"
+                      },
                       "description": "local traffic selector",
                       "validators": {
                         "mode": "AND",
@@ -18427,6 +18520,9 @@
                     },
                     "remote-prefix": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "prefix": "Remote IPv4 or IPv6 network in CIDR notation"
+                      },
                       "description": "remote traffic selector",
                       "validators": {
                         "mode": "AND",
@@ -18440,6 +18536,9 @@
                     },
                     "start-action": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "action": "Wait for the peer, initiate immediately or initiate when traffic matches"
+                      },
                       "description": "Initial negotiation behavior",
                       "validators": {
                         "mode": "AND",
@@ -18455,6 +18554,9 @@
                     },
                     "dpd-action": {
                       "kind": "leaf_node",
+                      "hints": {
+                        "action": "Clear, restart or trap the child after peer failure"
+                      },
                       "description": "Action after dead peer detection",
                       "validators": {
                         "mode": "AND",
@@ -18494,6 +18596,8 @@
           "interfaces macsec * vrf",
           "interfaces macvlan * vrf",
           "interfaces tunnel * vrf",
+          "interfaces ipsec * vrf",
+          "interfaces vti * vrf",
           "interfaces virtual-ethernet * vrf",
           "interfaces virtual-ethernet * vif * vrf",
           "interfaces vxlan * vrf",

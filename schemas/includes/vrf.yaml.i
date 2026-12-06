@@ -16,6 +16,8 @@ vrf:
     - interfaces macsec * vrf
     - interfaces macvlan * vrf
     - interfaces tunnel * vrf
+    - interfaces ipsec * vrf
+    - interfaces vti * vrf
     - interfaces virtual-ethernet * vrf
     - interfaces virtual-ethernet * vif * vrf
     - interfaces vxlan * vrf

@@ -11,7 +11,7 @@ import pytest
 from functionaltests.mpls_peer import processes
 from functionaltests.native_network import network_namespace
 from nvyr.helpers.process import cmd, run
-from smoketests.assertions import assert_operational_output, assert_ping_reply
+from smoketests.assertions import assert_operational_output, assert_ping_reply, assert_vrf_conntrack_zone
 from smoketests.support import configuration_case, wait_for
 
 
@@ -209,13 +209,16 @@ def test_routing_and_peer_isolation(config, request, tmp_path):
         configure(config, first)
         configure(config, second)
         config.set('set vrf name IKE222 table 42222')
-        config.set('set interfaces ipsec ipsec222 vrf IKE222')
         bgp = 'set vrf name IKE222 protocols bgp'
         config.set(bgp + ' local-as 65222 parameters router-id 198.19.222.1')
         config.set(bgp + ' parameters ebgp-requires-policy disable')
         config.set(bgp + ' neighbor 198.19.222.2 remote-as 65223 timers connect 1')
         config.set(bgp + ' neighbor 198.19.222.2 address-family ipv4-unicast')
         config.commit()
+        # Move just the link into an existing VRF so its own membership change must update conntrack.
+        config.set('set interfaces ipsec ipsec222 vrf IKE222')
+        config.commit()
+        assert_vrf_conntrack_zone('IKE222', 'ipsec222', absent=('ipsec223',))
         assert_ping_reply('198.19.223.2', timeout=20)
         assert_ping_reply('198.19.222.2', vrf='IKE222', timeout=20)
         cmd(['ip', '-n', first['ns'], 'addr', 'add', '198.19.224.2/32', 'dev', 'lo'])

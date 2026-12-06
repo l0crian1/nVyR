@@ -27,11 +27,16 @@ def isolated_network_profiles(tmp_path, monkeypatch):
     from nvyr.config_scripts import protocols_bgp, system_static_hosts, system_timezone
     from nvyr.helpers import logging_runtime, task_schedule, firewall_lists
     monkeypatch.setattr(firewall_lists, "manager", firewall_lists.Manager(tmp_path / "lists"))
-    from nvyr.helpers import dns_forwarding, lldp
+    from nvyr.helpers import dns_forwarding, lldp, ipsec
 
     # Engine unit tests must not start or stop the host's DNS service.
     monkeypatch.setattr(dns_forwarding, 'install', lambda plan: None)
     monkeypatch.setattr(lldp, 'install', lambda plan: None)
+    # Unit tests can stage credentials and exercise rollback inside a private directory.
+    monkeypatch.setattr(ipsec, 'RUNTIME', tmp_path / 'ipsec')
+    monkeypatch.setattr(ipsec, 'cmd', lambda argv: '')
+    monkeypatch.setattr(ipsec, 'run', lambda argv: 0)
+    monkeypatch.setattr(ipsec, 'rc_cmd', lambda argv: (0, ''))
 
     monkeypatch.setattr(task_schedule, 'UNITS', tmp_path)
     monkeypatch.setattr(task_schedule, 'LOGS', tmp_path / 'task-logs')

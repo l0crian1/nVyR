@@ -21,6 +21,8 @@ vti:
 
     vrf:
       kind: leaf_node
+      hints:
+        name: Configured VRF for decrypted traffic
       description: Routing instance for inner traffic
       validators:
         regex: {pattern: '[a-zA-Z][a-zA-Z0-9_.-]{0,14}'}
@@ -30,6 +32,8 @@ vti:
 
     source-address:
       kind: leaf_node
+      hints:
+        address: Local unicast IPv4 or IPv6 endpoint
       description: Local outer IP address
       validators:
         mode: OR
@@ -38,6 +42,8 @@ vti:
 
     remote-address:
       kind: leaf_node
+      hints:
+        address: Remote unicast endpoint in the same address family
       description: Remote outer IP address
       validators:
         mode: OR
@@ -51,12 +57,16 @@ vti:
 
         inbound:
           kind: leaf_node
+          hints:
+            1-4294967295: Inbound XFRM policy mark
           description: inbound policy mark
           validators:
             integer-range: {minimum: 1, maximum: 4294967295}
 
         outbound:
           kind: leaf_node
+          hints:
+            1-4294967295: Outbound XFRM policy mark
           description: outbound policy mark
           validators:
             integer-range: {minimum: 1, maximum: 4294967295}
