@@ -7,7 +7,6 @@ import pytest
 from nvyr.config_scripts import protocols_static
 from nvyr.helpers import frr_reload, interfaces
 from nvyr.errors import RouterError
-from nvyr.helpers import static_local
 
 
 @pytest.fixture
@@ -48,18 +47,9 @@ def test_static_ipv4_ipv6_multiple_hops_distances_defaults_and_deletion(controll
     assert applied[-1][1] == {'default': []}
 
 
-def test_local_route_lifecycle(controller, engine, session, applied, monkeypatch):
-    installed = {}
+def test_local_route_lifecycle(controller, engine, session, applied, kernel_local_routes, monkeypatch):
+    installed = kernel_local_routes
     key = (255, '192.0.2.6/32')
-    monkeypatch.setattr(static_local, 'installed', installed.copy)
-
-    def update(action, identity, device):
-        if action == 'del':
-            del installed[identity]
-        else:
-            installed[identity] = device
-
-    monkeypatch.setattr(static_local, 'update', update)
     controller.execute('set protocols local-route 192.0.2.6/32 interface lo', session)
     assert engine.commit(session)['results']['static']['success']
     assert installed == {key: 'lo'}

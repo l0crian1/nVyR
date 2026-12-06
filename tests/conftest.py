@@ -5,9 +5,25 @@ import os
 import pytest
 from nvyr.config_session import CommitError
 from nvyr.engine import Engine
+from nvyr.helpers import static_local
 from nvyr.schema import Schema
 from nvyr.storage import Store
 from tests.lifecycle import recorded_registry
+
+
+@pytest.fixture
+def kernel_local_routes(monkeypatch):
+    routes = {}
+
+    def update(action, key, device):
+        if action == 'del':
+            del routes[key]
+        else:
+            routes[key] = device
+
+    monkeypatch.setattr(static_local, 'installed', routes.copy)
+    monkeypatch.setattr(static_local, 'update', update)
+    return routes
 
 
 @pytest.fixture(autouse=True)

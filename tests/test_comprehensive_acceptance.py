@@ -17,7 +17,7 @@ from tests.lifecycle import recorded_registry
 OPTIONS = {'ethernet': 'eth1', 'image': 'alpine', 'assets': 'boot-00000000-0000-0000-0000-000000000001'}
 
 
-def test_comprehensive_configuration_and_restore(controller, engine, session, monkeypatch, tmp_path):
+def test_comprehensive_configuration_and_restore(controller, engine, session, kernel_local_routes, monkeypatch, tmp_path):
     """Exercise every literal CLI line and real verify/generate functions in one commit."""
     # The router acceptance run provisions the real account and hardware.
     monkeypatch.setattr(system_service_account, 'reconcile', lambda services, directory: None)
@@ -112,6 +112,8 @@ def test_comprehensive_configuration_and_restore(controller, engine, session, mo
 
     # Replay every owner from saved configuration with a new kernel boot identity.
     engine.save(session)
+    assert kernel_local_routes == {(255, '192.0.2.231/32'): 'lo'}
+    kernel_local_routes.clear()
     restarted_modules = recorded_registry(engine.schema)
     # Reboot must retain the fixture's container generation double: this unit
     # test does not provision /config volume assets on the development machine.
@@ -119,9 +121,11 @@ def test_comprehensive_configuration_and_restore(controller, engine, session, mo
     restarted = Engine(engine.schema, restarted_modules, engine.store, boot_id='acceptance-cold-boot')
     assert not restarted.unhealthy
     assert restarted.running == engine.running
+    assert kernel_local_routes == {(255, '192.0.2.231/32'): 'lo'}
 
     controller.load(session, json.dumps(original), replace=True)
     result = engine.commit(session)
     failures = {name: unit for name, unit in result['results'].items() if not unit['success']}
     assert failures == {}
     assert engine.running == original
+    assert not kernel_local_routes

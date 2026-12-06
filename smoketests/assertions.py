@@ -810,6 +810,14 @@ def _frr_static_routes(vrf='default'):
     return routes
 
 
+def assert_local_route(prefix, *, table, device):
+    """Check the delivery device for an exact local route, or its absence with device=None."""
+    family = '-6' if ':' in prefix else '-4'
+    routes = json.loads(cmd(['ip', family, '-j', 'route', 'show', 'table', str(table),
+                             'type', 'local', 'exact', prefix]))
+    assert_equal([route['dev'] for route in routes], [] if device is None else [device])
+
+
 def _kernel_route(prefix, *, vrf='default', source=None):
     """Read an exact destination, optionally filtered by VRF and IPv6 source."""
     family = '-6' if ':' in prefix else '-4'

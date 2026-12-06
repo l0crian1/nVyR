@@ -50,6 +50,11 @@ def test_vrf_addresses(config):
     config.commit()
     assert_configured_link_addresses('NVYRIFSMOKE', '2001:db8::6/128', absent=['192.0.2.6/32'])
 
+    config.delete('delete vrf name NVYRIFSMOKE address 2001:db8::6/128')
+    config.commit()
+    assert_link('NVYRIFSMOKE', kind='vrf', up=True, table=41010)
+    assert_configured_link_addresses('NVYRIFSMOKE', absent=['192.0.2.6/32', '2001:db8::6/128'])
+
 
 def test_automatic_conntrack_zones_and_membership(config):
     """VRF identities stay stable while members attach, move and detach."""

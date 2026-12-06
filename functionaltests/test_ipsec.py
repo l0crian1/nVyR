@@ -14,12 +14,12 @@ from functionaltests.native_network import network_namespace
 from nvyr.config_session import CommitError
 from nvyr.helpers import qat
 from nvyr.helpers.process import cmd, run
-from smoketests.assertions import assert_operational_output, assert_ping_reply, assert_vrf_conntrack_zone
+from smoketests.assertions import assert_link, assert_operational_output, assert_ping_reply, assert_vrf_conntrack_zone
 from smoketests.support import configuration_case, wait_for
 
 
 @contextmanager
-def site(directory, number, mode='xfrm', certificates=None, esp='aes128gcm16', underlay_vrf=None,
+def site(directory, number, mode='xfrm', certificates=None, esp='aes128gcm16', vlan_link=None,
          floating=None):
     """Give the remote daemon its own network, PID file and VICI socket."""
     port = f'ike-wan{number}'
@@ -34,15 +34,19 @@ def site(directory, number, mode='xfrm', certificates=None, esp='aes128gcm16', u
     with ExitStack() as cleanup:
         ns = cleanup.enter_context(network_namespace())
         peer = ['ip', '-n', ns]
-        cmd(['ip', 'link', 'add', port, 'type', 'veth', 'peer', 'name', 'uplink', 'netns', ns])
-        cleanup.callback(cmd, ['ip', 'link', 'del', port])
-        if underlay_vrf:
-            cmd(['ip', 'link', 'set', port, 'master', underlay_vrf])
-        cmd(['ip', 'link', 'set', port, 'up'])
+        flags = ['nodad'] if prefix == 64 else []
+        if vlan_link:
+            # nVyR owns the router-side VLAN. Attach the isolated peer to the other end.
+            port, peer_parent, vlan = vlan_link
+            cmd(['ip', 'link', 'add', 'link', peer_parent, 'name', 'uplink', 'netns', ns,
+                 'type', 'vlan', 'id', str(vlan)])
+        else:
+            cmd(['ip', 'link', 'add', port, 'type', 'veth', 'peer', 'name', 'uplink', 'netns', ns])
+            cleanup.callback(cmd, ['ip', 'link', 'del', port])
+            cmd(['ip', 'link', 'set', port, 'up'])
+            cmd(['ip', 'addr', 'add', f'{local}/{prefix}', 'dev', port, *flags])
         cmd(peer + ['link', 'set', 'lo', 'up'])
         cmd(peer + ['link', 'set', 'uplink', 'up'])
-        flags = ['nodad'] if prefix == 64 else []
-        cmd(['ip', 'addr', 'add', f'{local}/{prefix}', 'dev', port, *flags])
         cmd(peer + ['addr', 'add', f'{remote}/{prefix}', 'dev', 'uplink', *flags])
         if floating:
             cmd(peer + ['route', 'add', floating + '/32', 'via', local, 'dev', 'uplink'])
@@ -260,36 +264,43 @@ def test_front_door_links_and_independent_vrf_listeners(config, request):
 
 @pytest.mark.parametrize('floating', [False, True], ids=['uplink-address', 'floating-address'])
 @pytest.mark.parametrize(('underlay', 'overlay'), [
-    (None, None), ('IKEWAN', None), (None, 'IKELAN'), ('IKEWAN', 'IKELAN'),
-], ids=['default-default', 'wan-default', 'default-lan', 'wan-lan'])
+    (None, None), ('IKEWAN', None), (None, 'IKELAN'), ('IKEWAN', 'IKELAN'), ('IKEWAN', 'IKEWAN'),
+], ids=['default-default', 'wan-default', 'default-lan', 'wan-lan', 'wan-wan'])
 def test_xfrm_routing_domains(config, request, tmp_path, underlay, overlay, floating):
     """Check actual ESP forwarding with independent IKE/ESP underlay and cleartext overlay."""
     with configuration_case(config, request, config.get_config()):
+        config.set('set interfaces virtual-ethernet veth49228 peer-name veth49229')
+        config.set('set interfaces virtual-ethernet veth49229 peer-name veth49228')
+        config.set('set interfaces virtual-ethernet veth49228 vif 228 address 198.18.228.1/30')
         if underlay:
             config.set('set vrf name IKEWAN table 42229')
+            config.set('set interfaces virtual-ethernet veth49228 vif 228 vrf IKEWAN')
             config.set('set vrf bind-to-all udp')
-        if overlay:
+        if overlay and overlay != underlay:
             config.set('set vrf name IKELAN table 42230')
         if floating:
             if underlay:
                 config.set('set vrf name IKEWAN address 192.0.2.228/32')
             else:
                 config.set('set protocols local-route 192.0.2.228/32 interface lo')
-        if underlay or overlay or floating:
-            config.commit()
-        with site(tmp_path / 'peer', 228, underlay_vrf=underlay,
+        config.commit()
+
+        with site(tmp_path / 'peer', 228, vlan_link=('veth49228.228', 'veth49229', 228),
                   floating='192.0.2.228' if floating else None) as peer:
             assert_ping_reply(peer['remote'], vrf=underlay)
             configure(config, peer)
             if underlay:
                 config.set('set interfaces ipsec ipsec228 source-vrf IKEWAN')
             if overlay:
-                config.set('set interfaces ipsec ipsec228 vrf IKELAN')
+                config.set(f'set interfaces ipsec ipsec228 vrf {overlay}')
             config.set('set vpn ipsec peer SITE228 child LAN start-action initiate')
             config.commit()
+            assert_link(peer['port'], master=underlay or '')
+            assert_link('ipsec228', master=overlay or '')
             wait_for(lambda: association('SITE228'), lambda sa: 'INSTALLED' in sa,
                      description='IPsec child SA through the selected underlay', timeout=20)
             encrypted_ping(peer, peer['inner'] + '.2', tmp_path, vrf=overlay)
+            cmd(['ip', 'netns', 'exec', peer['ns'], 'ping', '-nc1', '-W2', peer['inner'] + '.1'])
             assert_operational_output('show vpn ipsec child-sa peer SITE228', 'INSTALLED', 'SITE228@LAN')
 
 

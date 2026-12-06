@@ -14,7 +14,7 @@ from nvyr.tree import lookup
 from smoketests.assertions import (
     assert_equal, assert_in, assert_not_in, assert_link, assert_link_addresses,
     assert_vlan, assert_bridge, assert_bridge_port, assert_bridge_vlans, assert_bridge_mac,
-    assert_kernel_route, assert_kernel_route_absent, assert_kernel_multipath_weights,
+    assert_kernel_route, assert_kernel_route_absent, assert_kernel_multipath_weights, assert_local_route,
     assert_frr_routes, assert_bgp_neighbor, assert_bgp_path, assert_frr_policy_commands,
     assert_firewall_object, assert_firewall_rule, assert_firewall_rule_absent,
     assert_container_running, assert_dhcp_client_options, assert_dhcp_lease,
@@ -232,6 +232,7 @@ def check_bridge_multicast(options):
 
 def check_static_ipv4(options):
     """FRR and the kernel agree on discard, preferred gateway and interface routes."""
+    assert_local_route('192.0.2.231/32', table='local', device='lo')
     assert_frr_routes('ip route 198.18.197.0/24 blackhole')
     assert_kernel_route('198.18.197.0/24', 'blackhole')
     assert_kernel_route('198.18.198.0/24', 'via 198.18.195.2', 'dev dum995')
@@ -1011,6 +1012,7 @@ def check_macsec(options):
 
 def check_ipsec(options):
     """An offline on-demand peer has a loaded connection and a kernel acquisition policy."""
+    assert_link_addresses('BOOTRIGHT', '192.0.2.228/32')
     assert_link('ipsec972', kind='xfrm', up=True)
     link, = json.loads(cmd(['ip', '-j', '-d', 'link', 'show', 'dev', 'ipsec972']))
     assert_equal(link['link'], 'BOOTRIGHT')

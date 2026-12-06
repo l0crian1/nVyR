@@ -1,4 +1,5 @@
 # Default and VRF routes, multipath, preferences, disabled paths and IPv6 source selection.
+set protocols local-route 192.0.2.231/32 interface lo
 set protocols static route 198.18.197.0/24 blackhole
 set protocols static route6 2001:db8:197::/64 reject
 set protocols static route 198.18.198.0/24 next-hop 198.18.195.2 interface dum995
