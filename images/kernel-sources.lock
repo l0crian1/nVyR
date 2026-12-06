@@ -1,11 +1,11 @@
 {
-  "version": "6.18.66",
-  "package_version": "6.18.66-1nvyr1",
+  "version": "6.18.67",
+  "package_version": "6.18.67-1nvyr1",
   "local_version": "-nvyr-amd64",
-  "source_date_epoch": 1796039645,
+  "source_date_epoch": 1796515771,
   "source": {
-    "url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.66.tar.xz",
-    "sha256": "ec20b4abccab56c0656ae93aa869d650b3436edb6a88cf557b66fb44911811a9"
+    "url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.67.tar.xz",
+    "sha256": "5101aecb9198c8153f6915b5f5186333b8e5f01b7f19ae465f39c14dc3a0a54c"
   },
   "configuration": {
     "url": "https://deb.debian.org/debian/pool/main/l/linux-signed-amd64/linux-image-6.18.15+deb13-amd64_6.18.15-1~bpo13+1_amd64.deb",
