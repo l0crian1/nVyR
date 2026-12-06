@@ -12,6 +12,7 @@ import json
 from nvyr.helpers.process import cmd, rc_cmd
 from nvyr.helpers import wireguard
 from nvyr.tree import lookup
+from smoketests.assertions import assert_config_names_unused, assert_kernel_route, assert_kernel_route_absent
 from smoketests.support import wait_for
 
 OVERLAPPING_PEERS = (
@@ -35,6 +36,31 @@ def overlapping_traffic(family, address, namespace, key):
 @pytest.mark.parametrize('family,address,namespace,key', OVERLAPPING_PEERS)
 def test_overlapping_prefixes_select_peer_bidirectionally(family, address, namespace, key):
     overlapping_traffic(family, address, namespace, key)
+
+
+def test_create_and_remove_wireguard_with_static_routes(config):
+    interface = 'wg42087'
+    prefixes = ('fd42:4208:7:1::/64', 'fd42:4208:7:2::/64')
+    root = 'vrf name NVYRLEFT protocols static route6'
+    assert_config_names_unused(config.get_config(), interface)
+    for prefix in prefixes:
+        assert_kernel_route_absent(prefix, vrf='NVYRLEFT')
+
+    key = cmd(['wg', 'genkey']).strip()
+    config.set(f'set interfaces wireguard {interface} private-key {key} vrf NVYRLEFT address fd42:4208:7::1/64')
+    for prefix in prefixes:
+        config.set(f'set {root} {prefix} interface {interface}')
+    config.commit()
+    for prefix in prefixes:
+        assert_kernel_route(prefix, f'dev {interface}', 'proto static', vrf='NVYRLEFT')
+
+    for prefix in prefixes:
+        config.delete(f'delete {root} {prefix}')
+    config.delete(f'delete interfaces wireguard {interface}')
+    config.commit()
+    for prefix in prefixes:
+        assert_kernel_route_absent(prefix, vrf='NVYRLEFT')
+    assert interface not in cmd(['wg', 'show', 'interfaces']).split()
 
 
 @pytest.mark.parametrize('family,source,namespace', [

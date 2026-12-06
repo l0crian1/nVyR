@@ -9,6 +9,44 @@ from nvyr.helpers import frr_reload, interfaces
 from nvyr.errors import RouterError
 
 
+def test_static_waits_for_wireguard_during_combined_apply(engine):
+    target = {
+        'interfaces': {'wireguard': {'wg0': {}}},
+        'protocols': {
+            'ospf': {'options': {'router-id': '192.0.2.1'}},
+            'static': {'route6': {'2001:db8:1::/64': {'interface': {'wg0': {}}}}},
+        },
+    }
+    owners = {'wireguard', 'ospf', 'static'}
+    plan = engine._reapply_plan({}, target)
+    assert plan.order(owners, engine.schema, include_watched=False) == ['ospf', 'wireguard', 'static']
+
+    # An edit confined to static routing must not schedule the interface owner.
+    assert plan.order({'static'}, engine.schema, include_watched=False) == ['static']
+    removal = engine._reapply_plan(target, {})
+    assert not removal.requires.get('static')
+
+
+def test_static_waits_only_for_enabled_explicit_interfaces():
+    routes = {
+        '192.0.2.0/24': {'interface': {'wg0': {}, 'dum1': {'disable': {}}}},
+        '198.51.100.0/24': {'next-hop': {'192.0.2.1': {}, '192.0.2.2': {'interface': 'eth1.20'}}},
+        '203.0.113.0/24': {'disable': {}, 'interface': {'dum1': {}}},
+        '0.0.0.0/0': {'blackhole': {}},
+    }
+    sources = {
+        '2001:db8:1::/64': {'next-hop': {'fe80::1': {'interface': 'tun1'}}},
+        '2001:db8:2::/64': {'disable': {}, 'interface': {'dum1': {}}},
+    }
+    scoped = {'static': {'route6': {'::/0': {'source-specific': {'from': sources}}}},
+              'local-route': {'192.0.2.10/32': {'interface': 'lo'},
+                              '192.0.2.11/32': {'disable': {}, 'interface': 'dum1'}}}
+    target = {'interfaces': {'wireguard': {'wg0': {}}, 'ethernet': {'eth1': {'vif': {'20': {}}}},
+                             'dummy': {'dum1': {}}, 'loopback': {'lo': {}}, 'tunnel': {'tun1': {}}},
+              'protocols': {'static': {'route': routes}}, 'vrf': {'name': {'blue': {'protocols': scoped}}}}
+    assert set(protocols_static.apply_after(target)) == {'wireguard', 'ethernet', 'loopback', 'tunnel'}
+
+
 @pytest.fixture
 def applied(monkeypatch):
     records = []

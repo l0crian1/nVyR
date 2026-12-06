@@ -11,6 +11,41 @@ ROOT = ('protocols', 'static')
 DEFAULT_VRF = 'default'
 
 
+def _route_interfaces(protocols):
+    for local in protocols.get('local-route', {}).values():
+        if 'disable' not in local and 'interface' in local:
+            yield local['interface']
+
+    static = protocols.get('static', {})
+    for family in ('route', 'route6'):
+        for route in static.get(family, {}).values():
+            if 'disable' in route:
+                continue
+
+            sources = lookup(route, ('source-specific', 'from'), {})
+            for paths in (route, *sources.values()):
+                if 'disable' in paths:
+                    continue
+                for name, options in paths.get('interface', {}).items():
+                    if 'disable' not in options:
+                        yield name
+                for hop in paths.get('next-hop', {}).values():
+                    if 'disable' not in hop and 'interface' in hop:
+                        yield hop['interface']
+
+
+def apply_after(effective):
+    """Finish configuring explicitly referenced devices before installing their routes."""
+    names = set(_route_interfaces(effective.get('protocols', {})))
+    for vrf in lookup(effective, ('vrf', 'name'), {}).values():
+        names.update(_route_interfaces(vrf.get('protocols', {})))
+
+    if not names:
+        return ()
+    return tuple(owner for owner, profiles in effective.get('interfaces', {}).items()
+                 if any(name in names for name, _ in interfaces.instances(profiles)))
+
+
 def _configuration(tree, scripts):
     static, local = {}, {}
     for vrf in {DEFAULT_VRF, *scripts.get('static', {}).get('vrf', ())}:
