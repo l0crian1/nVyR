@@ -39,6 +39,18 @@ def test_create_multiple_and_delete(config):
     assert_link('NVYRIFSMOKE2', table=41011)
 
 
+def test_vrf_addresses(config):
+    config.set('set vrf name NVYRIFSMOKE table 41010')
+    config.set('set vrf name NVYRIFSMOKE address 192.0.2.6/32')
+    config.set('set vrf name NVYRIFSMOKE address 2001:db8::6/128')
+    config.commit()
+    assert_configured_link_addresses('NVYRIFSMOKE', '192.0.2.6/32', '2001:db8::6/128')
+
+    config.delete('delete vrf name NVYRIFSMOKE address 192.0.2.6/32')
+    config.commit()
+    assert_configured_link_addresses('NVYRIFSMOKE', '2001:db8::6/128', absent=['192.0.2.6/32'])
+
+
 def test_automatic_conntrack_zones_and_membership(config):
     """VRF identities stay stable while members attach, move and detach."""
     config.set('set vrf name NVYRIFSMOKE table 41010')

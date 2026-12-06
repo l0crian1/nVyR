@@ -16,7 +16,8 @@ def get_config(context):
 
 
 def link_definitions(configuration):
-    return {name: {'kind': 'vrf', 'attributes': {'table': int(values['table'])}}
+    return {name: {'kind': 'vrf', 'attributes': {'table': int(values['table'])},
+                   'addresses': list(values.get('address', []))}
             for name, values in configuration.items()}
 
 

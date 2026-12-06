@@ -258,7 +258,7 @@ def test_front_door_links_and_independent_vrf_listeners(config, request):
         assert listeners() == ('0', '0')
 
 
-@pytest.mark.parametrize('floating', [False, True], ids=['uplink-address', 'local-route'])
+@pytest.mark.parametrize('floating', [False, True], ids=['uplink-address', 'floating-address'])
 @pytest.mark.parametrize(('underlay', 'overlay'), [
     (None, None), ('IKEWAN', None), (None, 'IKELAN'), ('IKEWAN', 'IKELAN'),
 ], ids=['default-default', 'wan-default', 'default-lan', 'wan-lan'])
@@ -272,10 +272,9 @@ def test_xfrm_routing_domains(config, request, tmp_path, underlay, overlay, floa
             config.set('set vrf name IKELAN table 42230')
         if floating:
             if underlay:
-                config.set('set interfaces dummy dum229 vrf IKEWAN')
-            root = 'set vrf name IKEWAN protocols' if underlay else 'set protocols'
-            device = 'dum229' if underlay else 'lo'
-            config.set(f'{root} local-route 192.0.2.228/32 interface {device}')
+                config.set('set vrf name IKEWAN address 192.0.2.228/32')
+            else:
+                config.set('set protocols local-route 192.0.2.228/32 interface lo')
         if underlay or overlay or floating:
             config.commit()
         with site(tmp_path / 'peer', 228, underlay_vrf=underlay,

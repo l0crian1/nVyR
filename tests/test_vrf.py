@@ -18,7 +18,8 @@ def test_lifecycle_uses_gathered_relationships_and_applies_prepared_links(monkey
     from nvyr.config_scripts import vrf
     from nvyr.tree import ReadOnlyTree
 
-    tree = ReadOnlyTree({'vrf': {'name': {'BLUE': {'table': '101'}}}})
+    prefixes = ['192.0.2.6/32', '2001:db8::6/128']
+    tree = ReadOnlyTree({'vrf': {'name': {'BLUE': {'table': '101', 'address': prefixes}}}})
     configuration = vrf.get_config(SimpleNamespace(effective=tree, previous=tree))
     before = deepcopy(configuration)
     later = SimpleNamespace(recovery=False)
@@ -31,7 +32,7 @@ def test_lifecycle_uses_gathered_relationships_and_applies_prepared_links(monkey
     monkeypatch.setattr(vrf, 'link_definitions', lambda *args: pytest.fail('apply formatted links'))
     vrf.apply(links, later)
 
-    assert links == {'BLUE': {'kind': 'vrf', 'attributes': {'table': 101}}}
+    assert links == {'BLUE': {'kind': 'vrf', 'attributes': {'table': 101}, 'addresses': prefixes}}
     assert requests == [(('validate',), {'owner': 'vrf', 'links': links, 'recovery': False})]
     assert applied == [(('vrf', links), {'recovery': False})]
     assert configuration == before
@@ -98,8 +99,8 @@ def test_vrf_commit_check_apply_delete_and_table_change(controller, session, mon
     assert requests[-1][0] == 'validate'
 
     result = controller.engine.commit(session)
-    expected = {'BLUE': {'kind': 'vrf', 'attributes': {'table': 100}},
-                'RED': {'kind': 'vrf', 'attributes': {'table': 256}}}
+    expected = {'BLUE': {'kind': 'vrf', 'attributes': {'table': 100}, 'addresses': []},
+                'RED': {'kind': 'vrf', 'attributes': {'table': 256}, 'addresses': []}}
     assert result['results'] == {'vrf_conntrack': {'success': True}, 'vrf': {'success': True}}
     assert applied == [('vrf', expected)]
 

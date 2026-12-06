@@ -466,11 +466,16 @@ VRF devices are created through the same Netlink lifecycle:
 
 ```text
 set vrf name BLUE table 100
+set vrf name BLUE address 192.0.2.6/32
+set vrf name BLUE address 2001:db8::6/128
 set vrf name RED table 256
 
 commit
 save
 ```
+
+The optional `address` command assigns a static IPv4 or IPv6 address directly to
+the VRF device. Repeat it for additional addresses.
 
 Each VRF requires a unique routing table ID in 100–251 or 256–4294967295.
 Names follow Linux interface naming constraints (1–15 characters, beginning with

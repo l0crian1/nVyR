@@ -11484,6 +11484,7 @@ set
     │   ├── tcp
     │   └── udp
     └── name <name>
+        ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
         ├── protocols
         │   ├── bgp
         │   │   ├── address-family

@@ -55,6 +55,9 @@ vrf:
         priority: 5
       children: # name
 
+        include_schema:
+        - file: interfaces/address.yaml.i
+
         service:
           kind: node
           description: Services in this VRF

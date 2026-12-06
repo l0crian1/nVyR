@@ -18701,6 +18701,24 @@
             "priority": 5
           },
           "children": {
+            "address": {
+              "kind": "leaf_node",
+              "strip_kind": "ip",
+              "description": "IP prefix",
+              "multi": true,
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "address": {
+                    "name": "address"
+                  }
+                }
+              },
+              "hints": {
+                "x.x.x.x/x": "IPv4 address with mask",
+                "x:x:x:x:x:x/x": "IPv6 address with mask"
+              }
+            },
             "service": {
               "kind": "node",
               "description": "Services in this VRF",
