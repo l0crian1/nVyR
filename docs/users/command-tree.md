@@ -92,6 +92,7 @@ set
 │   │   │       ├── mode <mode>
 │   │   │       ├── target </path>
 │   │   │       └── uid <uid>
+│   │   ├── service-account <name>
 │   │   ├── startup-timeout <duration>
 │   │   ├── tmpfs </path>
 │   │   │   ├── mode <octal-mode>
@@ -132,6 +133,7 @@ set
 │   │   ├── route <prefix>
 │   │   │   ├── metric <0-4294967295>
 │   │   │   └── next-hop <address>
+│   │   ├── service-account <name>
 │   │   ├── subnet <prefix>
 │   │   │   ├── allocation-range <prefix|start-end>
 │   │   │   └── gateway <address>
@@ -149,11 +151,12 @@ set
 │   │   │   ├── id <0-9>
 │   │   │   ├── interface-name <name>
 │   │   │   └── mac-address <mac-address>
-│   │   └── port <name>
-│   │       ├── destination-port <1-65535>
-│   │       ├── protocol <tcp|udp|sctp>
-│   │       ├── source-address <address>
-│   │       └── source-port <1-65535>
+│   │   ├── port <name>
+│   │   │   ├── destination-port <1-65535>
+│   │   │   ├── protocol <tcp|udp|sctp>
+│   │   │   ├── source-address <address>
+│   │   │   └── source-port <1-65535>
+│   │   └── service-account <name>
 │   └── registry <registry>
 │       └── priority <1-65535>
 ├── firewall
@@ -12850,8 +12853,11 @@ operational mode
 ├── add
 │   ├── container
 │   │   ├── image <image>
+│   │   │   └── service-account <name>
 │   │   └── secret <name>
-│   │       └── from-file </path>
+│   │       ├── from-file </path>
+│   │       └── service-account <name>
+│   │           └── from-file </path>
 │   └── system
 │       └── image <ISO-or-URL>
 ├── clear
@@ -13566,7 +13572,9 @@ operational mode
 ├── delete
 │   ├── container
 │   │   ├── image <image>
+│   │   │   └── service-account <name>
 │   │   └── secret <name>
+│   │       └── service-account <name>
 │   └── system
 │       └── image <name>
 ├── disable
@@ -15185,6 +15193,7 @@ operational mode
 │   │   └── statistics
 │   ├── containers
 │   │   ├── images
+│   │   │   └── service-account <name>
 │   │   ├── name <name>
 │   │   │   ├── detail
 │   │   │   └── routes
@@ -15194,6 +15203,7 @@ operational mode
 │   │   │   └── routes
 │   │   ├── pods
 │   │   ├── secrets
+│   │   │   └── service-account <name>
 │   │   └── statistics
 │   │       └── name <name>
 │   │           └── follow
@@ -16724,8 +16734,11 @@ operational mode
     │   ├── image
     │   │   ├── container <name>
     │   │   └── name <image>
+    │   │       └── service-account <name>
     │   └── secret <name>
-    │       └── from-file </path>
+    │       ├── from-file </path>
+    │       └── service-account <name>
+    │           └── from-file </path>
     ├── firewall
     │   ├── domain-group
     │   │   ├── ipv4 [<name>]

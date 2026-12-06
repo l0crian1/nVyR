@@ -560,12 +560,12 @@ def test_manifest_write_failure_compensates_native_changes(tmp_path, monkeypatch
     original_write = containers.write
     failed = False
 
-    def fail_once(path, text):
+    def fail_once(path, text, **options):
         nonlocal failed
         if Path(path) == runtime.state and not failed:
             failed = True
             raise RouterError('simulated disk full')
-        original_write(path, text)
+        original_write(path, text, **options)
 
     monkeypatch.setattr(containers, 'write', fail_once)
     with pytest.raises(RouterError, match='previous configuration restored'):

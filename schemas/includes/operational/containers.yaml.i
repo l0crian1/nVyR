@@ -76,6 +76,24 @@ update:
           stream: true
           children:
 
+            service-account:
+              kind: tag_node
+              description: Select the Podman store belonging to this service account
+              suggestors:
+                config-path: {path: 'system service-account'}
+              hints:
+                name: Service account
+              command: ['containers.nvyr.op', 'update_secret', '@4', '--service-account', '@6']
+              stream: true
+              children:
+                from-file:
+                  kind: leaf_node
+                  description: Read the value from a file accessible to the operator
+                  hints:
+                    /path: Absolute path on the router
+                  command: ['containers.nvyr.op', 'update_secret', '@4', '--service-account', '@6', '--from-file', '@8']
+                  stream: true
+
             from-file:
               kind: leaf_node
               description: Read the exact bytes of a file accessible to the operator
@@ -90,7 +108,7 @@ update:
           children:
 
             name:
-              kind: leaf_node
+              kind: tag_node
               description: Image name with optional registry, tag or digest
               hints:
                 image: Image reference; for example alpine, alpine:latest or docker.io/library/alpine:latest
@@ -100,6 +118,17 @@ update:
                 container-images: {}
               command: ['containers.nvyr.op', 'update', '@5']
               stream: true
+              children:
+
+                service-account:
+                  kind: leaf_node
+                  description: Select the Podman store belonging to this service account
+                  suggestors:
+                    config-path: {path: 'system service-account'}
+                  hints:
+                    name: Service account
+                  command: ['containers.nvyr.op', 'update', '@5', '--service-account', '@7']
+                  stream: true
 
             container:
               kind: leaf_node

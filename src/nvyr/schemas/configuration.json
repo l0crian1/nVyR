@@ -193310,6 +193310,33 @@
             "name": "Network name (at most 12 characters)"
           },
           "children": {
+            "service-account": {
+              "kind": "leaf_node",
+              "description": "Run Podman under this Linux service account",
+              "depends": "service-account",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "(?!(?:root|nvyr-dev)$)[a-z_][a-z0-9_-]{0,30}"
+                    }
+                  }
+                }
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "system service-account"
+                  }
+                }
+              ],
+              "hints": {
+                "name": "Configured service account"
+              }
+            },
             "description": {
               "kind": "leaf_node",
               "description": "Network description",
@@ -193728,6 +193755,33 @@
             }
           },
           "children": {
+            "service-account": {
+              "kind": "leaf_node",
+              "description": "Run Podman under this Linux service account",
+              "depends": "service-account",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "(?!(?:root|nvyr-dev)$)[a-z_][a-z0-9_-]{0,30}"
+                    }
+                  }
+                }
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "system service-account"
+                  }
+                }
+              ],
+              "hints": {
+                "name": "Configured service account"
+              }
+            },
             "host-name": {
               "kind": "leaf_node",
               "description": "Hostname inside the container or pod",
@@ -194021,6 +194075,33 @@
             "name": "Container name (at most 10 characters)"
           },
           "children": {
+            "service-account": {
+              "kind": "leaf_node",
+              "description": "Run Podman under this Linux service account",
+              "depends": "service-account",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "(?!(?:root|nvyr-dev)$)[a-z_][a-z0-9_-]{0,30}"
+                    }
+                  }
+                }
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "system service-account"
+                  }
+                }
+              ],
+              "hints": {
+                "name": "Configured service account"
+              }
+            },
             "host-name": {
               "kind": "leaf_node",
               "description": "Hostname inside the container or pod",

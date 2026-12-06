@@ -157,6 +157,16 @@ def container_capabilities(context):
     ]
 
 
+def workload_account(context):
+    path = context.path
+    if len(path) < 3 or path[:2] != ('container', 'name'):
+        return None
+    section = configuration_section(context, path[:3])
+    if 'pod' in section:
+        section = configuration_section(context, ('container', 'pod', section['pod']))
+    return section.get('service-account')
+
+
 @register('container-secrets')
 def container_secrets(context):
     from nvyr.errors import RouterError
@@ -164,7 +174,7 @@ def container_secrets(context):
     from nvyr.helpers.process import cmd
 
     try:
-        listing = cmd(worker_command('secret-names'), timeout=5)
+        listing = cmd(worker_command('secret-names', account=workload_account(context)), timeout=5)
     except RouterError:
         return []
     return [Suggestion(name, 'Podman secret') for name in sorted(listing.splitlines())]
@@ -179,7 +189,7 @@ def container_images(context, include_ids=False):
     from nvyr.helpers.process import cmd
 
     try:
-        images = json.loads(cmd(worker_command('images'), timeout=5))
+        images = json.loads(cmd(worker_command('images', account=workload_account(context)), timeout=5))
     except (OSError, RouterError, ValueError):
         return []
 

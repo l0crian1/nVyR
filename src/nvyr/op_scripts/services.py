@@ -10,8 +10,8 @@ from tabulate import tabulate
 
 from nvyr import opmode
 from nvyr.errors import OperationalError, RouterError
-from nvyr.helpers import kea
-from nvyr.helpers.container_config import enabled, network_chain, pod_unit_name, unit_name
+from nvyr.helpers import kea, container_accounts
+from nvyr.helpers.container_config import enabled, network_chain, pod_unit_name, service_owner, unit_name
 from nvyr.helpers.ntp import UNIT as NTP_UNIT
 from nvyr.helpers.output import elapsed_time
 from nvyr.helpers.process import cli_cmd
@@ -71,15 +71,19 @@ def inventory(configuration):
                 vrfs.add(networks.get(network, {}).get('vrf', 'default'))
             if 'allow-host-networking' in owner:
                 vrfs.add('default')
-        result.append(instance('container', unit + '.service', vrfs=sorted(vrfs),
-                               name=name, disabled=disabled))
+        item = instance('container', unit + '.service', vrfs=sorted(vrfs), name=name, disabled=disabled)
+        owner = service_owner(containers, 'name' if name in containers.get('name', {}) else 'pod', name)
+        if owner:
+            item['service_account'] = owner
+        result.append(item)
 
     return result
 
 
-def unit_properties(units):
+def unit_properties(units, *, command=None):
     """Read machine-readable properties in one call, keeping stderr out of the parser."""
-    response = cli_cmd(['systemctl', 'show', '--no-pager', '--property=' + ','.join(PROPERTIES), *units],
+    arguments = ['systemctl', 'show', '--no-pager', '--property=' + ','.join(PROPERTIES), *units]
+    response = cli_cmd(command(arguments) if command else arguments,
                        env=dict(os.environ, LC_ALL='C'), timeout=10)
     if response.returncode:
         raise OperationalError(response.stderr.strip() or 'Cannot read system service state.')
@@ -230,7 +234,13 @@ def show(service: str | None = None, vrf: str | None = None, name: str | None = 
             raise OperationalError('No configured service instance matches that selection.')
         return '[]' if raw else 'No configured instances of this service.\n'
 
-    properties = unit_properties([item['unit'] for item in items])
+    groups = {}
+    properties = {}
+    for item in items:
+        groups.setdefault(item.get('service_account'), []).append(item['unit'])
+    for owner, units in groups.items():
+        properties.update(unit_properties(units, command=container_accounts.identify(owner).command)
+                          if owner else unit_properties(units))
     records = []
     now = time.monotonic()
     for item in items:

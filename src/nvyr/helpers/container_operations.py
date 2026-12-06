@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from tabulate import tabulate
 
 from nvyr.errors import OperationalError
+from nvyr.helpers import container_accounts as scopes, container_config
 from nvyr.helpers.container_config import enabled, pod_unit_name, unit_name, veth_name
 from nvyr.config_scripts import container as container_script
 from nvyr.helpers.container_config import RUNTIME
@@ -23,7 +24,7 @@ from nvyr.op_scripts import services
 
 def read_output(argv, *, timeout=15):
     """Keep native/systemd warnings visible without mixing them into JSON responses."""
-    response = cli_cmd(argv, timeout=timeout)
+    response = cli_cmd(scopes.argv(argv), timeout=timeout)
     if response.returncode:
         raise OperationalError(response.stderr.strip() or response.stdout.strip()
                                or f'{argv[0]} failed (exit status {response.returncode}).')
@@ -38,11 +39,14 @@ def configured_state():
     return {'configuration': running.get('container', {}), 'bridges': running.get('interfaces', {}).get('bridge', {})}
 
 
-def observations():
+def observations(*, root_only=False):
     """Give inventory readers only native observation and saved-state access."""
     state = configured_state()
+    owner = scopes.current.get()
+    if owner or root_only:
+        state['configuration'] = container_config.by_owner(state['configuration'], owner.name if owner else None)
     return SimpleNamespace(execute=read_output, read=lambda: state,
-                           pending=container_script.STATE.with_suffix('.pending.json'))
+                           pending=container_script.state_path().with_suffix('.pending.json'))
 
 
 def display(view, **options):
@@ -54,7 +58,22 @@ def display(view, **options):
         except BlockingIOError:
             raise OperationalError('A container operation is in progress; retry the command.') from None
 
-        return show(observations(), view, **options)
+        runtime = observations()
+        state = runtime.read()['configuration']
+        kind = {'containers': 'name', 'statistics': 'name', 'pods': 'pod', 'networks': 'network'}.get(view)
+        owners = {container_config.service_owner(state, kind, name) for name in state.get(kind, {})
+                  if not options.get('name') or name == options['name']}
+        accounts = sorted(owner for owner in owners if owner)
+        if not accounts:
+            return show(runtime, view, **options)
+        from nvyr.helpers.containers import worker_command
+        records = []
+        if not options.get('name') or None in owners:
+            records.extend(json.loads(show(observations(root_only=True), view, **dict(options, raw=True))))
+        for owner in accounts:
+            query = json.dumps(dict(options, view=view, raw=True))
+            records.extend(json.loads(read_output(worker_command('view', query, account=owner))))
+        return output_view(view, records, **options)
 
 
 def native_containers(runtime, names=None):
@@ -124,6 +143,8 @@ def endpoint_owner(item, network, configuration):
 
 def host_veth(owner, name, network, configuration):
     if network.get('driver') != 'bridge':
+        return None
+    if scopes.current.get():
         return None
     if owner.endswith('-infra') and owner[:-6] in configuration.get('pod', {}):
         owner = owner[:-6]
@@ -196,7 +217,7 @@ def container_records(runtime, name=None, *, detail=False):
         names = {name}
 
     units = [unit_name(value) + '.service' for value in names | relationships.keys() if value in configured]
-    properties = services.unit_properties(units) if units else {}
+    properties = services.unit_properties(units, **({'command': scopes.argv} if scopes.current.get() else {})) if units else {}
     networks = {}
     if detail:
         network_names = set((native.get(name, {}).get('NetworkSettings', {}).get('Networks') or {})) - {'none', 'host'}
@@ -277,7 +298,7 @@ def pod_records(runtime, name=None):
         names = {name}
 
     units = [pod_unit_name(value) + '.service' for value in names if value in configured]
-    properties = services.unit_properties(units) if units else {}
+    properties = services.unit_properties(units, **({'command': scopes.argv} if scopes.current.get() else {})) if units else {}
     members = container_records(runtime) if names else []
     records = []
     for value in sorted(names):
@@ -515,20 +536,31 @@ def statistics_output(records):
 def show(runtime, view, *, name=None, detail=False, raw=False):
     if view == 'pods':
         records = pod_records(runtime, name)
-        output = pods_output(records, name is not None)
     elif view == 'containers':
         records = container_records(runtime, name, detail=detail)
-        output = '\n'.join(detail_output(record) for record in records) if detail else summary(records)
     elif view == 'networks':
         records = network_records(runtime, name)
-        output = networks_output(records, name is not None)
     elif view == 'images':
         records = image_records(runtime)
+    elif view == 'statistics':
+        records = statistics(runtime, name)
+    else:
+        raise OperationalError('Unknown container display.')
+    return output_view(view, records, name=name, detail=detail, raw=raw)
+
+
+def output_view(view, records, *, name=None, detail=False, raw=False):
+    if view == 'pods':
+        output = pods_output(records, name is not None)
+    elif view == 'containers':
+        output = '\n'.join(detail_output(record) for record in records) if detail else summary(records)
+    elif view == 'networks':
+        output = networks_output(records, name is not None)
+    elif view == 'images':
         rows = [['\n'.join(item['names']) or '<none>', item['id'][:12], size(item['size']),
                  ', '.join(item['containers']) or 'None'] for item in records]
         output = tabulate(rows, headers=['Image / tag', 'Image ID', 'Size', 'Containers']) + '\n' if rows else 'No images installed.\n'
     elif view == 'statistics':
-        records = statistics(runtime, name)
         output = statistics_output(records)
     else:
         raise OperationalError('Unknown container display.')

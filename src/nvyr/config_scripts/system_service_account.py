@@ -5,7 +5,7 @@ from pathlib import Path
 import pwd
 
 from nvyr.errors import RecoveryError, RouterError, ValidationError
-from nvyr.helpers import accounts
+from nvyr.helpers import accounts, container_accounts, containers
 from nvyr.helpers.process import cmd
 from nvyr.storage import atomic_json
 from nvyr.tree import lookup
@@ -111,6 +111,8 @@ def reconcile(services, directory):
         if user is not None:
             if user.pw_uid != record['uid']:
                 raise RouterError(f'UID changed for service account {name}')
+            if (container_accounts.STORES / str(user.pw_uid) / 'storage.conf').is_file():
+                cmd(containers.worker_command('retire-account', name), timeout=180)
             cmd(['userdel', name])
         groups = {group.gr_name: group.gr_gid for group in grp.getgrall()}
         if name in groups:

@@ -409,6 +409,13 @@ use the relevant procedures:
 - [Installation verification](installation.md#verification) — installation,
   image upgrades and rollback.
 
+Rootless Podman uses Debian trixie's `uidmap` for subordinate UID/GID maps,
+`passt` for unprivileged networking, and `dbus-user-session` for the user
+service manager. Debian tracks stable maintenance for the corresponding source
+packages. [shadow](https://security-tracker.debian.org/tracker/source-package/shadow),
+[passt](https://security-tracker.debian.org/tracker/source-package/passt),
+[dbus](https://security-tracker.debian.org/tracker/source-package/dbus).
+
 ## Image build identity
 
 `show version` reads the image's `/usr/share/nvyr/build.json`. The builder records

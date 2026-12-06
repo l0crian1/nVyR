@@ -283,6 +283,9 @@ def space_required(document, source=None, workload_images=None, workload_secrets
         if store is not None and store.is_dir():
             copied += int(cmd(['du', '-sx', '--block-size=1', str(store)]).split()[0])
 
+    if workload_secrets is not None:
+        for store, _ in image_migration.account_stores(workload_images):
+            copied += int(cmd(['du', '-sxH', '--block-size=1', str(store)]).split()[0])
     return payload+copied+512*1024**2
 
 

@@ -34,6 +34,24 @@ children: # image management commands
             stream: true
             children:
 
+              service-account:
+                kind: tag_node
+                description: Select the Podman store belonging to this service account
+                suggestors:
+                  config-path: {path: 'system service-account'}
+                hints:
+                  name: Service account
+                command: ['containers.nvyr.op', 'add_secret', '@4', '--service-account', '@6']
+                stream: true
+                children:
+                  from-file:
+                    kind: leaf_node
+                    description: Read the value from a file accessible to the operator
+                    hints:
+                      /path: Absolute path on the router
+                    command: ['containers.nvyr.op', 'add_secret', '@4', '--service-account', '@6', '--from-file', '@8']
+                    stream: true
+
               from-file:
                 kind: leaf_node
                 description: Read the exact bytes of a file accessible to the operator
@@ -43,7 +61,7 @@ children: # image management commands
                 stream: true
 
           image:
-            kind: leaf_node
+            kind: tag_node
             description: Pull an image using its optional registry, tag or digest
             hints:
               image: Image reference; for example alpine, alpine:latest or docker.io/library/alpine:latest
@@ -53,6 +71,17 @@ children: # image management commands
               container-images: {}
             command: ['containers.nvyr.op', 'add', '@4']
             stream: true
+            children:
+
+              service-account:
+                kind: leaf_node
+                description: Select the Podman store belonging to this service account
+                suggestors:
+                  config-path: {path: 'system service-account'}
+                hints:
+                  name: Service account
+                command: ['containers.nvyr.op', 'add', '@4', '--service-account', '@6']
+                stream: true
 
       system:
         kind: node
@@ -109,7 +138,7 @@ children: # image management commands
         children:
 
           secret:
-            kind: leaf_node
+            kind: tag_node
             description: Remove a named Podman secret
             hints:
               name: Podman secret name
@@ -119,9 +148,20 @@ children: # image management commands
               container-secrets: {}
             command: ['containers.nvyr.op', 'delete_secret', '@4']
             stream: true
+            children:
+
+              service-account:
+                kind: leaf_node
+                description: Select the Podman store belonging to this service account
+                suggestors:
+                  config-path: {path: 'system service-account'}
+                hints:
+                  name: Service account
+                command: ['containers.nvyr.op', 'delete_secret', '@4', '--service-account', '@6']
+                stream: true
 
           image:
-            kind: leaf_node
+            kind: tag_node
             description: Remove a local image by name or ID
             hints:
               image: Repository and tag, or the image ID shown by show containers images
@@ -131,6 +171,17 @@ children: # image management commands
               container-images: {include_ids: true}
             command: ['containers.nvyr.op', 'remove', '@4']
             stream: true
+            children:
+
+              service-account:
+                kind: leaf_node
+                description: Select the Podman store belonging to this service account
+                suggestors:
+                  config-path: {path: 'system service-account'}
+                hints:
+                  name: Service account
+                command: ['containers.nvyr.op', 'remove', '@4', '--service-account', '@6']
+                stream: true
 
       system:
         kind: node

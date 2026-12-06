@@ -828,3 +828,52 @@ identity. Internal CLI sessions use a separate Podman store and do not appear in
 `show containers`, image suggestions or workload inventory commands.
 
 Attach credentials with `container name <name> secret <secret-name>`. See [Podman secrets](container-operations.md#podman-secrets) for environment variables, file mounts and rotation.
+
+## Rootless containers and pods
+
+Create a service account, then give its private Podman network and pod the same
+owner. The example publishes TCP port 8080 on the router. Containers in the pod
+inherit its account and network.
+
+```text
+set system service-account apps
+set container network webnet service-account apps
+set container network webnet subnet 10.88.42.0/24
+set container pod webpod service-account apps
+set container pod webpod network webnet
+set container pod webpod port http protocol tcp
+set container pod webpod port http source-port 8080
+set container pod webpod port http destination-port 80
+set container name web pod webpod
+set container name web image docker.io/library/nginx:alpine
+commit
+run add container image docker.io/library/nginx:alpine service-account apps
+run restart container web
+```
+
+For a standalone container, set `container name web service-account apps`.
+Omit the account to use the system Podman store. A private bridge, namespace
+provider and dependent containers must share one owner. Access to a router
+bridge, physical macvlan/ipvlan uplink, or host VRF requires a rootful network.
+The private bridge is inside the account's networking namespace. Remote clients
+use the router's published port. When moving a service between accounts, an
+existing TCP connection in `TIME_WAIT` can temporarily prevent Podman from
+binding the same published port. In testing, the default restart policy brought
+the service back within a minute.
+
+Each account has its own images, secrets and private Linux group. Use
+`show containers images service-account apps` or
+`show containers secrets service-account apps` to inspect that store.
+`add container secret api-key service-account apps` reads the value without
+echo, and `set container name web secret api-key mount` attaches it.
+The normal show, connect and restart commands select the owner from configuration.
+
+Container UID 0 maps to the service account. Container UIDs 1 through 65536
+map to that account's reserved block of 65536 host IDs. GIDs use the same
+mapping. The existing container `uid` and `gid` options select the process
+identity inside that namespace. Relative volume sources and environment files
+for the account live under `/config/service-volumes/<account-uid>/`.
+Absolute bind paths require ordinary host access for the mapped identity.
+
+Saving and retaining the configuration across an image upgrade preserves the
+account UID, subordinate IDs, volume ownership, and its private images and secrets.

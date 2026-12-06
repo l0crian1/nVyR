@@ -12,11 +12,12 @@ import warnings
 from nvyr import opmode
 from nvyr.errors import RecoveryError, RouterError
 from nvyr.config_scripts import container as container_script
-from nvyr.helpers import container_config as config
+from nvyr.helpers import container_accounts, container_config as config
 from nvyr.helpers.validators import container_image as image_reference
 from nvyr.helpers.container_operations import configured_state, display, read_output
 from nvyr.helpers.containers import worker_command
-from nvyr.helpers.process import call, cmd, rc_cmd
+from nvyr.helpers.process import call
+from nvyr.helpers.container_accounts import cmd, rc_cmd
 
 
 def _pull(reference, *, name=None, report=print):
@@ -73,7 +74,9 @@ def _remove(reference):
         raise RouterError('Use a local image name or image ID')
 
     references = {}
-    for name, section in configured_state()['configuration'].get('name', {}).items():
+    owner = container_accounts.current.get()
+    configuration = config.by_owner(configured_state()['configuration'], owner.name if owner else None)
+    for name, section in configuration.get('name', {}).items():
         references.setdefault(section['image'], []).append(name)
 
     if references:
@@ -109,7 +112,7 @@ def _remove(reference):
 
 def _restart(name, *, report=print):
     """Restart an enabled managed container and the workloads sharing its namespace."""
-    if container_script.STATE.with_suffix('.pending.json').exists():
+    if container_script.state_path().with_suffix('.pending.json').exists():
         raise RecoveryError('An interrupted container operation needs recovery before restarting containers.')
 
     configuration = configured_state()['configuration']
@@ -126,7 +129,7 @@ def _restart(name, *, report=print):
         # Never restart a foreign container that has reused a configured name.
         container_script.owned('container', member)
         unit = config.unit_name(member)
-        if not (container_script.QUADLETS / (unit + '.container')).is_file():
+        if not (container_script.unit_directory() / (unit + '.container')).is_file():
             raise RouterError(f'Container {member} has no generated service; reapply its configuration first')
         units.append(unit + '.service')
 
@@ -138,7 +141,7 @@ def _restart(name, *, report=print):
 
 def _restart_pod(name, *, report=print):
     """Restart the pod and its enabled members through Quadlet's dependencies."""
-    if container_script.STATE.with_suffix('.pending.json').exists():
+    if container_script.state_path().with_suffix('.pending.json').exists():
         raise RecoveryError('An interrupted container operation needs recovery before restarting pods.')
     configuration = configured_state()['configuration']
     section = configuration.get('pod', {}).get(name)
@@ -149,7 +152,7 @@ def _restart_pod(name, *, report=print):
     if container_script.owned('pod', name):
         container_script.validate_pod_members(name, configuration.get('name', {}))
     unit = config.pod_unit_name(name)
-    if not (container_script.QUADLETS / (unit + '.pod')).is_file():
+    if not (container_script.unit_directory() / (unit + '.pod')).is_file():
         raise RouterError(f'Pod {name} has no generated service; reapply its configuration first')
     members = [config.unit_name(member) + '.service'
                for member, settings in configuration.get('name', {}).items()
@@ -162,8 +165,8 @@ def _restart_pod(name, *, report=print):
     report(f'Pod {name} and its enabled containers restarted.')
 
 
-def _worker(operation, *arguments):
-    status = call(worker_command(operation, *arguments), new_process_group=False)
+def _worker(operation, *arguments, account=None):
+    status = call(worker_command(operation, *arguments, **({'account': account} if account else {})), new_process_group=False)
     if status:
         raise SystemExit(status)
 
@@ -195,7 +198,9 @@ def networks(name: str | None = None, raw: bool = False):
 
 
 @opmode.command
-def images(raw: bool = False):
+def images(raw: bool = False, service_account: str | None = None):
+    if service_account:
+        return read_output(worker_command('view', json.dumps({'view': 'images', 'raw': raw}), account=service_account))
     return display('images', raw=raw)
 
 
@@ -230,16 +235,16 @@ def connect(name: str, send_command: str | None = None):
 
 
 @opmode.command
-def secrets():
-    return read_output(worker_command('secrets'))
+def secrets(service_account: str | None = None):
+    return read_output(worker_command('secrets', account=service_account))
 
 
-def _write_secret(operation, name, from_file):
+def _write_secret(operation, name, from_file, account=None):
     if from_file is not None:
         user = os.environ.get('NVYR_CALLER_USER')
         if not user or not os.path.isabs(from_file):
             raise RouterError('from-file requires an authenticated operator and an absolute file path')
-        _worker(operation, name, user, from_file)
+        _worker(operation, name, user, from_file, account=account)
         return
 
     if not sys.stdin.isatty():
@@ -250,39 +255,39 @@ def _write_secret(operation, name, from_file):
             value = getpass('Secret value (hidden): ')
         except GetPassWarning:
             raise RouterError('This terminal cannot hide secret input') from None
-    status = subprocess.run(worker_command(operation, name), input=value.encode()).returncode
+    status = subprocess.run(worker_command(operation, name, account=account), input=value.encode()).returncode
     if status:
         raise SystemExit(status)
 
 
 @opmode.command
-def add_secret(name: str, from_file: str | None = None):
-    _write_secret('add-secret', name, from_file)
+def add_secret(name: str, from_file: str | None = None, service_account: str | None = None):
+    _write_secret('add-secret', name, from_file, account=service_account)
 
 
 @opmode.command
-def update_secret(name: str, from_file: str | None = None):
-    _write_secret('update-secret', name, from_file)
+def update_secret(name: str, from_file: str | None = None, service_account: str | None = None):
+    _write_secret('update-secret', name, from_file, account=service_account)
 
 
 @opmode.command
-def delete_secret(name: str):
-    _worker('delete-secret', name)
+def delete_secret(name: str, service_account: str | None = None):
+    _worker('delete-secret', name, account=service_account)
 
 
 @opmode.command
-def add(image: str):
-    _worker('add', image)
+def add(image: str, service_account: str | None = None):
+    _worker('add', image, account=service_account)
 
 
 @opmode.command
-def remove(image: str):
-    _worker('remove', image)
+def remove(image: str, service_account: str | None = None):
+    _worker('remove', image, account=service_account)
 
 
 @opmode.command
-def update(image: str):
-    _worker('update', image)
+def update(image: str, service_account: str | None = None):
+    _worker('update', image, account=service_account)
 
 
 @opmode.command

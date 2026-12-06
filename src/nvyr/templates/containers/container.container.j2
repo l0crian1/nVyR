@@ -20,7 +20,10 @@ ContainerName={{ name }}
 Pull=never
 Label=nvyr.managed=true
 LogDriver=k8s-file
-LogOpt=path=/var/log/nvyr/containers/{{ name }}.log
+LogOpt=path={{ service_owner.directory ~ '/logs' if service_owner is defined and service_owner else '/var/log/nvyr/containers' }}/{{ name }}.log
+{% if service_owner is defined and service_owner -%}
+LogOpt=max-size=10mb
+{% endif -%}
 PidsLimit={{ configuration.get('process-limit', '256') }}
 {% if 'notify' in configuration -%}
 Notify={{ configuration['notify'] }}
@@ -94,6 +97,9 @@ PodmanArgs=--interactive={{ 'false' if 'disable' in configuration.get('interacti
 PodmanArgs=--image-volume=ignore --memory={{ memory }} --memory-swap={{ memory }} --cpus={{ configuration.get('cpus', '1') }}
 
 [Service]
+{% if service_owner is defined and service_owner -%}
+Environment=CONTAINERS_STORAGE_CONF={{ service_owner.directory }}/storage.conf
+{% endif -%}
 SyslogIdentifier={{ container_unit_name(name) }}
 Restart={{ configuration.get('restart-policy', 'on-failure') }}
 RestartSec=5

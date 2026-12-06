@@ -3,7 +3,7 @@
 
 from nvyr import opmode
 from nvyr.errors import OperationalError
-from nvyr.helpers import log_reader
+from nvyr.helpers import container_accounts, container_config, log_reader
 
 
 @opmode.command
@@ -12,6 +12,12 @@ def show(service: str, name: str = '', vrf: str = 'default', family: str = '',
          group: str = '', direction: str = '', follow: bool = False):
     paths, pattern = log_reader.select(service, name=name, vrf=vrf, family=family,
                                        hook=hook, stage=stage, rule=rule, chain=chain, group=group, direction=direction)
+    if service == 'container':
+        from nvyr.helpers.container_operations import configured_state
+        account = container_config.service_owner(configured_state()['configuration'], 'name', name)
+        if account:
+            owner = container_accounts.identify(account)
+            paths = lambda: [owner.directory / 'logs' / (log_reader.identifier(name) + '.log')]
     found = False
     try:
         for path, line in log_reader.records(paths, pattern, follow=follow):

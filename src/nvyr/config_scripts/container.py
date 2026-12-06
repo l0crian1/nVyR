@@ -17,8 +17,9 @@ import tempfile
 from nvyr.errors import RecoveryError, RouterError, ValidationError, Warning
 from nvyr.render import json_text
 from nvyr.tree import lookup
-from nvyr.helpers import container_config as config, containers as worker, filesystem
-from nvyr.helpers.process import CommandError, cmd, rc_cmd
+from nvyr.helpers import container_accounts as scopes, container_config as config, containers as worker, filesystem
+from nvyr.helpers.process import CommandError
+from nvyr.helpers.container_accounts import cmd, rc_cmd
 from nvyr.helpers.template import render, write
 from nvyr.helpers.verification import require_fields
 
@@ -30,11 +31,21 @@ REGISTRIES = Path('/etc/containers/registries.conf.d/90-nvyr.conf')
 GENERATOR = '/usr/lib/systemd/system-generators/podman-system-generator'
 
 
+def state_path():
+    owner = scopes.current.get()
+    return STATE.with_name(f'managed-{owner.name}.json') if owner else STATE
+
+
+def unit_directory():
+    owner = scopes.current.get()
+    return owner.quadlets if owner else QUADLETS
+
+
 def read_state():
     """Read native inventory; configd remains the sole owner of configuration."""
-    if not STATE.exists():
+    if not state_path().exists():
         return {'objects': {}, 'interfaces': {}, 'inputs': {}}
-    return json.loads(STATE.read_text())
+    return json.loads(state_path().read_text())
 
 
 def inventory(configuration):
@@ -47,10 +58,14 @@ def get_config(context):
     """Collect intended settings, prior settings and affected native objects."""
     desired = lookup(context.effective, ('container',), {})
     previous = dict(lookup(context.previous_effective, ('container',), {}))
+    return gather(context, desired, previous)
+
+
+def gather(context, desired, previous):
     if context.recovery:
         # Include objects created before interrupted publication, even on deletion.
         applied = read_state()
-        pending = STATE.with_suffix('.pending.json')
+        pending = state_path().with_suffix('.pending.json')
         interrupted = json.loads(pending.read_text()) if pending.exists() else {}
         for kind in ('network', 'pod', 'name'):
             names = set(applied['objects'].get(kind, ())) | set(interrupted.get('objects', {}).get(kind, ()))
@@ -61,8 +76,13 @@ def get_config(context):
         names = lookup(previous, (kind,), {}).keys() | lookup(desired, (kind,), {}).keys()
         affected = set(names) if context.recovery else set()
         for path in context.get_changed(('container', kind)):
-            affected.update(names if len(path) <= 2 else (path[2],))
+            affected.update(names if len(path) <= 2 else names.intersection((path[2],)))
         changed[kind] = affected
+
+    for kind, affected in changed.items():
+        before = previous.get(kind, {})
+        after = desired.get(kind, {})
+        affected.update(before.keys() ^ after.keys())
 
     # Replacing a network affects its consumers; replacing a pod affects its members.
     for tree in (previous, desired):
@@ -76,6 +96,7 @@ def get_config(context):
                 changed['name'].add(name)
 
     return {'container': desired, 'previous': previous,
+            'accounts': lookup(context.effective, ('system', 'service-account'), {}),
             'bridges': lookup(context.effective, ('interfaces', 'bridge'), {}),
             'macvlans': lookup(context.effective, ('interfaces', 'macvlan'), {}),
             'changed': {kind: sorted(names) for kind, names in changed.items()},
@@ -197,6 +218,7 @@ def verify_parent_mode(claimed, parent, driver, mode, path):
 
 def verify(configuration, context):
     """Check relationships and constraints beyond individual schema values."""
+    accounts = configuration.get('accounts', {})
     vrfs = configuration['vrfs']
     bridges = configuration['bridges']
     macvlans = configuration['macvlans']
@@ -209,6 +231,12 @@ def verify(configuration, context):
     claimed = {}
     for name, network in networks.items():
         path = f'container network {name}'
+        owner = network.get('service-account')
+        # A rootless network can only create devices inside its owner's namespace.
+        if owner and owner not in accounts:
+            raise ValidationError(f'{path}: unknown service account {owner}')
+        if owner and (config.network_driver(network) != 'bridge' or 'vrf' in network):
+            raise ValidationError(f'{path}: service accounts require a private managed bridge without a host VRF')
         verify_network_driver(network, path, bridges)
         # Dependencies guard deletion; new references must resolve before generation.
         if 'vrf' in network and network['vrf'] not in vrfs:
@@ -229,7 +257,7 @@ def verify(configuration, context):
         if driver == 'host-bridge':
             segment = config.host_bridge_segment(network['driver'][driver], bridges)
         # Each direct parent or bridge VLAN is a distinct segment; managed bridges install host routes.
-        claimed_subnets = claimed.setdefault(segment, [])
+        claimed_subnets = claimed.setdefault((owner, segment), [])
         subnets = []
         for prefix, settings in network.get('subnet', {}).items():
             subnet = ipaddress.ip_network(prefix)
@@ -322,6 +350,18 @@ def verify(configuration, context):
     owners.extend(('name', name, section) for name, section in containers.items())
     for kind, name, container in owners:
         path = f'container {kind} {name}'
+        owner = config.service_owner(configuration, kind, name)
+        # Each Podman store and systemd user manager has a separate set of objects.
+        if owner and owner not in accounts:
+            raise ValidationError(f'{path}: unknown service account {owner}')
+        if 'pod' in container and 'service-account' in container:
+            raise ValidationError(f'{path}: set service-account on the pod')
+        targets = set(container.get('depends-on', {}))
+        if 'network-container' in container:
+            targets.add(container['network-container'])
+        for target in targets:
+            if config.service_owner(configuration, 'name', target) != owner:
+                raise ValidationError(f'{path}: {target} must use the same Podman account')
         # Pod members inherit all network-namespace settings from a configured pod.
         if 'pod' in container:
             # Resolve new references before a service is generated.
@@ -361,6 +401,9 @@ def verify(configuration, context):
             if network not in networks:
                 raise ValidationError(f'{path}: network {network} is not configured')
             definition = networks[network]
+            # A bridge owned by another Podman instance is outside this account's namespace.
+            if definition.get('service-account') != owner:
+                raise ValidationError(f'{path}: network {network} must use the same Podman account')
             driver_name = config.network_driver(definition)
             if driver_name in ('macvlan', 'ipvlan'):
                 driver = definition['driver'][driver_name]
@@ -464,10 +507,16 @@ def registry_text(configuration):
 def render_container(name, section, image, networks=None):
     image_user = None
     if lookup(section, ('uid',), 'auto') == 'auto' and lookup(section, ('gid',), 'auto') != 'auto':
-        metadata = json.loads(cmd(['podman', 'image', 'inspect', image]))
+        owner = scopes.current.get()
+        if owner:
+            output = worker.host_output(worker.worker_command('image-metadata', image, owner.name))
+        else:
+            output = cmd(['podman', 'image', 'inspect', image])
+        metadata = json.loads(output)
         image_user = metadata[0].get('Config', {}).get('User', '')
     return render('containers/container.container.j2', {
-        'name': name, 'configuration': section, 'image': image, 'image_user': image_user, 'networks': networks or {}})
+        'name': name, 'configuration': section, 'image': image, 'image_user': image_user, 'networks': networks or {},
+        'service_owner': scopes.current.get()})
 
 
 def validate_units(prepared):
@@ -489,7 +538,7 @@ def validate_units(prepared):
             write(Path(folder) / (unit + '.container'), settings['text'])
             expected.append(unit + '.service')
         # Unchanged definitions remain available for native dependency resolution.
-        output = cmd(['env', f'QUADLET_UNIT_DIRS={folder}:{QUADLETS}', GENERATOR, '--dryrun'])
+        output = cmd(['env', f'QUADLET_UNIT_DIRS={folder}:{unit_directory()}', GENERATOR, *(['--user'] if scopes.current.get() else []), '--dryrun'])
         for unit in expected:
             if unit not in output:
                 raise RouterError(f'Podman could not generate {unit}: {output.strip()}')
@@ -500,7 +549,7 @@ def volume_mounts(name, section, image=None):
     accounts = None
     for volume, settings in sorted(lookup(section, ('volume',), {}).items()):
         source = config.volume_source(settings['source'])
-        mount = {'name': volume, 'source': str(source), 'create': source.is_relative_to(config.VOLUME_ROOT)}
+        mount = {'name': volume, 'source': str(source), 'create': source.is_relative_to(config.volume_source(''))}
         owner = lookup(settings, ('owner',), {})
         for kind, key in (('user', 'uid'), ('group', 'gid')):
             value = lookup(owner, (kind,), None)
@@ -510,7 +559,9 @@ def volume_mounts(name, section, image=None):
                 mount[key] = int(value)
             else:
                 if accounts is None:
-                    accounts = json.loads(cmd(worker.worker_command('accounts', image)))
+                    service = scopes.current.get()
+                    arguments = worker.worker_command('accounts', image, *([service.name] if service else []))
+                    accounts = json.loads(worker.host_output(arguments) if service else cmd(arguments))
                 if value not in accounts[kind]:
                     raise RouterError(f'Container {name} volume {volume}: {kind} {value!r} does not exist in image {image}')
                 mount[key] = accounts[kind][value]
@@ -530,7 +581,7 @@ def installed_files(previous, changed, replacements):
             ('pod', '.pod', config.pod_unit_name, 'pods'),
             ('name', '.container', config.unit_name, 'containers')):
         for name in changed[kind]:
-            path = QUADLETS / (naming(name) + suffix)
+            path = unit_directory() / (naming(name) + suffix)
             if not path.exists():
                 continue
             value = path.read_text()
@@ -550,11 +601,42 @@ def fingerprint(*values):
 
 
 def generate(configuration, context):
+    previous = configuration.get('previous', {})
+    desired = configuration['container']
+    owners = {section['service-account'] for tree in (previous, desired)
+              for kind in ('name', 'pod', 'network') for section in tree.get(kind, {}).values()
+              if 'service-account' in section}
+    if context.recovery:
+        owners.update(path.name[8:].split('.')[0] for path in STATE.parent.glob('managed-*.json'))
+    if not owners:
+        return generate_owner(configuration, context)
+
+    plans = []
+    for name in (None, *sorted(owners)):
+        if name and name not in configuration['accounts']:
+            # The account lifecycle retires its user manager on deletion.
+            continue
+        owner = scopes.Owner(name, int(configuration['accounts'][name]['uid'])) if name else None
+        with scopes.selected(owner):
+            subset = gather(context, config.by_owner(desired, name), config.by_owner(previous, name))
+            try:
+                plan = generate_owner(subset, context)
+            except (RouterError, OSError) as error:
+                if not context.recovery:
+                    raise
+                context.report(Warning(f'Podman configuration for {name or "root"}: {error}'))
+                continue
+            if plan:
+                plans.append({'account': name, 'plan': plan})
+    return {'owners': plans, 'recovery': context.recovery}
+
+
+def generate_owner(configuration, context):
     """Capture native inputs and prepare application and rollback before any changes."""
     recovery = context.recovery
-    pending_path = STATE.with_suffix('.pending.json')
+    pending_path = state_path().with_suffix('.pending.json')
     # An unconfigured router needs neither Podman nor a host worker.
-    if not configuration['container'] and not STATE.exists() and not pending_path.exists():
+    if not configuration['container'] and not state_path().exists() and not pending_path.exists():
         return None
 
     previous = configuration['previous']
@@ -582,12 +664,12 @@ def generate(configuration, context):
             continue
         if 'environment-file' in section:
             try:
-                contents = filesystem.read_text(config.VOLUME_ROOT, section['environment-file'])
+                contents = filesystem.read_text(config.volume_source(''), section['environment-file'])
                 if '\x00' in contents:
                     raise RouterError('Environment file must not contain NUL bytes')
                 environment[name] = contents
             except FileNotFoundError:
-                path = Path(config.VOLUME_ROOT) / section['environment-file']
+                path = config.volume_source(section['environment-file'])
                 context.report(Warning(f'Container {name}: environment file {path} is missing. '
                                        'Restore the file and reapply the container configuration.'))
             except (OSError, UnicodeError, RouterError) as error:
@@ -607,11 +689,12 @@ def generate(configuration, context):
     for name in changed['network']:
         if name in lookup(configuration, ('network',), {}):
             forward['networks'][name] = render('containers/network.network.j2', {
-                'name': name, 'configuration': configuration['network'][name]})
+                'name': name, 'configuration': configuration['network'][name], 'service_owner': scopes.current.get()})
     for name in changed['pod']:
         section = lookup(configuration, ('pod', name), None)
         if section is not None and 'disable' not in section:
-            forward['pods'][name] = render('containers/pod.pod.j2', {'name': name, 'configuration': section, 'networks': networks})
+            forward['pods'][name] = render('containers/pod.pod.j2', {
+                'name': name, 'configuration': section, 'networks': networks, 'service_owner': scopes.current.get()})
     for name in changed['name']:
         if name in unavailable:
             continue
@@ -757,7 +840,8 @@ def validate_ownership(previous, desired, changed):
 
 def configure_registry(text):
     REGISTRIES.parent.mkdir(parents=True, exist_ok=True)
-    write(REGISTRIES, text)
+    REGISTRIES.parent.chmod(0o755)
+    write(REGISTRIES, text, mode=0o644)
 
 
 def remove_remaining_containers(names):
@@ -780,7 +864,7 @@ def remove_quadlets(changed, *, recovery=False):
                                  ('pod', '.pod', config.pod_unit_name),
                                  ('network', '.network', config.network_unit_name)):
         for name in changed[kind]:
-            definitions.append(QUADLETS / (naming(name) + suffix))
+            definitions.append(unit_directory() / (naming(name) + suffix))
             units.append(naming(name) + ('-network.service' if kind == 'network' else '.service'))
 
     if units:
@@ -807,13 +891,25 @@ def missing_bind_allowed(mount):
     return not mount['create'] and not any(key in mount for key in ('uid', 'gid', 'mode'))
 
 
+def write_definition(path, text):
+    owner = scopes.current.get()
+    write(path, text)
+    if owner:
+        os.chown(path, 0, owner.uid)
+        path.chmod(0o640)
+
+
 def prepare(name, prepared, *, report=print):
     """Install a generated unit and its captured environment and prepare volume sources."""
     if prepared['environment'] is not None:
         path = Path(config.environment_path(name))
         filesystem.protected_directory(path.parent)
-        write(path, prepared['environment'])
+        write_definition(path, prepared['environment'])
     for mount in prepared['mounts']:
+        owner = scopes.current.get()
+        if owner and mount['create'] and not Path(mount['source']).exists():
+            # Create relative volumes with the account's permissions, including intermediate directories.
+            cmd(owner.command(['mkdir', '-p', '--', mount['source']]))
         try:
             descriptor = filesystem.open_source('/', mount['source'].lstrip('/'), create=mount['create'])
         except FileNotFoundError:
@@ -823,14 +919,19 @@ def prepare(name, prepared, *, report=print):
                            f'Restore the source and run "restart container {name}".'))
             continue
         try:
-            filesystem.source_permissions(descriptor, uid=mount.get('uid', -1), gid=mount.get('gid', -1),
+            uid, gid = mount.get('uid', -1), mount.get('gid', -1)
+            if owner:
+                base = scopes.reserve_mapping(owner)
+                uid = scopes.mapped_id(uid, owner, base)
+                gid = scopes.mapped_id(gid, owner, base)
+            filesystem.source_permissions(descriptor, uid=uid, gid=gid,
                                           mode=mount.get('mode'), recursive=mount['recursive'])
         finally:
             os.close(descriptor)
-    write(QUADLETS / (config.unit_name(name) + '.container'), prepared['text'])
+    write_definition(unit_directory() / (config.unit_name(name) + '.container'), prepared['text'])
 
 
-def execute_change(prepared, changed, *, recovery=False, report=print):
+def execute_change(prepared, changed, *, recovery=False, report=print, starts=None):
     """Install definitions and let systemd resolve their native dependencies."""
     configure_registry(prepared['registry'])
     remove_quadlets(changed, recovery=recovery)
@@ -839,15 +940,15 @@ def execute_change(prepared, changed, *, recovery=False, report=print):
         if owned('network', name):
             cmd(['podman', 'network', 'rm', name])
 
-    QUADLETS.mkdir(parents=True, exist_ok=True, mode=0o700)
+    unit_directory().mkdir(parents=True, exist_ok=True, mode=0o700)
     units = []
     for name, text in prepared['networks'].items():
         unit = config.network_unit_name(name)
-        write(QUADLETS / (unit + '.network'), text)
+        write_definition(unit_directory() / (unit + '.network'), text)
         units.append(unit + '-network.service')
     for name, text in prepared['pods'].items():
         unit = config.pod_unit_name(name)
-        write(QUADLETS / (unit + '.pod'), text)
+        write_definition(unit_directory() / (unit + '.pod'), text)
         units.append(unit + '.service')
     for name, settings in prepared['containers'].items():
         try:
@@ -859,6 +960,13 @@ def execute_change(prepared, changed, *, recovery=False, report=print):
             report(Warning(f'Container unavailable: {name}: {error}'))
     cmd(['systemctl', 'daemon-reload'])
 
+    if starts is not None:
+        starts.append((scopes.current.get(), units))
+    else:
+        start_units(units)
+
+
+def start_units(units):
     if units:
         # Queue one transaction so Before/After and Requisite see all start jobs.
         # Weak dependencies let systemd start independent units if a workload fails.
@@ -894,7 +1002,45 @@ def check_mount_sources(prepared):
             os.close(descriptor)
 
 
-def apply(generated, context=None, *, report=print):
+def apply_account(item, report, starts=None):
+    name = item['account']
+    owner = scopes.identify(name) if name else None
+    plan = item['plan']
+    with scopes.selected(owner):
+        if owner:
+            configure_registry(plan['forward']['registry'])
+            scopes.setup(owner)
+        apply(plan, report=report, starts=starts)
+    return owner, plan
+
+
+def apply_accounts(generated, report):
+    if generated['recovery']:
+        for item in generated['owners']:
+            try:
+                apply_account(item, report)
+            except (RouterError, OSError) as error:
+                report(Warning(f'Podman recovery for {item["account"] or "root"}: {error}'))
+        return
+
+    starts = []
+    completed = []
+    try:
+        for item in generated['owners']:
+            completed.append(apply_account(item, report, starts))
+        # Release the old manager's host ports before any new owner starts.
+        for owner, units in starts:
+            with scopes.selected(owner):
+                start_units(units)
+    except Exception:
+        for owner, plan in reversed(completed):
+            with scopes.selected(owner):
+                execute_change(plan['rollback'], plan['changed'], report=report)
+                write(state_path(), plan['rollback']['inventory'])
+        raise
+
+
+def apply(generated, context=None, *, report=print, starts=None):
     """Apply prepared files, or transport them to the host when called by configd.
 
     The worker calls this stage without a CommitContext, under its operation lock.
@@ -905,7 +1051,10 @@ def apply(generated, context=None, *, report=print):
     if context is not None:
         return worker.run_apply(generated, recovery=context.recovery, report=context.report)
 
-    pending_path = STATE.with_suffix('.pending.json')
+    if 'owners' in generated:
+        return apply_accounts(generated, report)
+
+    pending_path = state_path().with_suffix('.pending.json')
     pending = pending_path.read_text() if pending_path.exists() else None
     previous = read_state()
     # Another worker may have applied between generation and application.
@@ -925,15 +1074,15 @@ def apply(generated, context=None, *, report=print):
     write(pending_path, generated['cleanup'])
 
     try:
-        execute_change(generated['forward'], generated['changed'], recovery=recovery, report=report)
-        write(STATE, generated['forward']['inventory'])
+        execute_change(generated['forward'], generated['changed'], recovery=recovery, report=report, starts=starts)
+        write(state_path(), generated['forward']['inventory'])
         pending_path.unlink()
     except Exception as error:
         if recovery:
             raise RouterError(f'Container recovery incomplete: {error}') from error
         try:
             execute_change(generated['rollback'], generated['changed'], report=report)
-            write(STATE, generated['rollback']['inventory'])
+            write(state_path(), generated['rollback']['inventory'])
             pending_path.unlink(missing_ok=True)
         except Exception as rollback:
             raise RecoveryError(f'Container apply failed: {error}; rollback failed: {rollback}') from error

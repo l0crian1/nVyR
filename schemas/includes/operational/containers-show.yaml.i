@@ -85,8 +85,28 @@ containers:
       kind: node
       description: Podman secret names, drivers and configured container references
       command: ['containers.nvyr.op', 'secrets']
+      children:
+
+        service-account:
+          kind: leaf_node
+          description: Select the Podman store belonging to this service account
+          suggestors:
+            config-path: {path: 'system service-account'}
+          hints:
+            name: Service account
+          command: ['containers.nvyr.op', 'secrets', '--service-account', '@5']
 
     images:
       kind: node
       description: Installed images and the containers using them
       command: ['containers.nvyr.op', 'images']
+      children:
+
+        service-account:
+          kind: leaf_node
+          description: Select the Podman store belonging to this service account
+          suggestors:
+            config-path: {path: 'system service-account'}
+          hints:
+            name: Service account
+          command: ['containers.nvyr.op', 'images', '--service-account', '@5']

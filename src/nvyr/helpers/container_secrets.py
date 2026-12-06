@@ -10,8 +10,9 @@ import sys
 from tabulate import tabulate
 
 from nvyr.errors import RouterError
+from nvyr.helpers import container_accounts, container_config
 from nvyr.helpers.container_operations import configured_state
-from nvyr.helpers.process import cmd
+from nvyr.helpers.container_accounts import argv, cmd
 from nvyr.helpers.validators import container_secret_name
 
 
@@ -19,6 +20,8 @@ LIMIT = 512000  # Podman requires a nonempty payload strictly smaller than this.
 
 
 def consumers(configuration):
+    owner = container_accounts.current.get()
+    configuration = container_config.by_owner(configuration, owner.name if owner else None)
     references = {}
     for container, section in configuration.get('name', {}).items():
         for secret in section.get('secret', {}):
@@ -69,7 +72,7 @@ def manage(operation, name, source):
     if not 0 < len(value) < LIMIT:
         raise RouterError(f'Secret must contain 1 through {LIMIT - 1} bytes')
     replace = ['--replace'] if operation == 'update-secret' else []
-    result = subprocess.run(['podman', 'secret', 'create', '--driver=file', *replace, '--', name, '-'],
+    result = subprocess.run(argv(['podman', 'secret', 'create', '--driver=file', *replace, '--', name, '-']),
                             input=value, stdout=subprocess.DEVNULL)
     if result.returncode:
         raise RouterError(f'Podman could not store secret {name}')

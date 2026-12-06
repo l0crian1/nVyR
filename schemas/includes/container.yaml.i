@@ -35,6 +35,9 @@ container:
         name: Network name (at most 12 characters)
       children:
 
+        include_schema:
+        - file: container/service-account.yaml.i
+
         description:
           kind: leaf_node
           description: Network description
@@ -258,6 +261,7 @@ container:
       children:
 
         include_schema:
+        - file: container/service-account.yaml.i
         - file: container/network-settings.yaml.i
           as: null
 
@@ -286,6 +290,7 @@ container:
       children:
 
         include_schema:
+        - file: container/service-account.yaml.i
         - file: container/network-settings.yaml.i
           as: null
 

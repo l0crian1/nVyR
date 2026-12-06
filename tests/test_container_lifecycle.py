@@ -23,7 +23,7 @@ def test_get_config_gathers_container_settings_and_referenced_topology():
                             previous_effective=ReadOnlyTree({}))
     gathered = container.get_config(context)
 
-    assert gathered == {'container': configuration(), 'previous': {}, 'vrfs': ['BLUE'], 'macvlans': {}, 'bridges': {},
+    assert gathered == {'container': configuration(), 'previous': {}, 'accounts': {}, 'vrfs': ['BLUE'], 'macvlans': {}, 'bridges': {},
                         'changed': {'network': ['LAN'], 'pod': [], 'name': ['APP']}}
     container.verify(gathered, context)
     desired = configuration()

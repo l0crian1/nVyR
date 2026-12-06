@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from nvyr.errors import ValidationError
+from nvyr.helpers import container_accounts
 
 
 RUNTIME = Path('/run/nvyr-containers')
@@ -53,13 +54,30 @@ def veth_name(container, attachment):
     return f'pc-{container}-{int(attachment.get("id", "0"))}'
 
 
+def service_owner(configuration, kind, name):
+    section = configuration.get(kind, {}).get(name, {})
+    if kind == 'name' and 'pod' in section:
+        section = configuration.get('pod', {}).get(section['pod'], {})
+    return section.get('service-account')
+
+
+def by_owner(configuration, owner):
+    result = {key: value for key, value in configuration.items() if key not in ('network', 'pod', 'name')}
+    for kind in ('network', 'pod', 'name'):
+        items = {name: section for name, section in configuration.get(kind, {}).items()
+                 if service_owner(configuration, kind, name) == owner}
+        if items:
+            result[kind] = items
+    return result
+
+
 def interface_owners(configuration):
     """Map generated host interfaces to their owning native object."""
     networks = configuration.get('network', {})
-    owners = {bridge_name(name): ('network', name) for name, network in networks.items() if network_driver(network) == 'bridge'}
+    owners = {bridge_name(name): ('network', name) for name, network in networks.items() if network_driver(network) == 'bridge' and 'service-account' not in network}
     for section, kind in (('name', 'container'), ('pod', 'pod')):
         for name, owner in configuration.get(section, {}).items():
-            if 'disable' not in owner:
+            if 'disable' not in owner and not service_owner(configuration, section, name):
                 for network, attachment in owner.get('network', {}).items():
                     if network_driver(networks.get(network, {})) not in ('bridge', 'host-bridge'):
                         continue
@@ -111,8 +129,12 @@ def with_dependents(names, *configurations):
 
 
 def volume_source(source):
-    return Path(VOLUME_ROOT) / source
+    owner = container_accounts.current.get()
+    return (owner.volumes if owner else Path(VOLUME_ROOT)) / source
 
 
 def environment_path(name):
+    owner = container_accounts.current.get()
+    if owner:
+        return str(owner.directory / (name.encode().hex() + '.env'))
     return f'/run/nvyr-containers/environment/{name.encode().hex()}.env'

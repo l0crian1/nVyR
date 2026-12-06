@@ -10,7 +10,7 @@ import re
 import shutil
 
 from nvyr.errors import RouterError
-from nvyr.helpers import image_upgrade
+from nvyr.helpers import container_accounts, filesystem, image_upgrade
 from nvyr.helpers.accounts import factory_configuration
 from nvyr.helpers.container_config import RUNTIME as CONTAINER_RUNTIME, VOLUME_ROOT
 from nvyr.helpers.process import cmd, rc_cmd
@@ -69,6 +69,30 @@ def stage_workload_store(staging, source, location):
         with (CONTAINER_RUNTIME / 'lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_SH)
             copy_directory(source, destination)
+
+
+def account_stores(images):
+    """Yield only image and secret directories, with each source held open during use."""
+    if images is None:
+        return
+    root = images
+    for _ in WORKLOAD_IMAGES.relative_to('/').parts:
+        root = root.parent
+    stores = root / container_accounts.STORES.relative_to('/')
+    if not stores.is_dir():
+        return
+    for directory in sorted(stores.iterdir()):
+        if not directory.name.isdecimal():
+            continue
+        for relative in ('images', 'graph/secrets'):
+            try:
+                descriptor = filesystem.open_directory(directory, relative)
+            except FileNotFoundError:
+                continue
+            try:
+                yield Path(f'/proc/{os.getpid()}/fd/{descriptor}'), container_accounts.STORES / directory.name / relative
+            finally:
+                os.close(descriptor)
 
 
 # Migration steps own separate parts of the target. Future persistent services
@@ -223,3 +247,6 @@ def prepare(staging, *, source=None, retain=True, ssh_keys=True, administrator=N
         stage_workload_store(staging, workload_images, WORKLOAD_IMAGES)
     if retain and workload_secrets is not None:
         stage_workload_store(staging, workload_secrets, WORKLOAD_SECRETS)
+    if retain:
+        for account_store, location in account_stores(workload_images):
+            stage_workload_store(staging, account_store, location)

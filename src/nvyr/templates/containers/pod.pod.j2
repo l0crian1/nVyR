@@ -13,6 +13,9 @@ ExitPolicy=continue
 {% include 'containers/network.inc.j2' -%}
 
 [Service]
+{% if service_owner is defined and service_owner -%}
+Environment=CONTAINERS_STORAGE_CONF={{ service_owner.directory }}/storage.conf
+{% endif -%}
 Restart=on-failure
 RestartSec=5
 TimeoutStartSec=60

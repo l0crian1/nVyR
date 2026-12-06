@@ -65,6 +65,9 @@ python3-jinja2
 python3-pytest
 podman
 fuse-overlayfs
+uidmap
+passt
+dbus-user-session
 catatonit
 netavark
 aardvark-dns

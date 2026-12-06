@@ -8,6 +8,11 @@ Requires=netavark-dhcp-proxy.socket
 After=netavark-dhcp-proxy.socket
 
 {% endif -%}
+{% if service_owner is defined and service_owner -%}
+[Service]
+Environment=CONTAINERS_STORAGE_CONF={{ service_owner.directory }}/storage.conf
+
+{% endif -%}
 [Network]
 NetworkName={{ name }}
 {% set driver = container_network_driver(configuration) -%}
