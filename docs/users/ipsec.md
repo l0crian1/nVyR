@@ -31,6 +31,8 @@ To source an ordinary routed tunnel from a loopback or dummy address, set the pe
 
 For example, `set interfaces ipsec ipsec10 source-vrf WAN` puts the ESP underlay in `WAN`. IKE uses separate UDP sockets. To allow unbound UDP listeners in the default VRF to receive from all VRFs, configure `set vrf bind-to-all udp`. The corresponding TCP setting is `set vrf bind-to-all tcp`. Both default to off. Selecting an underlay leaves those settings untouched.
 
+**XFRM front-door VRF limitation:** Set the IPsec peer’s `local-address` to an address on the interface used to reach the remote peer. Tunnel negotiation fails when `local-address` is a floating IPv4 `/32` on a dummy interface in the same VRF.
+
 ## VTI and policy-based peers
 
 To use a VTI, replace the XFRM interface in the example with these commands. The two keys are local XFRM policy marks. Use distinct marks for separate tunnels with overlapping selectors. The address family of the outer endpoints selects VTI or VTI6.
