@@ -25,7 +25,11 @@ set protocols static route 10.25.0.0/16 next-hop 10.24.0.2
 
 A ping to `10.24.0.2` triggers negotiation with `on-demand`. Select `initiate` to start negotiation when loading the configuration, or `responder` to wait for the remote peer. The default is `responder`. Setting both peers to `responder` leaves both waiting. Permit UDP 500 and 4500 and native ESP (IP protocol 50) as appropriate on the underlay. `force-udp-encapsulation` carries ESP in UDP even without NAT.
 
-The optional interface `vrf` places the inner tunnel routes in that VRF. IKE and the outer peer route use the default routing instance. strongSwan does not add routes for the remote selectors. Check underlay routing separately from the route to the remote LAN.
+The optional interface `vrf` places the inner tunnel routes in that VRF. By default the outer peer uses the default routing instance. For XFRM, `source-vrf` selects the routing table for encrypted packets and `source-interface` sets the Linux XFRM lower device. Choose one. Linux fixes the lower device at interface creation, so changing it requires deleting and committing the interface before recreating it. strongSwan does not add routes for the remote selectors.
+
+To source an ordinary routed tunnel from a loopback or dummy address, set the peer's `local-address` to that address and provide a return route on the far end. You can leave the XFRM lower device unset. Linux then routes encrypted traffic to the peer over the uplink.
+
+For example, `set interfaces ipsec ipsec10 source-vrf WAN` puts the ESP underlay in `WAN`. IKE uses separate UDP sockets. To allow unbound UDP listeners in the default VRF to receive from all VRFs, configure `set vrf bind-to-all udp`. The corresponding TCP setting is `set vrf bind-to-all tcp`. Both default to off. Selecting an underlay leaves those settings untouched.
 
 ## VTI and policy-based peers
 

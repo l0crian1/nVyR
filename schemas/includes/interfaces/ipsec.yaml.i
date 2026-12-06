@@ -30,6 +30,28 @@ ipsec:
       suggestors:
         config-path: {path: 'vrf name'}
 
+    source-interface:
+      kind: leaf_node
+      description: Underlay interface for encrypted traffic
+      depends: interface
+      validators:
+        regex: {pattern: '[a-zA-Z][a-zA-Z0-9_.-]{0,14}'}
+      hints:
+        name: Underlay interface
+      suggestors:
+        interfaces: {}
+
+    source-vrf:
+      kind: leaf_node
+      description: Front-door routing instance for encrypted traffic
+      depends: vrf
+      validators:
+        regex: {pattern: '[a-zA-Z][a-zA-Z0-9_.-]{0,14}'}
+      hints:
+        name: Front-door routing instance
+      suggestors:
+        config-path: {path: 'vrf name'}
+
     interface-id:
       kind: leaf_node
       hints:

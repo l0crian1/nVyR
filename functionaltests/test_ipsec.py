@@ -1,6 +1,7 @@
 """Site-to-site IKEv2 with independent strongSwan peers and real Linux transforms."""
 
 from contextlib import contextmanager, ExitStack
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -159,6 +160,42 @@ def encrypted_ping(site, target, directory, vrf=None, *, udp=False, host=None):
     packet = 'udp port 4500 and udp[8:4] != 0 and udp[4:2] > 12' if udp else 'esp'
     assert subprocess.check_output(reader + [packet], stderr=subprocess.DEVNULL)
     assert not subprocess.check_output(reader + ['icmp and host ' + target], stderr=subprocess.DEVNULL)
+
+
+def test_front_door_links_and_independent_vrf_listeners(config, request):
+    def listeners():
+        return tuple(Path(f'/proc/sys/net/ipv4/{protocol}_l3mdev_accept').read_text().strip()
+                     for protocol in ('tcp', 'udp'))
+
+    def lower(name):
+        device, = json.loads(cmd(['ip', '-j', '-d', 'link', 'show', 'dev', name]))
+        return device['link']
+
+    original = config.get_config()
+    with configuration_case(config, request, original):
+        if 'bind-to-all' in original.get('vrf', {}):
+            config.delete('delete vrf bind-to-all')
+        config.set('set vrf name IKEWAN table 42229')
+        config.set('set interfaces dummy dum229 vrf IKEWAN')
+        config.set('set interfaces ipsec ipsec228 interface-id 228 source-vrf IKEWAN')
+        config.set('set interfaces ipsec ipsec229 interface-id 229 source-interface dum229')
+        config.commit()
+        assert lower('ipsec228') == 'IKEWAN'
+        assert lower('ipsec229') == 'dum229'
+        assert listeners() == ('0', '0')
+
+        config.set('set vrf bind-to-all udp')
+        config.commit()
+        assert listeners() == ('0', '1')
+        config.set('set vrf bind-to-all tcp')
+        config.commit()
+        assert listeners() == ('1', '1')
+        config.delete('delete vrf bind-to-all udp')
+        config.commit()
+        assert listeners() == ('1', '0')
+        config.delete('delete vrf bind-to-all tcp')
+        config.commit()
+        assert listeners() == ('0', '0')
 
 
 def test_policy_between_routed_lans(config, request, tmp_path):

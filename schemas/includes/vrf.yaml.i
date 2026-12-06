@@ -25,6 +25,22 @@ vrf:
     - container network * vrf
   children: # vrf
 
+    bind-to-all:
+      kind: node
+      description: Allow unbound listeners to receive traffic across routing instances
+      script: {name: vrf-bind-to-all, priority: 5}
+      children:
+
+        tcp:
+          kind: leaf_node
+          valueless: true
+          description: Accept TCP connections across VRFs on listeners without a bound device
+
+        udp:
+          kind: leaf_node
+          valueless: true
+          description: Receive UDP datagrams across VRFs on listeners without a bound device
+
     name:
       kind: tag_node
       rename: false

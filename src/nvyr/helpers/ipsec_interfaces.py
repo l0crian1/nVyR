@@ -10,6 +10,7 @@ from nvyr.tree import lookup
 def configuration(context, kind):
     return {'profiles': lookup(context.effective, ('interfaces', kind), {}),
             'vrfs': lookup(context.effective, ('vrf', 'name'), {}),
+            'inventory': dict(interfaces.configured(context.effective)) if kind == 'ipsec' else {},
             'ports': interfaces.bridge_members(context.effective) | interfaces.bond_members(context.effective)}
 
 
@@ -27,8 +28,21 @@ def definitions(configuration, owner):
             # Linux binds inbound/outbound policy through a unique nonzero local interface ID.
             if 'interface-id' not in profile or int(profile['interface-id']) in identifiers:
                 raise ValidationError(f'{name}: configure a unique interface-id')
+            interface = profile.get('source-interface')
+            vrf = profile.get('source-vrf')
+            # The kernel accepts a single lower link index for an XFRM device.
+            if interface and vrf:
+                raise ValidationError(f'{name}: choose source-interface or source-vrf')
+            # The lower link must resolve to another interface in the proposed topology.
+            if interface and (interface == name or interface not in configuration['inventory']):
+                raise ValidationError(f'{name}: source-interface must be a different configured interface')
+            # A front-door VRF uses the routing instance's own kernel device.
+            if vrf and vrf not in configuration['vrfs']:
+                raise ValidationError(f'{name}: source-vrf {vrf} is not configured')
             kind = 'xfrm'
             options = {'if_id': int(profile['interface-id'])}
+            if interface or vrf:
+                options['link'] = interface or vrf
             identifiers.add(options['if_id'])
         else:
             # A fixed VTI uses two outer endpoints of the same family.

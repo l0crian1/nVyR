@@ -41,6 +41,7 @@ def isolated_network_profiles(tmp_path, monkeypatch):
     monkeypatch.setattr(task_schedule, 'UNITS', tmp_path)
     monkeypatch.setattr(task_schedule, 'LOGS', tmp_path / 'task-logs')
     monkeypatch.setattr(task_schedule, 'cmd', lambda argv: '')
+    from nvyr.config_scripts import vrf_bind_to_all
     from nvyr.helpers import kernel_settings
     from nvyr.helpers import cpu_settings
 
@@ -54,6 +55,7 @@ def isolated_network_profiles(tmp_path, monkeypatch):
     monkeypatch.setattr(system_static_hosts, 'HOSTS_PATH', tmp_path / 'static-hosts')
 
     monkeypatch.setattr(kernel_settings, 'manager', SimpleNamespace(transaction=lambda *args, **kwargs: nullcontext()))
+    monkeypatch.setattr(vrf_bind_to_all, 'manager', kernel_settings.manager)
     monkeypatch.setattr(logging_runtime, "install", lambda *args, **kwargs: None)
     monkeypatch.setattr(logging_runtime, "cleanup", lambda *args, **kwargs: None)
     monkeypatch.setattr(logging_runtime, "prepare_groups", lambda *args, **kwargs: None)

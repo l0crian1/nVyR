@@ -49,6 +49,13 @@
     ]
   },
   {
+    "script": "vrf-bind-to-all",
+    "priority": 5,
+    "paths": [
+      "vrf bind-to-all"
+    ]
+  },
+  {
     "script": "firewall",
     "priority": 6,
     "paths": [

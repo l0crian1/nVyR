@@ -477,18 +477,38 @@ class IPsecLink(LinkType):
     def __init__(self, kind):
         self.kernel_kind = kind
 
+    def dependencies(self, spec):
+        parent = spec['attributes']['ipsec-link'].get('link')
+        return super().dependencies(spec) + ((parent,) if parent else ())
+
+    def validate(self, spec, links, previous=None):
+        parent = spec['attributes']['ipsec-link'].get('link')
+        # The configured underlay is passed to the native interface lookup.
+        if parent:
+            interface_name(parent)
+        # Linux xfrmi_changelink rejects an edit to an existing XFRM lower device.
+        if previous and previous['attributes']['ipsec-link'].get('link') != parent:
+            raise ValidationError(f"{spec['name']}: delete and commit the XFRM interface before changing its underlay")
+
+    def options(self, kernel, spec):
+        options = dict(spec['attributes']['ipsec-link'])
+        if 'link' in options:
+            options['link'] = kernel.device(options['link'])['index']
+        return options
+
     def arguments(self, options):
         prefix = 'xfrm_' if self.kernel_kind == 'xfrm' else 'vti_'
         return {prefix + key: value for key, value in options.items()}
 
     def create(self, kernel, spec):
         kernel.ipr.link('add', ifname=spec['name'], kind=self.kernel_kind,
-                        **self.arguments(spec['attributes']['ipsec-link']))
+                        **self.arguments(self.options(kernel, spec)))
 
     def configure(self, kernel, spec, baseline):
         name = spec['name']
         attributes = dict(spec['attributes'])
-        desired = attributes.pop('ipsec-link')
+        attributes.pop('ipsec-link')
+        desired = self.options(kernel, spec)
         device = kernel.device(name)
         data = device['message'].get_nested('IFLA_LINKINFO', 'IFLA_INFO_DATA')
         prefix = 'IFLA_XFRM_' if self.kernel_kind == 'xfrm' else 'IFLA_VTI_'

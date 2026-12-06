@@ -165,6 +165,11 @@ for protocol in ('tcp', 'udp'):
             '30s', f'{protocol.upper()} flow offload idle lifetime', kind='seconds', maximum=2147483)
 
 
+for protocol in ('tcp', 'udp'):
+    setting(f'bind-to-all {protocol}', f'net/ipv4/{protocol}_l3mdev_accept', False,
+            f'Allow unbound {protocol.upper()} listeners to receive across VRFs', kind='presence', owner='vrf')
+
+
 # Per-interface CLI paths reuse global keys where an inherited policy exists.
 INTERFACE_SETTINGS = {}
 for name, spec in list(SETTINGS.items()):

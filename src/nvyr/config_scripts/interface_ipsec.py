@@ -3,6 +3,10 @@
 from nvyr.helpers import interfaces, ipsec_interfaces
 
 
+def apply_after(effective):
+    return interfaces.source_interface_owners(effective, 'ipsec')
+
+
 def get_config(context):
     return ipsec_interfaces.configuration(context, 'ipsec')
 

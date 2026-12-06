@@ -55,6 +55,23 @@ def test_incompatible_transforms_and_duplicate_link_ids():
         ipsec_interfaces.definitions({'profiles': profiles, 'ports': set(), 'vrfs': {}}, 'ipsec')
 
 
+def test_front_door_validation_uses_candidate_interfaces_and_vrfs():
+    profile = {'interface-id': '30', 'source-interface': 'eth0', 'source-vrf': 'WAN'}
+    config = {'profiles': {'ipsec30': profile}, 'vrfs': {'WAN': {}}, 'ports': set(), 'inventory': {'eth0': {}}}
+    with pytest.raises(ValidationError, match='choose source-interface or source-vrf'):
+        ipsec_interfaces.definitions(config, 'ipsec')
+
+    del profile['source-interface']
+    profile['source-vrf'] = 'missing'
+    with pytest.raises(ValidationError, match='source-vrf missing is not configured'):
+        ipsec_interfaces.definitions(config, 'ipsec')
+    del profile['source-vrf']
+    for source in ('missing', 'ipsec30'):
+        profile['source-interface'] = source
+        with pytest.raises(ValidationError, match='different configured interface'):
+            ipsec_interfaces.definitions(config, 'ipsec')
+
+
 def test_failed_reload_restores_previous_configuration(monkeypatch, tmp_path):
     runtime = tmp_path / 'runtime'
     monkeypatch.setattr(ipsec, 'RUNTIME', runtime)

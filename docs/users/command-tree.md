@@ -8428,6 +8428,8 @@ set
 │   │   ├── disable
 │   │   ├── interface-id <1-4294967295>
 │   │   ├── mtu <1280-65535>
+│   │   ├── source-interface <name>
+│   │   ├── source-vrf <name>
 │   │   └── vrf <name>
 │   ├── loopback <lo>
 │   │   ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
@@ -11472,6 +11474,9 @@ set
 │           ├── local-address <address>
 │           └── remote-address <address-or-hostname>
 └── vrf
+    ├── bind-to-all
+    │   ├── tcp
+    │   └── udp
     └── name <name>
         ├── protocols
         │   ├── bgp
