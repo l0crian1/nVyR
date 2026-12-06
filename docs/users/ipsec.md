@@ -25,35 +25,79 @@ set protocols static route 10.25.0.0/16 next-hop 10.24.0.2
 
 A ping to `10.24.0.2` triggers negotiation with `on-demand`. Select `initiate` to start negotiation when loading the configuration, or `responder` to wait for the remote peer. The default is `responder`. Setting both peers to `responder` leaves both waiting. Permit UDP 500 and 4500 and native ESP (IP protocol 50) as appropriate on the underlay. `force-udp-encapsulation` carries ESP in UDP even without NAT.
 
-The optional interface `vrf` places the inner tunnel routes in that VRF. By default the outer peer uses the default routing instance. For XFRM, `source-vrf` selects the routing table for encrypted packets and `source-interface` sets the Linux XFRM lower device. Choose one. Linux fixes the lower device at interface creation, so changing it requires deleting and committing the interface before recreating it. strongSwan does not add routes for the remote selectors.
-
-For a floating IPv4 endpoint in the default underlay, configure a local route,
-set the peer's `local-address` to that IP, and provide a return route on the far
-end. Leave the floating IP unassigned. For example:
+For a floating IPv4 endpoint in the default routing instance, leave the address
+unassigned and configure a local route. Route that address back to the router
+from the far end. Assigning it to a loopback or dummy interface makes IKE
+select that device for outgoing packets.
 
 ```text
 set protocols local-route 192.0.2.6/32 interface lo
 set vpn ipsec peer EAST local-address 192.0.2.6
 ```
 
-Assigning the IP to a loopback or dummy interface makes IKE select that device
-for its outbound packets. With the local route alone, IKE follows the route to
-the peer. The cleartext XFRM interface can be in the default or a named VRF.
+## XFRM with a front-door VRF
 
-For example, `set interfaces ipsec ipsec10 source-vrf WAN` puts the ESP underlay in `WAN`. IKE uses separate UDP sockets. To allow unbound UDP listeners in the default VRF to receive from all VRFs, configure `set vrf bind-to-all udp`. The corresponding TCP setting is `set vrf bind-to-all tcp`. Both default to off. Selecting an underlay leaves those settings untouched.
+On West, `eth1` and the outer path to East are in `WAN`. East's outer
+address, `192.0.2.2`, is directly connected. The tunnel and the route to
+East's LAN use West's default routing table.
 
-For a floating IPv4 endpoint in a front-door VRF, assign the address to the
-underlay VRF device and route that address back to the router from the peer.
-A local route alone in the underlay VRF is insufficient. For example:
+```text
+set vrf name WAN table 100
+set vrf bind-to-all udp
+set interfaces ethernet eth1 vrf WAN
+set interfaces ethernet eth1 address 192.0.2.1/30
+
+set interfaces ipsec ipsec10 interface-id 10
+set interfaces ipsec ipsec10 source-vrf WAN
+set interfaces ipsec ipsec10 address 10.24.0.1/30
+
+set vpn ipsec ike-profile SITE proposal 1 encryption aes128gcm16 prf prfsha256 dh-group ecp256
+set vpn ipsec esp-profile SITE proposal 1 encryption aes128gcm16
+set vpn ipsec peer EAST local-address 192.0.2.1
+set vpn ipsec peer EAST remote-address 192.0.2.2
+set vpn ipsec peer EAST ike-profile SITE
+set vpn ipsec peer EAST authentication local-id @west.example
+set vpn ipsec peer EAST authentication remote-id @east.example
+set vpn ipsec peer EAST authentication pre-shared-key 'replace-with-a-random-shared-secret'
+set vpn ipsec peer EAST child LAN esp-profile SITE
+set vpn ipsec peer EAST child LAN interface ipsec10
+set vpn ipsec peer EAST child LAN start-action initiate
+
+set protocols static route 10.25.0.0/16 next-hop 10.24.0.2
+```
+
+On East, use `192.0.2.2` as the local endpoint, `192.0.2.1` as the remote
+endpoint, and `10.24.0.2/30` on the tunnel. Reverse the IKE identities, use the
+same secret, and route West's LAN via `10.24.0.1`.
+
+`source-vrf WAN` selects the underlay for ESP. `bind-to-all udp` lets the
+router's unbound UDP listeners, including IKE, receive across VRFs. This is a
+separate, system-wide opt-in. If East is reached through an upstream gateway,
+put the route to its outer address in `WAN`.
+
+To place the overlay in a named VRF, set `interfaces ipsec ipsec10 vrf <name>`
+and configure the route to East's LAN under `vrf name <name> protocols static`.
+The overlay can use `WAN` itself or a different VRF. To select a specific
+underlay interface, use `source-interface` in place of `source-vrf`. Changing
+the XFRM lower device requires deleting and committing the interface before
+recreating it.
+
+### Floating endpoint in WAN
+
+To use `192.0.2.6` as West's endpoint, apply these changes on West:
 
 ```text
 set vrf name WAN address 192.0.2.6/32
 set vpn ipsec peer EAST local-address 192.0.2.6
 ```
 
+On East, change the peer's remote address to `192.0.2.6` and route
+`192.0.2.6/32` via `192.0.2.1`. The address must be assigned to West's
+`WAN` device for this setup. A local route alone in `WAN` is insufficient.
+
 ## VTI and policy-based peers
 
-To use a VTI, replace the XFRM interface in the example with these commands. The two keys are local XFRM policy marks. Use distinct marks for separate tunnels with overlapping selectors. The address family of the outer endpoints selects VTI or VTI6.
+To use a VTI, replace the XFRM interface in the [routed example](#routed-example) with these commands. The two keys are local XFRM policy marks. Use distinct marks for separate tunnels with overlapping selectors. The address family of the outer endpoints selects VTI or VTI6.
 
 ```text
 set interfaces vti vti10 source-address 192.0.2.1
