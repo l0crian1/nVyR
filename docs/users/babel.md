@@ -17,7 +17,7 @@ set protocols babel interface eth2 distribute-list ipv4 out prefix-list BABEL-OU
 
 A distribute list directly under `protocols babel` applies globally. Interface lists apply to the named link. IPv4 and IPv6 have independent inbound and outbound filters.
 
-FRR 10.7.1 can continue advertising existing prefixes after you remove a redistribution source. This was observed with connected routes in both families. When withdrawing advertisements on this version, an outbound prefix list can suppress those prefixes. Check the receiving router's routing table after the change.
+Removing a redistribution source can leave Babel advertising prefixes it previously imported. This affects connected routes in both IPv4 and IPv6, even after multiple update intervals. To suppress those advertisements, apply an outbound prefix list for the affected family and verify the withdrawal on the receiving router. [Upstream issue and retest criteria](../dev/upstream-issues.md#frr-babel-continues-advertising-routes-after-redistribution-is-disabled)
 
 Choose `type wired` for a wired transit link. The native default is wireless. Link type sets the base receive cost, split horizon, and interference behavior. You can override each setting on an interface. Hello and update intervals use milliseconds. On tunnels where latency should affect path selection, enable `rtt timestamps` on both ends and configure the minimum and maximum RTT in milliseconds.
 

@@ -2,12 +2,32 @@
 
 Track dependency defects observed while developing nVyR, the evidence separating
 them from nVyR defects, and the conditions for removing temporary restrictions.
-Last updated: 2026-12-04.
+Last updated: 2026-12-07.
 
 These entries are local investigation records, not confirmation that an upstream
 report has been filed or a fix merged unless the individual entry identifies it.
 Add report URLs, patch/commit IDs, affected versions,
 and retest results as they become available.
+
+## FRR Babel continues advertising routes after redistribution is disabled
+
+With the packaged FRR 10.7.1, deleting `redistribute ipv4 connected` and
+`redistribute ipv6 connected` directly in vtysh removed both commands from
+the running configuration. The connected prefixes remained in Babel's export
+table. Over the next 90 seconds the neighbor captured 58 fresh advertisements
+for each test prefix (an IPv4 /32 and an IPv6 /128). Applying outbound prefix
+filters removed both routes from the neighbor's forwarding table within
+19 seconds while the adjacency stayed up.
+
+FRR merged a fix that tracks each exported route's source and withdraws
+entries matching the disabled source and address family. nVyR will pick it
+up through a future FRR package update. [Upstream fix (FRR PR #22640)](https://github.com/FRRouting/frr/pull/22640)
+
+When the packaged FRR includes commit `c8352a7c5e24`, repeat the test with
+connected and static prefixes in both families. Disable one source in one
+family, verify its withdrawal at the neighbor while the other advertisements
+continue, then re-enable it and verify the prefixes return. Repeat for IPv6
+before removing the limitation from the Babel guide.
 
 ## Linux IPv6 route lookup after withdrawing a prefix with a shared nexthop
 
