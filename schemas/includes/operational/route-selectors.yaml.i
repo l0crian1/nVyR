@@ -1,5 +1,10 @@
 children: # Native FRR route selectors
 
+  babel:
+    kind: node
+    description: Routes learned through Babel
+    command: ['static.nvyr.op', 'show', '@line']
+
   bgp:
     kind: node
     description: Routes learned through BGP

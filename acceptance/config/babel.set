@@ -1,0 +1,2 @@
+# Exercise Babel on a global interface without exporting the acceptance router's other routes.
+set protocols babel interface dum995 type wired hello-interval 2000

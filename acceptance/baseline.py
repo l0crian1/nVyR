@@ -17,7 +17,7 @@ from acceptance.checks import CHECKS
 
 CONFIG = Path(__file__).parent / 'config'
 CONFIG_FILES = ('interfaces.set', 'macsec.set', 'wireguard.set', 'ipsec.set', 'tunnels.set', 'routing.set',
-                'ospf.set', 'rip.set', 'isis.set', 'mpls.set', 'vpn.set', 'evpn.set', 'services.set',
+                'ospf.set', 'rip.set', 'isis.set', 'babel.set', 'mpls.set', 'vpn.set', 'evpn.set', 'services.set',
                 'container-networks.set', 'firewall.set')
 LINKS = ('BOOTLEFT', 'BOOTRIGHT', 'BOOTVPN', 'dum992', 'dum995', 'dum996', 'dum997', 'dum998',
          'dum999', 'veth993', 'veth994', 'veth995', 'veth997', 'br994', 'br995', 'bond995', 'dum994',

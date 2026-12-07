@@ -54,7 +54,7 @@ PY
 test -x /usr/bin/nvyr-login
 
 # FRR starts watchfrr, zebra and staticd itself. Enable the common router protocols.
-for daemon in bgpd ospfd ospf6d ripd ripngd isisd ldpd pbrd bfdd vrrpd; do
+for daemon in babeld bgpd ospfd ospf6d ripd ripngd isisd ldpd pbrd bfdd vrrpd; do
     test -x "/usr/lib/frr/$daemon"
     grep -q "^$daemon=" /etc/frr/daemons
     sed -i "s/^$daemon=.*/$daemon=yes/" /etc/frr/daemons

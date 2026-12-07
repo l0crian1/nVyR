@@ -9425,6 +9425,77 @@ set
 │               ├── tag <0-4294967295>
 │               └── weight <0-4294967295>
 ├── protocols
+│   ├── babel
+│   │   ├── distribute-list
+│   │   │   ├── ipv4
+│   │   │   │   ├── in
+│   │   │   │   │   ├── access-list <name>
+│   │   │   │   │   └── prefix-list <name>
+│   │   │   │   └── out
+│   │   │   │       ├── access-list <name>
+│   │   │   │       └── prefix-list <name>
+│   │   │   └── ipv6
+│   │   │       ├── in
+│   │   │       │   ├── access-list <name>
+│   │   │       │   └── prefix-list <name>
+│   │   │       └── out
+│   │   │           ├── access-list <name>
+│   │   │           └── prefix-list <name>
+│   │   ├── interface <interface>
+│   │   │   ├── channel <interfering|noninterfering|1-254>
+│   │   │   ├── distribute-list
+│   │   │   │   ├── ipv4
+│   │   │   │   │   ├── in
+│   │   │   │   │   │   ├── access-list <name>
+│   │   │   │   │   │   └── prefix-list <name>
+│   │   │   │   │   └── out
+│   │   │   │   │       ├── access-list <name>
+│   │   │   │   │       └── prefix-list <name>
+│   │   │   │   └── ipv6
+│   │   │   │       ├── in
+│   │   │   │       │   ├── access-list <name>
+│   │   │   │       │   └── prefix-list <name>
+│   │   │   │       └── out
+│   │   │   │           ├── access-list <name>
+│   │   │   │           └── prefix-list <name>
+│   │   │   ├── hello-interval <20-655340>
+│   │   │   ├── receive-cost <1-65534>
+│   │   │   ├── rtt
+│   │   │   │   ├── decay <1-256>
+│   │   │   │   ├── max-penalty <0-65535>
+│   │   │   │   ├── maximum <1-65535>
+│   │   │   │   ├── minimum <1-65535>
+│   │   │   │   └── timestamps
+│   │   │   ├── split-horizon
+│   │   │   │   └── disable
+│   │   │   ├── type <wired|wireless>
+│   │   │   └── update-interval <20-655340>
+│   │   ├── options
+│   │   │   ├── diversity
+│   │   │   │   └── factor <1-256>
+│   │   │   ├── resend-delay <20-655340>
+│   │   │   └── smoothing-half-life <0-65534>
+│   │   └── redistribute
+│   │       ├── ipv4
+│   │       │   ├── bgp
+│   │       │   ├── connected
+│   │       │   ├── isis
+│   │       │   ├── kernel
+│   │       │   ├── local
+│   │       │   ├── openfabric
+│   │       │   ├── ospf
+│   │       │   ├── rip
+│   │       │   └── static
+│   │       └── ipv6
+│   │           ├── bgp
+│   │           ├── connected
+│   │           ├── isis
+│   │           ├── kernel
+│   │           ├── local
+│   │           ├── openfabric
+│   │           ├── ospfv3
+│   │           ├── ripng
+│   │           └── static
 │   ├── bgp
 │   │   ├── address-family
 │   │   │   ├── ipv4-labeled-unicast
@@ -9449,6 +9520,9 @@ set
 │   │   │   │   ├── network <prefix>
 │   │   │   │   │   └── route-map <name>
 │   │   │   │   ├── redistribute
+│   │   │   │   │   ├── babel
+│   │   │   │   │   │   ├── metric <0-4294967295>
+│   │   │   │   │   │   └── route-map <name>
 │   │   │   │   │   ├── connected
 │   │   │   │   │   │   ├── metric <0-4294967295>
 │   │   │   │   │   │   └── route-map <name>
@@ -9507,6 +9581,9 @@ set
 │   │   │   │   ├── next-hop
 │   │   │   │   │   └── prefer-global
 │   │   │   │   ├── redistribute
+│   │   │   │   │   ├── babel
+│   │   │   │   │   │   ├── metric <0-4294967295>
+│   │   │   │   │   │   └── route-map <name>
 │   │   │   │   │   ├── connected
 │   │   │   │   │   │   ├── metric <0-4294967295>
 │   │   │   │   │   │   └── route-map <name>
@@ -10430,6 +10507,9 @@ set
 │   │   │   │       │   ├── metric <0-16777215>
 │   │   │   │       │   └── route-map <name>
 │   │   │   │       └── redistribute
+│   │   │   │           ├── babel
+│   │   │   │           │   ├── metric <0-16777215>
+│   │   │   │           │   └── route-map <name>
 │   │   │   │           ├── bgp
 │   │   │   │           │   ├── metric <0-16777215>
 │   │   │   │           │   └── route-map <name>
@@ -10461,6 +10541,9 @@ set
 │   │   │           │   ├── metric <0-16777215>
 │   │   │           │   └── route-map <name>
 │   │   │           └── redistribute
+│   │   │               ├── babel
+│   │   │               │   ├── metric <0-16777215>
+│   │   │               │   └── route-map <name>
 │   │   │               ├── bgp
 │   │   │               │   ├── metric <0-16777215>
 │   │   │               │   └── route-map <name>
@@ -10797,6 +10880,10 @@ set
 │   │   │   └── write-multiplier <1-100>
 │   │   ├── passive-default
 │   │   ├── redistribute
+│   │   │   ├── babel
+│   │   │   │   ├── metric <0-16777214>
+│   │   │   │   ├── metric-type <1|2>
+│   │   │   │   └── route-map <name>
 │   │   │   ├── bgp
 │   │   │   │   ├── metric <0-16777214>
 │   │   │   │   ├── metric-type <1|2>
@@ -10925,6 +11012,10 @@ set
 │   │   │   ├── send-extra-data
 │   │   │   └── write-multiplier <1-100>
 │   │   ├── redistribute
+│   │   │   ├── babel
+│   │   │   │   ├── metric <0-16777214>
+│   │   │   │   ├── metric-type <1|2>
+│   │   │   │   └── route-map <name>
 │   │   │   ├── bgp
 │   │   │   │   ├── metric <0-16777214>
 │   │   │   │   ├── metric-type <1|2>
@@ -11570,6 +11661,9 @@ set
         │   │   │   │   ├── network <prefix>
         │   │   │   │   │   └── route-map <name>
         │   │   │   │   ├── redistribute
+        │   │   │   │   │   ├── babel
+        │   │   │   │   │   │   ├── metric <0-4294967295>
+        │   │   │   │   │   │   └── route-map <name>
         │   │   │   │   │   ├── connected
         │   │   │   │   │   │   ├── metric <0-4294967295>
         │   │   │   │   │   │   └── route-map <name>
@@ -11616,6 +11710,9 @@ set
         │   │   │   │   ├── next-hop
         │   │   │   │   │   └── prefer-global
         │   │   │   │   ├── redistribute
+        │   │   │   │   │   ├── babel
+        │   │   │   │   │   │   ├── metric <0-4294967295>
+        │   │   │   │   │   │   └── route-map <name>
         │   │   │   │   │   ├── connected
         │   │   │   │   │   │   ├── metric <0-4294967295>
         │   │   │   │   │   │   └── route-map <name>
@@ -12066,6 +12163,9 @@ set
         │   │   │   │       │   ├── metric <0-16777215>
         │   │   │   │       │   └── route-map <name>
         │   │   │   │       └── redistribute
+        │   │   │   │           ├── babel
+        │   │   │   │           │   ├── metric <0-16777215>
+        │   │   │   │           │   └── route-map <name>
         │   │   │   │           ├── bgp
         │   │   │   │           │   ├── metric <0-16777215>
         │   │   │   │           │   └── route-map <name>
@@ -12097,6 +12197,9 @@ set
         │   │   │           │   ├── metric <0-16777215>
         │   │   │           │   └── route-map <name>
         │   │   │           └── redistribute
+        │   │   │               ├── babel
+        │   │   │               │   ├── metric <0-16777215>
+        │   │   │               │   └── route-map <name>
         │   │   │               ├── bgp
         │   │   │               │   ├── metric <0-16777215>
         │   │   │               │   └── route-map <name>
@@ -12321,6 +12424,10 @@ set
         │   │   │   └── write-multiplier <1-100>
         │   │   ├── passive-default
         │   │   ├── redistribute
+        │   │   │   ├── babel
+        │   │   │   │   ├── metric <0-16777214>
+        │   │   │   │   ├── metric-type <1|2>
+        │   │   │   │   └── route-map <name>
         │   │   │   ├── bgp
         │   │   │   │   ├── metric <0-16777214>
         │   │   │   │   ├── metric-type <1|2>
@@ -12448,6 +12555,10 @@ set
         │   │   │   ├── send-extra-data
         │   │   │   └── write-multiplier <1-100>
         │   │   ├── redistribute
+        │   │   │   ├── babel
+        │   │   │   │   ├── metric <0-16777214>
+        │   │   │   │   ├── metric-type <1|2>
+        │   │   │   │   └── route-map <name>
         │   │   │   ├── bgp
         │   │   │   │   ├── metric <0-16777214>
         │   │   │   │   ├── metric-type <1|2>
@@ -13825,6 +13936,14 @@ operational mode
 │   ├── arp
 │   │   ├── interface <interface>
 │   │   └── vrf <default|name>
+│   ├── babel
+│   │   ├── interface
+│   │   │   └── <interface>
+│   │   ├── neighbor
+│   │   │   └── <interface>
+│   │   ├── parameters
+│   │   └── route
+│   │       └── <destination>
 │   ├── bgp
 │   │   ├── access-list <name>
 │   │   ├── as-path-access-list
@@ -16003,6 +16122,7 @@ operational mode
 │   │   │   └── vrf <default|all|vrf>
 │   │   │       └── status
 │   │   └── route
+│   │       ├── babel
 │   │       ├── bgp
 │   │       ├── connected
 │   │       ├── <x.x.x.x|x.x.x.x/x>
@@ -16021,6 +16141,7 @@ operational mode
 │   │       │   └── table <number>
 │   │       │       └── prefix
 │   │       ├── table <all|number>
+│   │       │   ├── babel
 │   │       │   ├── bgp
 │   │       │   ├── connected
 │   │       │   ├── <x.x.x.x|x.x.x.x/x>
@@ -16035,6 +16156,7 @@ operational mode
 │   │       │   └── tag <1-4294967295>
 │   │       ├── tag <1-4294967295>
 │   │       └── vrf <default|all|name>
+│   │           ├── babel
 │   │           ├── bgp
 │   │           ├── connected
 │   │           ├── <x.x.x.x|x.x.x.x/x>
@@ -16244,6 +16366,7 @@ operational mode
 │   │   │   └── vrf <default|all|vrf>
 │   │   │       └── status
 │   │   └── route
+│   │       ├── babel
 │   │       ├── bgp
 │   │       ├── connected
 │   │       ├── <x:x:x:x:x:x|x:x:x:x:x:x/x>
@@ -16262,6 +16385,7 @@ operational mode
 │   │       │   └── table <number>
 │   │       │       └── prefix
 │   │       ├── table <all|number>
+│   │       │   ├── babel
 │   │       │   ├── bgp
 │   │       │   ├── connected
 │   │       │   ├── <x:x:x:x:x:x|x:x:x:x:x:x/x>
@@ -16276,6 +16400,7 @@ operational mode
 │   │       │   └── tag <1-4294967295>
 │   │       ├── tag <1-4294967295>
 │   │       └── vrf <default|all|name>
+│   │           ├── babel
 │   │           ├── bgp
 │   │           ├── connected
 │   │           ├── <x:x:x:x:x:x|x:x:x:x:x:x/x>

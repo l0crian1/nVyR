@@ -31,6 +31,7 @@ Configure and operate nVyR. For implementation and maintenance, use the
 - [OSPFv2 and OSPFv3](ospf.md)
 - [IS-IS](isis.md)
 - [RIP and RIPng](rip.md)
+- [Babel](babel.md)
 - [MPLS and LDP](mpls.md)
 - [BGP operational commands](bgp-operations.md)
 - [Routing policies](routing-policy.md)

@@ -6,7 +6,7 @@ from nvyr.upgrades.container import rename_host_interfaces
 # These stable names identify configuration formats independently of release numbers.
 # Each section starts at version 1. Its first function upgrades 1 -> 2.
 STEPS = dict.fromkeys((
-    'bgp', 'bond', 'bridge', 'bridge-ports', 'configuration', 'container', 'cpu',
+    'babel', 'bgp', 'bond', 'bridge', 'bridge-ports', 'configuration', 'container', 'cpu',
     'dhcp-server', 'dhcpv6-server', 'dns', 'dns-forwarding', 'dummy', 'ethernet',
     'evpn-vni', 'firewall', 'isis', 'ldp', 'lldp', 'logging', 'login', 'loopback',
     'macsec', 'macvlan', 'mpls', 'ntp', 'ospf', 'ospfv3', 'policy', 'rip', 'ripng',

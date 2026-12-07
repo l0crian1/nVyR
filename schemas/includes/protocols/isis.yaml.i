@@ -499,6 +499,35 @@ isis:
                             config-path:
                               path: policy route-map
 
+                    babel:
+                      kind: node
+                      description: Redistribute Babel routes
+                      anchor: true
+                      children:
+
+                        metric:
+                          kind: leaf_node
+                          description: Redistributed route metric
+                          validators:
+                            integer-range:
+                              minimum: 0
+                              maximum: 16777215
+                          hints:
+                            0-16777215: Redistributed route metric
+
+                        route-map:
+                          kind: leaf_node
+                          description: Redistribution route-map
+                          validators:
+                            regex:
+                              pattern: '[A-Za-z_][A-Za-z0-9_.-]{0,127}'
+                          hints:
+                            name: Redistribution route-map
+                          depends: policy-route-map
+                          suggestors:
+                            config-path:
+                              path: policy route-map
+
                     static:
                       kind: node
                       description: Redistribute static routes
@@ -769,6 +798,35 @@ isis:
                     local:
                       kind: node
                       description: Redistribute local routes
+                      anchor: true
+                      children:
+
+                        metric:
+                          kind: leaf_node
+                          description: Redistributed route metric
+                          validators:
+                            integer-range:
+                              minimum: 0
+                              maximum: 16777215
+                          hints:
+                            0-16777215: Redistributed route metric
+
+                        route-map:
+                          kind: leaf_node
+                          description: Redistribution route-map
+                          validators:
+                            regex:
+                              pattern: '[A-Za-z_][A-Za-z0-9_.-]{0,127}'
+                          hints:
+                            name: Redistribution route-map
+                          depends: policy-route-map
+                          suggestors:
+                            config-path:
+                              path: policy route-map
+
+                    babel:
+                      kind: node
+                      description: Redistribute Babel routes
                       anchor: true
                       children:
 

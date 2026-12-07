@@ -1,0 +1,50 @@
+{% macro filters(settings, interface='') -%}
+{% for family, directions in settings.get('distribute-list', {}).items() | sort -%}
+{% for direction, lists in directions.items() | sort -%}
+{% for kind, name in lists.items() | sort %} {{ 'ipv6 ' if family == 'ipv6' else '' }}distribute-list {{ 'prefix ' if kind == 'prefix-list' else '' }}{{ name }} {{ direction }}{{ ' ' ~ interface if interface else '' }}
+{% endfor -%}
+{% endfor -%}
+{% endfor -%}
+{% endmacro -%}
+{% if babel is not none -%}
+{% set options = babel.get('options', {}) -%}
+router babel
+{% if 'diversity' in options %} babel diversity
+{% if 'factor' in options.diversity %} babel diversity-factor {{ options.diversity.factor | int }}
+{% endif -%}
+{% endif -%}
+{% for key in ('resend-delay', 'smoothing-half-life') -%}
+{% if key in options %} babel {{ key }} {{ options[key] | int }}
+{% endif -%}
+{% endfor -%}
+{% for name, settings in babel.get('interface', {}).items() | sort(case_sensitive=true) %} network {{ name }}
+{{ filters(settings, name) -}}
+{% endfor -%}
+{{ filters(babel) -}}
+{% for family, sources in babel.get('redistribute', {}).items() | sort -%}
+{% for source in sources | sort %} redistribute {{ family }} {{ 'ospf6' if source == 'ospfv3' else source }}
+{% endfor -%}
+{% endfor -%}
+exit
+{% for name, settings in babel.get('interface', {}).items() | sort(case_sensitive=true) -%}
+interface {{ name }}
+{% if 'type' in settings %} babel {{ settings.type }}
+{% endif -%}
+{% if 'split-horizon' in settings %} {{ 'no ' if 'disable' in settings['split-horizon'] else '' }}babel split-horizon
+{% endif -%}
+{% if 'channel' in settings %} babel channel {{ settings.channel if settings.channel in ('interfering', 'noninterfering') else settings.channel | int }}
+{% endif -%}
+{% for key, native in [('receive-cost', 'rxcost'), ('hello-interval', 'hello-interval'), ('update-interval', 'update-interval')] -%}
+{% if key in settings %} babel {{ native }} {{ settings[key] | int }}
+{% endif -%}
+{% endfor -%}
+{% set rtt = settings.get('rtt', {}) -%}
+{% if 'timestamps' in rtt %} babel enable-timestamps
+{% endif -%}
+{% for key, native in [('decay', 'rtt-decay'), ('minimum', 'rtt-min'), ('maximum', 'rtt-max'), ('max-penalty', 'max-rtt-penalty')] -%}
+{% if key in rtt %} babel {{ native }} {{ rtt[key] | int }}
+{% endif -%}
+{% endfor -%}
+exit
+{% endfor -%}
+{% endif -%}

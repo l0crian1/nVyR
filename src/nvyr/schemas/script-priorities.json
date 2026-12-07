@@ -261,6 +261,13 @@
     ]
   },
   {
+    "script": "babel",
+    "priority": 48,
+    "paths": [
+      "protocols babel"
+    ]
+  },
+  {
     "script": "rip",
     "priority": 48,
     "paths": [
