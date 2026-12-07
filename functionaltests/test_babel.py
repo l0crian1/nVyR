@@ -1,6 +1,7 @@
-"""Three Babel routers sharing no routing namespace or interfaces with the appliance."""
+"""Dual-stack Babel forwarding on isolated routers."""
 
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
+import json
 from pathlib import Path
 import shutil
 import uuid
@@ -8,31 +9,51 @@ import uuid
 from functionaltests.mpls_peer import processes
 from nvyr.config_scripts import protocols_babel
 from nvyr.helpers import frr_babel
-from nvyr.helpers.process import cmd, rc_cmd
+from nvyr.helpers.process import cmd
 from smoketests.support import wait_for
+
+
+IPV4 = ('-4', '198.18.90.1', '198.18.90.2', 32)
+IPV6 = ('-6', '2001:db8:90::1', '2001:db8:90::2', 128)
 
 
 def ip(node, *args):
     return cmd(['ip', '-n', node, *args])
 
 
-def check_path(node, device):
-    for family, source, destination, length in (
-        ('-4', '198.18.90.1', '198.18.90.2', '32'),
-        ('-6', '2001:db8:90::1', '2001:db8:90::2', '128'),
-    ):
-        prefix = destination + '/' + length
-        wait_for(lambda: ip(node, family, 'route', 'show', prefix, 'proto', 'babel'),
-                 lambda route: f'dev {device} ' in route + ' ', description=f'{prefix} via {device}', timeout=30)
-        ping = ['ip', 'netns', 'exec', node, 'ping', family, '-I', source, '-c', '1', '-W', '1', destination]
-        wait_for(lambda: rc_cmd(ping), lambda result: result[0] == 0,
-                 description=f'forwarding from {source} to {destination}', timeout=30)
+def babel_devices(node, family, prefix):
+    routes = json.loads(ip(node, family, '-j', 'route', 'show', 'exact', prefix, 'proto', 'babel'))
+    return [route.get('dev') for route in routes if route.get('type', 'unicast') == 'unicast']
 
 
-def test_dual_stack_reconvergence():
+def check_forwarding(path, families=(IPV4, IPV6)):
+    # Each link has the same port name at both ends. Check every hop of the
+    # echo request and reply in the kernel before using packets as evidence.
+    expected = {}
+    for family, source, destination, length in families:
+        for left, port, right in path:
+            expected[left, family, f'{destination}/{length}'] = [port]
+            expected[right, family, f'{source}/{length}'] = [port]
+
+    def devices():
+        return {key: babel_devices(*key) for key in expected}
+
+    wait_for(devices, lambda observed: observed == expected, description=f'Babel routes {expected}',
+             timeout=120, interval=1)
+    for family, source, destination, _ in families:
+        cmd(['ip', 'netns', 'exec', path[0][0], 'ping', family, '-I', source,
+             '-c', '3', '-i', '0.2', '-W', '1', destination])
+
+
+@contextmanager
+def babel_network(*, alternate_path=False):
     prefix = 'ba' + uuid.uuid4().hex[:8]
-    nodes = [prefix + letter for letter in 'abc']
-    links = [(0, 1, 'ab'), (0, 2, 'ac'), (1, 2, 'bc')]
+    nodes = [prefix + 'a', prefix + 'b']
+    links = [(0, 1, 'ab', 96)]
+    if alternate_path:
+        nodes.append(prefix + 'c')
+        links.extend([(0, 2, 'ac', 256), (1, 2, 'bc', 256)])
+
     directory = Path('/run/frr')
     with ExitStack() as cleanup:
         for number, node in enumerate(nodes, 1):
@@ -46,15 +67,15 @@ def test_dual_stack_reconvergence():
             cmd(['ip', 'netns', 'exec', node, 'sysctl', '-qw',
                  'net.ipv4.ip_forward=1', 'net.ipv6.conf.all.forwarding=1'])
 
-        for subnet, (left, right, port) in enumerate(links, 1):
+        for subnet, (left, right, port, _) in enumerate(links, 1):
             ip(nodes[left], 'link', 'add', port, 'type', 'veth', 'peer', 'name', port, 'netns', nodes[right])
             for address, node in enumerate((nodes[left], nodes[right]), 1):
                 ip(node, 'address', 'add', f'198.18.{subnet}.{address}/30', 'dev', port)
                 ip(node, 'link', 'set', port, 'up')
 
         for index, node in enumerate(nodes):
-            ports = {port: {'type': 'wired', 'hello-interval': '500', 'update-interval': '2000'}
-                     for left, right, port in links if index in (left, right)}
+            ports = {port: {'type': 'wired', 'receive-cost': str(cost)}
+                     for left, right, port, cost in links if index in (left, right)}
             settings = {'interface': ports, 'redistribute': {'ipv4': {'connected': {}}, 'ipv6': {'connected': {}}}}
             desired = protocols_babel.generate({'babel': settings}, None)
             native = frr_babel.adapter.replace('', desired)
@@ -63,19 +84,31 @@ def test_dual_stack_reconvergence():
             cleanup.callback(shutil.rmtree, directory / node)
             cleanup.enter_context(processes(directory / node, node, native, daemons=('zebra', 'babeld')))
 
-        check_path(nodes[0], 'ab')
-        # Keep carrier up. Babel must age out the neighbor and select the two-hop path.
-        for node in nodes[:2]:
-            cmd(['ip', 'netns', 'exec', node, 'tc', 'qdisc', 'add', 'dev', 'ab', 'root', 'netem', 'loss', '100%'])
-        check_path(nodes[0], 'ac')
+        yield nodes
 
-        # Apply an IPv6-only export filter while continuing to carry IPv4 over the same adjacency.
-        configure = ['vtysh', '--vty_socket', str(directory / nodes[1]), '-c', 'configure terminal']
+
+def test_dual_stack_reconvergence():
+    with babel_network(alternate_path=True) as (a, b, c):
+        check_forwarding([(a, 'ab', b)])
+
+        # Keep carrier up. Babel must age out the neighbor and select the two-hop path.
+        for node in (a, b):
+            cmd(['ip', 'netns', 'exec', node, 'tc', 'qdisc', 'add', 'dev', 'ab', 'root', 'netem', 'loss', '100%'])
+        check_forwarding([(a, 'ac', c), (c, 'bc', b)])
+
+
+def test_ipv6_export_filter_preserves_ipv4():
+    with babel_network() as (a, b):
+        path = [(a, 'ab', b)]
+        check_forwarding(path)
+
+        configure = ['vtysh', '--vty_socket', str(Path('/run/frr') / b), '-c', 'configure terminal']
         cmd([*configure, '-c', 'ipv6 prefix-list BABEL6 seq 10 deny 2001:db8:90::2/128',
              '-c', 'ipv6 prefix-list BABEL6 seq 20 permit ::/0 le 128', '-c', 'router babel',
              '-c', 'ipv6 distribute-list prefix BABEL6 out'])
-        wait_for(lambda: ip(nodes[0], '-6', 'route', 'show', '2001:db8:90::2/128'),
-                 lambda route: 'via ' not in route, description='withdrawal of filtered IPv6 route', timeout=45)
-        cmd(['ip', 'netns', 'exec', nodes[0], 'ping', '-4', '-I', '198.18.90.1', '-c', '1', '-W', '2', '198.18.90.2'])
+        wait_for(lambda: babel_devices(a, '-6', '2001:db8:90::2/128'), lambda devices: not devices,
+                 description='withdrawal of filtered IPv6 route', timeout=120, interval=1)
+        check_forwarding(path, families=(IPV4,))
+
         cmd([*configure, '-c', 'router babel', '-c', 'no ipv6 distribute-list prefix BABEL6 out'])
-        check_path(nodes[0], 'ac')
+        check_forwarding(path)
