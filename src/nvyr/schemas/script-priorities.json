@@ -128,6 +128,13 @@
     ]
   },
   {
+    "script": "geneve",
+    "priority": 13,
+    "paths": [
+      "interfaces geneve <name>"
+    ]
+  },
+  {
     "script": "ipsec",
     "priority": 13,
     "paths": [

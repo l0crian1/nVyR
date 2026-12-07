@@ -7,7 +7,7 @@ ROOT = ('interfaces', 'vxlan')
 
 
 def apply_after(effective):
-    return interfaces.source_interface_owners(effective, 'vxlan', ('tunnel',))
+    return interfaces.source_interface_owners(effective, 'vxlan', ('geneve', 'tunnel'))
 
 
 def get_config(context):

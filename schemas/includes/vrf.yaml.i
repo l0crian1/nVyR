@@ -21,6 +21,7 @@ vrf:
     - interfaces virtual-ethernet * vrf
     - interfaces virtual-ethernet * vif * vrf
     - interfaces vxlan * vrf
+    - interfaces geneve * vrf
     - interfaces wireguard * vrf
     - container network * vrf
   children: # vrf

@@ -7,7 +7,7 @@ import pytest
 from nvyr.config_scripts import (
     container, firewall, interface_ethernet, interface_dummy, interface_virtual_ethernet, interface_wireguard,
     interface_tunnel, interface_ipsec, interface_vti, vpn_ipsec, system_service_account,
-    interface_bridge, interface_bridge_ports, interface_vxlan, interface_bond, interface_loopback, interface_macsec, interface_macvlan, protocols_static, protocols_bgp, policy, logging,
+    interface_bridge, interface_bridge_ports, interface_geneve, interface_vxlan, interface_bond, interface_loopback, interface_macsec, interface_macvlan, protocols_static, protocols_bgp, policy, logging,
     service_ssh, service_dhcp, system_dns, system_login, system_hostname, system_configuration, system_ntp, system_cpu,
     system_qat, system_static_hosts, system_task, system_timezone, vrf, vrf_bind_to_all, evpn_vni, vrf_conntrack,
     protocols_ospf, protocols_ospfv3, protocols_rip, protocols_isis, protocols_babel, protocols_openfabric, protocols_mpls, protocols_ldp, service_dns_forwarding, service_lldp,
@@ -34,6 +34,7 @@ def test_bundled_owners_use_scripts_directly_without_lifecycle_recording():
         'virtual-ethernet': interface_virtual_ethernet,
         'bridge': interface_bridge,
         'bridge-ports': interface_bridge_ports,
+        'geneve': interface_geneve,
         'vxlan': interface_vxlan,
         'tunnel': interface_tunnel,
         'ipsec': interface_ipsec,

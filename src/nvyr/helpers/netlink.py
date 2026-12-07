@@ -17,7 +17,7 @@ import socket
 import time
 
 from nvyr.errors import RouterError, ValidationError
-from nvyr.helpers import dhcp6, dhcp_options, ip_tunnel, vrf_rules, interface_ip, macsec, vxlan
+from nvyr.helpers import dhcp6, dhcp_options, geneve, ip_tunnel, vrf_rules, interface_ip, macsec, vxlan
 
 log = logging.getLogger(__name__)
 
@@ -570,6 +570,40 @@ class Tunnel(LinkType):
         return super().configure(kernel, dict(spec, attributes=attrs), baseline) or changed
 
 
+class Geneve(LinkType):
+    virtual = True
+    kernel_kind = 'geneve'
+    keymap = LINK_KEYMAP | {'geneve': NetlinkKey('', ('NVYR_GENEVE_SETTINGS',))}
+
+    def validate(self, spec, links, previous=None):
+        options = spec['attributes'].get('geneve', {})
+        # The native link needs one fixed peer and its tunnel identifier.
+        if not isinstance(options, dict) or 'ID' not in options or ('REMOTE' in options) == ('REMOTE6' in options):
+            raise ValidationError(f"{spec['name']}: incomplete Geneve settings")
+        if previous:
+            fixed = geneve.immutable_change(previous['attributes']['geneve'], options)
+            if fixed:
+                raise ValidationError(f"{spec['name']}: {fixed} cannot change in place; delete and commit "
+                                      "the interface before recreating it")
+
+    def create(self, kernel, spec):
+        from nvyr.helpers import geneve_netlink
+        geneve_netlink.write(kernel.ipr, spec['attributes']['geneve'], name=spec['name'])
+
+    def snapshot(self, kernel, spec, device):
+        return read_attributes(device['message'], LINK_KEYMAP)
+
+    def configure(self, kernel, spec, baseline):
+        from nvyr.helpers import geneve_netlink
+        attrs = dict(spec['attributes'])
+        device = kernel.device(spec['name'])
+        changes = geneve.changes(geneve_netlink.attributes(device['message']), attrs.pop('geneve'))
+        if changes:
+            geneve_netlink.write(kernel.ipr, changes, index=device['index'])
+            kernel.refresh(spec['name'])
+        return super().configure(kernel, dict(spec, attributes=attrs), baseline) or bool(changes)
+
+
 class VXLAN(LinkType):
     virtual = True
     kernel_kind = 'vxlan'
@@ -726,7 +760,7 @@ class Bridge(LinkType):
 
 TYPES = {'ethernet': LinkType(), 'dummy': Dummy(), 'loopback': Loopback(), 'vrf': VRF(),
          'virtual-ethernet': VirtualEthernet(), 'vlan': VLAN(), 'bridge': Bridge(), 'bond': Bond(),
-         'wireguard': WireGuard(), 'macsec': Macsec(), 'macvlan': Macvlan(), 'vxlan': VXLAN(),
+         'wireguard': WireGuard(), 'macsec': Macsec(), 'macvlan': Macvlan(), 'vxlan': VXLAN(), 'geneve': Geneve(),
          **{kind: IPsecLink(kind) for kind in ('xfrm', 'vti', 'vti6')},
          **{kind: Tunnel(kind) for kind in ip_tunnel.KINDS}}
 

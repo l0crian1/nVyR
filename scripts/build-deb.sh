@@ -123,6 +123,7 @@ chmod 0755 "$stage/usr/bin/nvyr-interface-naming"
 install -m 0644 "$repository/packaging/nvyr-interface-naming.service" "$stage/usr/lib/systemd/system/nvyr-interface-naming.service"
 install -D -m 0644 "$repository/packaging/70-nvyr-ethernet.rules" "$stage/usr/lib/udev/rules.d/70-nvyr-ethernet.rules"
 install -D -m 0644 "$repository/packaging/10-nvyr-ethernet.link" "$stage/usr/lib/systemd/network/10-nvyr-ethernet.link"
+install -D -m 0644 "$repository/packaging/10-nvyr-geneve.link" "$stage/usr/lib/systemd/network/10-nvyr-geneve.link"
 
 for entry in 'nvyr-kernel-settings nvyr.helpers.kernel_settings main' 'nvyr-netlinkd nvyr.netlink_daemon main' 'nvyr-dhcp6 nvyr.helpers.dhcp6 client_main' 'nvyr-dhcp6-hook nvyr.helpers.dhcp6 hook_main' 'nvyr-dhcp4 nvyr.helpers.dhcp client_main' 'nvyr-dhcp4-hook nvyr.helpers.dhcp hook_main' 'nvyr-kea nvyr.helpers.kea main' 'nvyr-dhcp-hosts nvyr.helpers.dhcp_hosts main' 'nvyr-logging nvyr.helpers.logging_runtime main'; do
     set -- $entry

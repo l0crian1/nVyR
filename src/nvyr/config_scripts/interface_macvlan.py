@@ -9,7 +9,7 @@ ROOT = ('interfaces', 'macvlan')
 
 
 def apply_after(effective):
-    return interfaces.source_interface_owners(effective, 'macvlan', ('vxlan', 'tunnel'))
+    return interfaces.source_interface_owners(effective, 'macvlan', ('geneve', 'vxlan', 'tunnel'))
 
 
 def get_config(context):

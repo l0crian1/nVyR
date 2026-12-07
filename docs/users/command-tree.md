@@ -8422,6 +8422,77 @@ set
 │   │   │   ├── mtu <1280-65535>
 │   │   │   └── vrf <name>
 │   │   └── vrf <name>
+│   ├── geneve <geneveN>
+│   │   ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
+│   │   ├── checksum
+│   │   │   ├── ipv4 <enable|disable>
+│   │   │   ├── ipv6-zero-receive
+│   │   │   └── ipv6-zero-transmit
+│   │   ├── description <text>
+│   │   ├── destination-port <1-65535>
+│   │   ├── disable
+│   │   ├── dont-fragment <unset|set|inherit>
+│   │   ├── flow-label <0-1048575>
+│   │   ├── ip
+│   │   │   ├── accept-local
+│   │   │   ├── arp-accept <disable|enable|same-subnet>
+│   │   │   ├── arp-announce <any|subnet|best-local>
+│   │   │   ├── arp-cache-timeout <duration>
+│   │   │   ├── arp-entry <x.x.x.x>
+│   │   │   │   ├── description <text>
+│   │   │   │   └── mac-address <xx:xx:xx:xx:xx:xx>
+│   │   │   ├── arp-filter <enable|disable>
+│   │   │   ├── arp-ignore <0|1|2|3|8>
+│   │   │   ├── arp-notify <enable|disable>
+│   │   │   ├── arp-proxy <enable|disable>
+│   │   │   ├── arp-proxy-pvlan <enable|disable>
+│   │   │   ├── arp-retransmit-interval <duration>
+│   │   │   ├── arp-stale-time <duration>
+│   │   │   ├── directed-broadcast <enable|disable>
+│   │   │   ├── disable-forwarding
+│   │   │   ├── log-martians <enable|disable>
+│   │   │   ├── promote-secondaries
+│   │   │   ├── receive-redirects <enable|disable>
+│   │   │   ├── route-localnet
+│   │   │   ├── send-redirects <enable|disable>
+│   │   │   └── source-route <enable|disable>
+│   │   ├── ipv6
+│   │   │   ├── accept-router-advertisements
+│   │   │   ├── address-generation <eui64|stable-privacy>
+│   │   │   ├── autoconf
+│   │   │   ├── disable
+│   │   │   ├── duplicate-address-detection
+│   │   │   │   ├── disable
+│   │   │   │   └── probes <number>
+│   │   │   ├── eui64 <address>
+│   │   │   ├── hop-limit <number>
+│   │   │   ├── interface-identifier <address>
+│   │   │   ├── link-local-address <address>
+│   │   │   ├── maximum-autoconf-addresses <number>
+│   │   │   ├── neighbor <h:h::h>
+│   │   │   │   ├── description <text>
+│   │   │   │   └── mac-address <xx:xx:xx:xx:xx:xx>
+│   │   │   ├── neighbor-reachable-time <duration>
+│   │   │   ├── neighbor-retransmit-interval <duration>
+│   │   │   ├── neighbor-stale-time <duration>
+│   │   │   ├── no-default-link-local
+│   │   │   ├── no-default-route
+│   │   │   ├── no-ra-mtu
+│   │   │   ├── proxy-ndp
+│   │   │   ├── receive-redirects <enable|disable>
+│   │   │   ├── source-route <disable|routing-header-2>
+│   │   │   └── temporary-addresses <disable|prefer-public|prefer-temporary>
+│   │   ├── link-group <0-4294967295>
+│   │   ├── mac <xx:xx:xx:xx:xx:xx>
+│   │   ├── mtu <1280-65535>
+│   │   ├── remote-address <address>
+│   │   ├── source-port
+│   │   │   ├── maximum <1-65535>
+│   │   │   └── minimum <1-65535>
+│   │   ├── tos <inherit|0-255>
+│   │   ├── ttl <auto|inherit|1-255>
+│   │   ├── vni <0-16777215>
+│   │   └── vrf <name>
 │   ├── ipsec <ipsecN>
 │   │   ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
 │   │   ├── description <text>
@@ -16048,6 +16119,7 @@ operational mode
 │   │   │   ├── queues
 │   │   │   ├── statistics
 │   │   │   └── transceiver
+│   │   ├── geneve [<geneveN>]
 │   │   ├── hardware-statistics
 │   │   ├── ipsec [<ipsecN>]
 │   │   │   ├── detail

@@ -15,6 +15,7 @@ interfaces:
     - file: operational/bridge.yaml.i
     - file: operational/bond.yaml.i
     - file: operational/vxlan.yaml.i
+    - file: operational/geneve.yaml.i
     - file: operational/tunnel.yaml.i
     - file: operational/ipsec-interface.yaml.i
     - file: operational/vti-interface.yaml.i

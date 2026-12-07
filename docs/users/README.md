@@ -15,6 +15,7 @@ Configure and operate nVyR. For implementation and maintenance, use the
 
 - [Interface configuration](interfaces.md)
 - [Bridge interfaces](bridges.md)
+- [Geneve interfaces](geneve.md)
 - [VXLAN interfaces and VLAN-to-VNI mappings](vxlan.md)
 - [GRE, GRETAP and IP-in-IP tunnel interfaces](tunnels.md)
 - [Bond interfaces and LACP](bonds.md)

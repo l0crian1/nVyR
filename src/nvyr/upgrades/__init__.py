@@ -11,7 +11,7 @@ STEPS = dict.fromkeys((
     'evpn-vni', 'firewall', 'isis', 'ldp', 'lldp', 'logging', 'login', 'loopback',
     'macsec', 'macvlan', 'mpls', 'ntp', 'openfabric', 'ospf', 'ospfv3', 'policy', 'rip', 'ripng',
     'ssh', 'static', 'static-host-mapping', 'system', 'task', 'time-zone', 'tunnel',
-    'virtual-ethernet', 'vrf', 'vrf_conntrack', 'vxlan', 'wireguard',
+    'geneve', 'virtual-ethernet', 'vrf', 'vrf_conntrack', 'vxlan', 'wireguard',
 ), ())
 STEPS['container'] = (rename_host_interfaces,)
 

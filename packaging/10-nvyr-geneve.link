@@ -1,0 +1,9 @@
+[Match]
+Kind=geneve
+OriginalName=geneve[0-9]*
+
+[Link]
+# netlinkd records the kernel MAC at creation and applies the configured MAC.
+# A later udev assignment would invalidate the recorded baseline on a live link.
+NamePolicy=keep
+MACAddressPolicy=none

@@ -1067,8 +1067,16 @@ def check_tunnel_forwarding(options):
         cmd(['ip', 'vrf', 'exec', 'BOOTRIGHT', 'ping', '-I', left, '-c', '2', '-W', '2', destination])
 
 
+def check_geneve(options):
+    assert_link('geneve975', kind='geneve', master='BOOTRIGHT', up=True)
+    device, = json.loads(cmd(['geneve.nvyr.op', 'show', '--interface', 'geneve975', '--raw']))
+    settings = device['options']
+    assert_equal((settings['REMOTE'], settings['ID'], settings['PORT'], settings['PORT_RANGE']),
+                 ('198.18.192.1', 1975, 6081, [39000, 39031]))
+
+
 CHECKS = (
-    check_tunnel_forwarding,
+    check_geneve, check_tunnel_forwarding,
     check_macsec,
     check_ipsec,
     check_evpn,

@@ -14847,6 +14847,41 @@
                 }
               }
             },
+            "geneve": {
+              "kind": "tag_node",
+              "optional_value": true,
+              "description": "Geneve interfaces and effective tunnel settings",
+              "command": {
+                "argv": [
+                  "geneve.nvyr.op",
+                  "show",
+                  "--interface",
+                  "@4"
+                ]
+              },
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "geneve[0-9]+"
+                    }
+                  }
+                }
+              },
+              "suggestors": [
+                {
+                  "name": "interfaces",
+                  "args": {
+                    "prefix": "geneve"
+                  }
+                }
+              ],
+              "hints": {
+                "geneveN": "Geneve interface name"
+              }
+            },
             "tunnel": {
               "kind": "tag_node",
               "optional_value": true,

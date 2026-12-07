@@ -12,3 +12,7 @@ set interfaces tunnel tun977 vrf BOOTRIGHT address 198.18.216.1/30
 set interfaces tunnel tun978 encapsulation ipip mode any
 set interfaces tunnel tun978 source-address 198.18.209.2 remote-address 198.18.209.1 source-interface veth997.195
 set interfaces tunnel tun978 vrf BOOTLEFT address 198.18.216.2/30
+
+# The overlay belongs to BOOTRIGHT; the peer route uses the default domain.
+set interfaces geneve geneve975 vni 1975 remote-address 198.18.192.1 vrf BOOTRIGHT
+set interfaces geneve geneve975 source-port minimum 39000 maximum 39031

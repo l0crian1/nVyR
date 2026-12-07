@@ -24,6 +24,7 @@ INTF_TYPES = {
     'macsec': 'macsec',
     'macvlan': 'macvlan',
     'vxlan': 'vxlan',
+    'geneve': 'geneve',
 }
 
 

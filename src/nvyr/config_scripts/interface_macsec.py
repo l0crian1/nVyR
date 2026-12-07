@@ -6,7 +6,7 @@ from nvyr.tree import lookup
 
 
 def apply_after(effective):
-    return interfaces.source_interface_owners(effective, 'macsec', ('tunnel',))
+    return interfaces.source_interface_owners(effective, 'macsec', ('geneve', 'tunnel'))
 
 
 def get_config(context):
