@@ -83,7 +83,7 @@ def test_ipv4_over_ipv6_gateway_and_default_omission(controller, engine, session
     'interface eth0 tag 0', 'blackhole tag 4294967296',
     'reject distance 256', 'next-hop 198.51.100.1 interface bad/name',
     'next-hop 198.51.100.1 vrf bad/name', 'next-hop 198.51.100.1 next-hop-vrf BLUE',
-    'next-hop 198.51.100.1 bfd', 'blackhole weight 10',
+    'next-hop 198.51.100.1 bfd source-address invalid', 'blackhole weight 10',
     'source-specific from 2001:db8::/64 reject',
 ])
 def test_invalid_or_out_of_scope_schema_values(controller, session, suffix):

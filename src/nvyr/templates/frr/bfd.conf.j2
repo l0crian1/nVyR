@@ -1,0 +1,12 @@
+bfd
+{% for name, settings in profiles.items() | sort(case_sensitive=true) %} profile {{ name }}
+{% for command in bfd_settings_commands(settings) %}  {{ command }}
+{% endfor %} exit
+{% endfor -%}
+{% for vrf, peers in peers.items() | sort(case_sensitive=true) -%}
+{% for settings in peers.values() %} {{ bfd_peer_header(settings, vrf) }}
+{% for command in bfd_settings_commands(settings) %}  {{ command }}
+{% endfor %} exit
+{% endfor -%}
+{% endfor -%}
+exit

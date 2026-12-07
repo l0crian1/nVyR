@@ -23157,6 +23157,318 @@
               "kind": "node",
               "description": "Routing protocols in this VRF",
               "children": {
+                "bfd": {
+                  "kind": "node",
+                  "description": "Bidirectional Forwarding Detection",
+                  "anchor": true,
+                  "children": {
+                    "peer": {
+                      "kind": "tag_node",
+                      "description": "Explicit BFD peer",
+                      "anchor": true,
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "name": "Explicit BFD peer"
+                      },
+                      "children": {
+                        "transmit-interval": {
+                          "kind": "leaf_node",
+                          "description": "Desired control transmit interval in milliseconds",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 10,
+                                  "maximum": 4294967
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "10-4294967": "Desired control transmit interval in milliseconds"
+                          }
+                        },
+                        "receive-interval": {
+                          "kind": "leaf_node",
+                          "description": "Minimum control receive interval in milliseconds",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 10,
+                                  "maximum": 4294967
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "10-4294967": "Minimum control receive interval in milliseconds"
+                          }
+                        },
+                        "detect-multiplier": {
+                          "kind": "leaf_node",
+                          "description": "Missed control packets before detection",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 1,
+                                  "maximum": 255
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "1-255": "Missed control packets before detection"
+                          }
+                        },
+                        "minimum-ttl": {
+                          "kind": "leaf_node",
+                          "description": "Minimum accepted multihop packet TTL",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 1,
+                                  "maximum": 254
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "1-254": "Minimum accepted multihop packet TTL"
+                          }
+                        },
+                        "passive": {
+                          "kind": "leaf_node",
+                          "description": "Wait for the remote peer to initiate BFD",
+                          "valueless": true
+                        },
+                        "log-session-changes": {
+                          "kind": "leaf_node",
+                          "description": "Log session state transitions",
+                          "valueless": true
+                        },
+                        "disable": {
+                          "kind": "leaf_node",
+                          "description": "Administratively shut down the BFD session",
+                          "valueless": true
+                        },
+                        "echo": {
+                          "kind": "node",
+                          "description": "Enable echo mode",
+                          "anchor": true,
+                          "children": {
+                            "transmit-interval": {
+                              "kind": "leaf_node",
+                              "description": "Desired echo transmit interval in milliseconds",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 10,
+                                      "maximum": 4294967
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "10-4294967": "Desired echo transmit interval in milliseconds"
+                              }
+                            },
+                            "receive-interval": {
+                              "kind": "leaf_node",
+                              "description": "Minimum echo receive interval in milliseconds",
+                              "validators": {
+                                "mode": "OR",
+                                "checks": {
+                                  "list": {
+                                    "name": "list",
+                                    "args": {
+                                      "values": "disabled"
+                                    }
+                                  },
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 10,
+                                      "maximum": 4294967
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "10-4294967": "Minimum echo receive interval in milliseconds"
+                              },
+                              "choices": {
+                                "disabled": "Advertise no echo receive capability"
+                              }
+                            }
+                          }
+                        },
+                        "authentication": {
+                          "kind": "node",
+                          "description": "Authenticate BFD control packets",
+                          "anchor": true,
+                          "children": {
+                            "key-chain": {
+                              "kind": "leaf_node",
+                              "description": "Authentication keychain",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "name": "Authentication keychain"
+                              },
+                              "depends": "policy-key-chain",
+                              "reapply-on-change": [
+                                "key"
+                              ],
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "policy key-chain"
+                                  }
+                                }
+                              ]
+                            },
+                            "meticulous": {
+                              "kind": "leaf_node",
+                              "description": "Increment the sequence number on every packet",
+                              "valueless": true
+                            }
+                          }
+                        },
+                        "remote-address": {
+                          "kind": "leaf_node",
+                          "description": "Remote BFD address",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "inet-address": {
+                                "name": "inet-address"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "address": "Remote BFD address"
+                          },
+                          "strip_kind": "ip"
+                        },
+                        "local-address": {
+                          "kind": "leaf_node",
+                          "description": "Local BFD address",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "inet-address": {
+                                "name": "inet-address"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "address": "Local BFD address"
+                          },
+                          "strip_kind": "ip"
+                        },
+                        "interface": {
+                          "kind": "leaf_node",
+                          "description": "Interface for a single-hop peer",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "[A-Za-z_][A-Za-z0-9_.:-]{0,14}"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "interface": "Interface for a single-hop peer"
+                          },
+                          "depends": "interface",
+                          "suggestors": [
+                            {
+                              "name": "interfaces"
+                            }
+                          ]
+                        },
+                        "multihop": {
+                          "kind": "leaf_node",
+                          "description": "Use multihop BFD",
+                          "valueless": true
+                        },
+                        "profile": {
+                          "kind": "leaf_node",
+                          "description": "BFD session profile",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "name": "BFD session profile"
+                          },
+                          "depends": "bfd-profile",
+                          "suggestors": [
+                            {
+                              "name": "config-path",
+                              "args": {
+                                "path": "protocols bfd profile"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "script": {
+                    "name": "bfd",
+                    "priority": 39,
+                    "register": {
+                      "vrf": {
+                        "tag": "name"
+                      }
+                    }
+                  }
+                },
                 "static": {
                   "kind": "node",
                   "description": "Static routes managed by FRR",
@@ -23577,6 +23889,61 @@
                             "x:x:x:x:x:x": "IPv6 next-hop address"
                           },
                           "children": {
+                            "bfd": {
+                              "kind": "node",
+                              "description": "Enable BFD failure detection",
+                              "anchor": true,
+                              "children": {
+                                "profile": {
+                                  "kind": "leaf_node",
+                                  "description": "BFD session profile",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "regex": {
+                                        "name": "regex",
+                                        "args": {
+                                          "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "name": "BFD session profile"
+                                  },
+                                  "depends": "bfd-profile",
+                                  "suggestors": [
+                                    {
+                                      "name": "config-path",
+                                      "args": {
+                                        "path": "protocols bfd profile"
+                                      }
+                                    }
+                                  ]
+                                },
+                                "source-address": {
+                                  "kind": "leaf_node",
+                                  "description": "Local address of the BFD session",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "inet-address": {
+                                        "name": "inet-address"
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "address": "Local address of the BFD session"
+                                  },
+                                  "strip_kind": "ip"
+                                },
+                                "multihop": {
+                                  "kind": "leaf_node",
+                                  "description": "Monitor a multihop next hop",
+                                  "valueless": true
+                                }
+                              }
+                            },
                             "description": {
                               "kind": "leaf_node",
                               "strip_kind": "private",
@@ -24155,6 +24522,61 @@
                             "x:x:x:x:x:x": "IPv6 next-hop address"
                           },
                           "children": {
+                            "bfd": {
+                              "kind": "node",
+                              "description": "Enable BFD failure detection",
+                              "anchor": true,
+                              "children": {
+                                "profile": {
+                                  "kind": "leaf_node",
+                                  "description": "BFD session profile",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "regex": {
+                                        "name": "regex",
+                                        "args": {
+                                          "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "name": "BFD session profile"
+                                  },
+                                  "depends": "bfd-profile",
+                                  "suggestors": [
+                                    {
+                                      "name": "config-path",
+                                      "args": {
+                                        "path": "protocols bfd profile"
+                                      }
+                                    }
+                                  ]
+                                },
+                                "source-address": {
+                                  "kind": "leaf_node",
+                                  "description": "Local address of the BFD session",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "inet-address": {
+                                        "name": "inet-address"
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "address": "Local address of the BFD session"
+                                  },
+                                  "strip_kind": "ip"
+                                },
+                                "multihop": {
+                                  "kind": "leaf_node",
+                                  "description": "Monitor a multihop next hop",
+                                  "valueless": true
+                                }
+                              }
+                            },
                             "description": {
                               "kind": "leaf_node",
                               "strip_kind": "private",
@@ -24734,6 +25156,61 @@
                                     "x:x:x:x:x:x": "IPv6 next-hop address"
                                   },
                                   "children": {
+                                    "bfd": {
+                                      "kind": "node",
+                                      "description": "Enable BFD failure detection",
+                                      "anchor": true,
+                                      "children": {
+                                        "profile": {
+                                          "kind": "leaf_node",
+                                          "description": "BFD session profile",
+                                          "validators": {
+                                            "mode": "AND",
+                                            "checks": {
+                                              "regex": {
+                                                "name": "regex",
+                                                "args": {
+                                                  "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "hints": {
+                                            "name": "BFD session profile"
+                                          },
+                                          "depends": "bfd-profile",
+                                          "suggestors": [
+                                            {
+                                              "name": "config-path",
+                                              "args": {
+                                                "path": "protocols bfd profile"
+                                              }
+                                            }
+                                          ]
+                                        },
+                                        "source-address": {
+                                          "kind": "leaf_node",
+                                          "description": "Local address of the BFD session",
+                                          "validators": {
+                                            "mode": "AND",
+                                            "checks": {
+                                              "inet-address": {
+                                                "name": "inet-address"
+                                              }
+                                            }
+                                          },
+                                          "hints": {
+                                            "address": "Local address of the BFD session"
+                                          },
+                                          "strip_kind": "ip"
+                                        },
+                                        "multihop": {
+                                          "kind": "leaf_node",
+                                          "description": "Monitor a multihop next hop",
+                                          "valueless": true
+                                        }
+                                      }
+                                    },
                                     "description": {
                                       "kind": "leaf_node",
                                       "strip_kind": "private",
@@ -25035,6 +25512,71 @@
                         "name": "Peer-group name"
                       },
                       "children": {
+                        "bfd": {
+                          "kind": "node",
+                          "description": "Enable BFD failure detection",
+                          "anchor": true,
+                          "children": {
+                            "profile": {
+                              "kind": "leaf_node",
+                              "description": "BFD session profile",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "name": "BFD session profile"
+                              },
+                              "depends": "bfd-profile",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "protocols bfd profile"
+                                  }
+                                }
+                              ]
+                            },
+                            "strict": {
+                              "kind": "node",
+                              "description": "Require BFD for BGP session establishment",
+                              "anchor": true,
+                              "children": {
+                                "hold-time": {
+                                  "kind": "leaf_node",
+                                  "description": "Time in seconds before closing BGP on BFD failure",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "integer-range": {
+                                        "name": "integer-range",
+                                        "args": {
+                                          "minimum": 1,
+                                          "maximum": 4294967295
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "1-4294967295": "Time in seconds before closing BGP on BFD failure"
+                                  }
+                                }
+                              }
+                            },
+                            "check-control-plane-failure": {
+                              "kind": "leaf_node",
+                              "description": "Check the BFD control-plane independent flag during graceful restart",
+                              "valueless": true
+                            }
+                          }
+                        },
                         "remote-as": {
                           "kind": "leaf_node",
                           "description": "Remote autonomous system number or relationship",
@@ -27015,6 +27557,71 @@
                         "interface": "Interface for an unnumbered peer"
                       },
                       "children": {
+                        "bfd": {
+                          "kind": "node",
+                          "description": "Enable BFD failure detection",
+                          "anchor": true,
+                          "children": {
+                            "profile": {
+                              "kind": "leaf_node",
+                              "description": "BFD session profile",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "name": "BFD session profile"
+                              },
+                              "depends": "bfd-profile",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "protocols bfd profile"
+                                  }
+                                }
+                              ]
+                            },
+                            "strict": {
+                              "kind": "node",
+                              "description": "Require BFD for BGP session establishment",
+                              "anchor": true,
+                              "children": {
+                                "hold-time": {
+                                  "kind": "leaf_node",
+                                  "description": "Time in seconds before closing BGP on BFD failure",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "integer-range": {
+                                        "name": "integer-range",
+                                        "args": {
+                                          "minimum": 1,
+                                          "maximum": 4294967295
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "1-4294967295": "Time in seconds before closing BGP on BFD failure"
+                                  }
+                                }
+                              }
+                            },
+                            "check-control-plane-failure": {
+                              "kind": "leaf_node",
+                              "description": "Check the BFD control-plane independent flag during graceful restart",
+                              "valueless": true
+                            }
+                          }
+                        },
                         "remote-as": {
                           "kind": "leaf_node",
                           "description": "Remote autonomous system number or relationship",
@@ -34596,6 +35203,45 @@
                         "interface": "Interface participating in OSPF"
                       },
                       "children": {
+                        "bfd": {
+                          "kind": "node",
+                          "description": "Enable BFD failure detection",
+                          "anchor": true,
+                          "children": {
+                            "profile": {
+                              "kind": "leaf_node",
+                              "description": "BFD session profile",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "name": "BFD session profile"
+                              },
+                              "depends": "bfd-profile",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "protocols bfd profile"
+                                  }
+                                }
+                              ]
+                            },
+                            "quick": {
+                              "kind": "leaf_node",
+                              "description": "Keep BFD active during OSPF neighbor establishment",
+                              "valueless": true
+                            }
+                          }
+                        },
                         "area": {
                           "kind": "leaf_node",
                           "description": "Area assigned to this interface",
@@ -36820,6 +37466,40 @@
                         "interface": "Interface participating in OSPF"
                       },
                       "children": {
+                        "bfd": {
+                          "kind": "node",
+                          "description": "Enable BFD failure detection",
+                          "anchor": true,
+                          "children": {
+                            "profile": {
+                              "kind": "leaf_node",
+                              "description": "BFD session profile",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "name": "BFD session profile"
+                              },
+                              "depends": "bfd-profile",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "protocols bfd profile"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
                         "area": {
                           "kind": "leaf_node",
                           "description": "Area assigned to this interface",
@@ -39105,6 +39785,40 @@
                       "description": "Participating interface",
                       "anchor": true,
                       "children": {
+                        "bfd": {
+                          "kind": "node",
+                          "description": "Enable BFD failure detection",
+                          "anchor": true,
+                          "children": {
+                            "profile": {
+                              "kind": "leaf_node",
+                              "description": "BFD session profile",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "name": "BFD session profile"
+                              },
+                              "depends": "bfd-profile",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "protocols bfd profile"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
                         "address-family": {
                           "kind": "leaf_node",
                           "description": "Address family carried on this interface",
@@ -39436,6 +40150,40 @@
                   "description": "RIPv1 and RIPv2 IPv4 routing",
                   "anchor": true,
                   "children": {
+                    "bfd": {
+                      "kind": "node",
+                      "description": "RIP BFD settings",
+                      "anchor": true,
+                      "children": {
+                        "default-profile": {
+                          "kind": "leaf_node",
+                          "description": "BFD session profile",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "name": "BFD session profile"
+                          },
+                          "depends": "bfd-profile",
+                          "suggestors": [
+                            {
+                              "name": "config-path",
+                              "args": {
+                                "path": "protocols bfd profile"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
                     "network": {
                       "kind": "leaf_node",
                       "description": "Enable RIP on interfaces within this network",
@@ -39471,6 +40219,40 @@
                         "interface": "Interface participating in RIP"
                       },
                       "children": {
+                        "bfd": {
+                          "kind": "node",
+                          "description": "Enable BFD failure detection",
+                          "anchor": true,
+                          "children": {
+                            "profile": {
+                              "kind": "leaf_node",
+                              "description": "BFD session profile",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "name": "BFD session profile"
+                              },
+                              "depends": "bfd-profile",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "protocols bfd profile"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
                         "passive": {
                           "kind": "node",
                           "description": "Receive updates without sending them",
@@ -161877,6 +162659,525 @@
             ]
           }
         },
+        "bfd": {
+          "kind": "node",
+          "description": "Bidirectional Forwarding Detection",
+          "anchor": true,
+          "children": {
+            "profile": {
+              "kind": "tag_node",
+              "description": "Reusable BFD session settings",
+              "anchor": true,
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "name": "Reusable BFD session settings"
+              },
+              "children": {
+                "transmit-interval": {
+                  "kind": "leaf_node",
+                  "description": "Desired control transmit interval in milliseconds",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 10,
+                          "maximum": 4294967
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "10-4294967": "Desired control transmit interval in milliseconds"
+                  }
+                },
+                "receive-interval": {
+                  "kind": "leaf_node",
+                  "description": "Minimum control receive interval in milliseconds",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 10,
+                          "maximum": 4294967
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "10-4294967": "Minimum control receive interval in milliseconds"
+                  }
+                },
+                "detect-multiplier": {
+                  "kind": "leaf_node",
+                  "description": "Missed control packets before detection",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 255
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "1-255": "Missed control packets before detection"
+                  }
+                },
+                "minimum-ttl": {
+                  "kind": "leaf_node",
+                  "description": "Minimum accepted multihop packet TTL",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 254
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "1-254": "Minimum accepted multihop packet TTL"
+                  }
+                },
+                "passive": {
+                  "kind": "leaf_node",
+                  "description": "Wait for the remote peer to initiate BFD",
+                  "valueless": true
+                },
+                "log-session-changes": {
+                  "kind": "leaf_node",
+                  "description": "Log session state transitions",
+                  "valueless": true
+                },
+                "disable": {
+                  "kind": "leaf_node",
+                  "description": "Administratively shut down the BFD session",
+                  "valueless": true
+                },
+                "echo": {
+                  "kind": "node",
+                  "description": "Enable echo mode",
+                  "anchor": true,
+                  "children": {
+                    "transmit-interval": {
+                      "kind": "leaf_node",
+                      "description": "Desired echo transmit interval in milliseconds",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 10,
+                              "maximum": 4294967
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "10-4294967": "Desired echo transmit interval in milliseconds"
+                      }
+                    },
+                    "receive-interval": {
+                      "kind": "leaf_node",
+                      "description": "Minimum echo receive interval in milliseconds",
+                      "validators": {
+                        "mode": "OR",
+                        "checks": {
+                          "list": {
+                            "name": "list",
+                            "args": {
+                              "values": "disabled"
+                            }
+                          },
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 10,
+                              "maximum": 4294967
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "10-4294967": "Minimum echo receive interval in milliseconds"
+                      },
+                      "choices": {
+                        "disabled": "Advertise no echo receive capability"
+                      }
+                    }
+                  }
+                },
+                "authentication": {
+                  "kind": "node",
+                  "description": "Authenticate BFD control packets",
+                  "anchor": true,
+                  "children": {
+                    "key-chain": {
+                      "kind": "leaf_node",
+                      "description": "Authentication keychain",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "name": "Authentication keychain"
+                      },
+                      "depends": "policy-key-chain",
+                      "reapply-on-change": [
+                        "key"
+                      ],
+                      "suggestors": [
+                        {
+                          "name": "config-path",
+                          "args": {
+                            "path": "policy key-chain"
+                          }
+                        }
+                      ]
+                    },
+                    "meticulous": {
+                      "kind": "leaf_node",
+                      "description": "Increment the sequence number on every packet",
+                      "valueless": true
+                    }
+                  }
+                }
+              },
+              "dependency": "bfd-profile"
+            },
+            "peer": {
+              "kind": "tag_node",
+              "description": "Explicit BFD peer",
+              "anchor": true,
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "name": "Explicit BFD peer"
+              },
+              "children": {
+                "transmit-interval": {
+                  "kind": "leaf_node",
+                  "description": "Desired control transmit interval in milliseconds",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 10,
+                          "maximum": 4294967
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "10-4294967": "Desired control transmit interval in milliseconds"
+                  }
+                },
+                "receive-interval": {
+                  "kind": "leaf_node",
+                  "description": "Minimum control receive interval in milliseconds",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 10,
+                          "maximum": 4294967
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "10-4294967": "Minimum control receive interval in milliseconds"
+                  }
+                },
+                "detect-multiplier": {
+                  "kind": "leaf_node",
+                  "description": "Missed control packets before detection",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 255
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "1-255": "Missed control packets before detection"
+                  }
+                },
+                "minimum-ttl": {
+                  "kind": "leaf_node",
+                  "description": "Minimum accepted multihop packet TTL",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 254
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "1-254": "Minimum accepted multihop packet TTL"
+                  }
+                },
+                "passive": {
+                  "kind": "leaf_node",
+                  "description": "Wait for the remote peer to initiate BFD",
+                  "valueless": true
+                },
+                "log-session-changes": {
+                  "kind": "leaf_node",
+                  "description": "Log session state transitions",
+                  "valueless": true
+                },
+                "disable": {
+                  "kind": "leaf_node",
+                  "description": "Administratively shut down the BFD session",
+                  "valueless": true
+                },
+                "echo": {
+                  "kind": "node",
+                  "description": "Enable echo mode",
+                  "anchor": true,
+                  "children": {
+                    "transmit-interval": {
+                      "kind": "leaf_node",
+                      "description": "Desired echo transmit interval in milliseconds",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 10,
+                              "maximum": 4294967
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "10-4294967": "Desired echo transmit interval in milliseconds"
+                      }
+                    },
+                    "receive-interval": {
+                      "kind": "leaf_node",
+                      "description": "Minimum echo receive interval in milliseconds",
+                      "validators": {
+                        "mode": "OR",
+                        "checks": {
+                          "list": {
+                            "name": "list",
+                            "args": {
+                              "values": "disabled"
+                            }
+                          },
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 10,
+                              "maximum": 4294967
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "10-4294967": "Minimum echo receive interval in milliseconds"
+                      },
+                      "choices": {
+                        "disabled": "Advertise no echo receive capability"
+                      }
+                    }
+                  }
+                },
+                "authentication": {
+                  "kind": "node",
+                  "description": "Authenticate BFD control packets",
+                  "anchor": true,
+                  "children": {
+                    "key-chain": {
+                      "kind": "leaf_node",
+                      "description": "Authentication keychain",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "name": "Authentication keychain"
+                      },
+                      "depends": "policy-key-chain",
+                      "reapply-on-change": [
+                        "key"
+                      ],
+                      "suggestors": [
+                        {
+                          "name": "config-path",
+                          "args": {
+                            "path": "policy key-chain"
+                          }
+                        }
+                      ]
+                    },
+                    "meticulous": {
+                      "kind": "leaf_node",
+                      "description": "Increment the sequence number on every packet",
+                      "valueless": true
+                    }
+                  }
+                },
+                "remote-address": {
+                  "kind": "leaf_node",
+                  "description": "Remote BFD address",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "inet-address": {
+                        "name": "inet-address"
+                      }
+                    }
+                  },
+                  "hints": {
+                    "address": "Remote BFD address"
+                  },
+                  "strip_kind": "ip"
+                },
+                "local-address": {
+                  "kind": "leaf_node",
+                  "description": "Local BFD address",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "inet-address": {
+                        "name": "inet-address"
+                      }
+                    }
+                  },
+                  "hints": {
+                    "address": "Local BFD address"
+                  },
+                  "strip_kind": "ip"
+                },
+                "interface": {
+                  "kind": "leaf_node",
+                  "description": "Interface for a single-hop peer",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z_][A-Za-z0-9_.:-]{0,14}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "interface": "Interface for a single-hop peer"
+                  },
+                  "depends": "interface",
+                  "suggestors": [
+                    {
+                      "name": "interfaces"
+                    }
+                  ]
+                },
+                "multihop": {
+                  "kind": "leaf_node",
+                  "description": "Use multihop BFD",
+                  "valueless": true
+                },
+                "profile": {
+                  "kind": "leaf_node",
+                  "description": "BFD session profile",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "name": "BFD session profile"
+                  },
+                  "depends": "bfd-profile",
+                  "suggestors": [
+                    {
+                      "name": "config-path",
+                      "args": {
+                        "path": "protocols bfd profile"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "script": {
+            "name": "bfd",
+            "priority": 39,
+            "register": {
+              "vrf": "default"
+            }
+          }
+        },
         "static": {
           "kind": "node",
           "description": "Static routes managed by FRR",
@@ -162295,6 +163596,61 @@
                     "x:x:x:x:x:x": "IPv6 next-hop address"
                   },
                   "children": {
+                    "bfd": {
+                      "kind": "node",
+                      "description": "Enable BFD failure detection",
+                      "anchor": true,
+                      "children": {
+                        "profile": {
+                          "kind": "leaf_node",
+                          "description": "BFD session profile",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "name": "BFD session profile"
+                          },
+                          "depends": "bfd-profile",
+                          "suggestors": [
+                            {
+                              "name": "config-path",
+                              "args": {
+                                "path": "protocols bfd profile"
+                              }
+                            }
+                          ]
+                        },
+                        "source-address": {
+                          "kind": "leaf_node",
+                          "description": "Local address of the BFD session",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "inet-address": {
+                                "name": "inet-address"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "address": "Local address of the BFD session"
+                          },
+                          "strip_kind": "ip"
+                        },
+                        "multihop": {
+                          "kind": "leaf_node",
+                          "description": "Monitor a multihop next hop",
+                          "valueless": true
+                        }
+                      }
+                    },
                     "description": {
                       "kind": "leaf_node",
                       "strip_kind": "private",
@@ -162873,6 +164229,61 @@
                     "x:x:x:x:x:x": "IPv6 next-hop address"
                   },
                   "children": {
+                    "bfd": {
+                      "kind": "node",
+                      "description": "Enable BFD failure detection",
+                      "anchor": true,
+                      "children": {
+                        "profile": {
+                          "kind": "leaf_node",
+                          "description": "BFD session profile",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "name": "BFD session profile"
+                          },
+                          "depends": "bfd-profile",
+                          "suggestors": [
+                            {
+                              "name": "config-path",
+                              "args": {
+                                "path": "protocols bfd profile"
+                              }
+                            }
+                          ]
+                        },
+                        "source-address": {
+                          "kind": "leaf_node",
+                          "description": "Local address of the BFD session",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "inet-address": {
+                                "name": "inet-address"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "address": "Local address of the BFD session"
+                          },
+                          "strip_kind": "ip"
+                        },
+                        "multihop": {
+                          "kind": "leaf_node",
+                          "description": "Monitor a multihop next hop",
+                          "valueless": true
+                        }
+                      }
+                    },
                     "description": {
                       "kind": "leaf_node",
                       "strip_kind": "private",
@@ -163452,6 +164863,61 @@
                             "x:x:x:x:x:x": "IPv6 next-hop address"
                           },
                           "children": {
+                            "bfd": {
+                              "kind": "node",
+                              "description": "Enable BFD failure detection",
+                              "anchor": true,
+                              "children": {
+                                "profile": {
+                                  "kind": "leaf_node",
+                                  "description": "BFD session profile",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "regex": {
+                                        "name": "regex",
+                                        "args": {
+                                          "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "name": "BFD session profile"
+                                  },
+                                  "depends": "bfd-profile",
+                                  "suggestors": [
+                                    {
+                                      "name": "config-path",
+                                      "args": {
+                                        "path": "protocols bfd profile"
+                                      }
+                                    }
+                                  ]
+                                },
+                                "source-address": {
+                                  "kind": "leaf_node",
+                                  "description": "Local address of the BFD session",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "inet-address": {
+                                        "name": "inet-address"
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "address": "Local address of the BFD session"
+                                  },
+                                  "strip_kind": "ip"
+                                },
+                                "multihop": {
+                                  "kind": "leaf_node",
+                                  "description": "Monitor a multihop next hop",
+                                  "valueless": true
+                                }
+                              }
+                            },
                             "description": {
                               "kind": "leaf_node",
                               "strip_kind": "private",
@@ -165352,6 +166818,11 @@
                 }
               ],
               "children": {
+                "bfd": {
+                  "kind": "leaf_node",
+                  "description": "Enable BFD failure detection",
+                  "valueless": true
+                },
                 "address-family": {
                   "kind": "leaf_node",
                   "description": "Address family carried on this interface",
@@ -165611,6 +167082,71 @@
                 "name": "Peer-group name"
               },
               "children": {
+                "bfd": {
+                  "kind": "node",
+                  "description": "Enable BFD failure detection",
+                  "anchor": true,
+                  "children": {
+                    "profile": {
+                      "kind": "leaf_node",
+                      "description": "BFD session profile",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "name": "BFD session profile"
+                      },
+                      "depends": "bfd-profile",
+                      "suggestors": [
+                        {
+                          "name": "config-path",
+                          "args": {
+                            "path": "protocols bfd profile"
+                          }
+                        }
+                      ]
+                    },
+                    "strict": {
+                      "kind": "node",
+                      "description": "Require BFD for BGP session establishment",
+                      "anchor": true,
+                      "children": {
+                        "hold-time": {
+                          "kind": "leaf_node",
+                          "description": "Time in seconds before closing BGP on BFD failure",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 1,
+                                  "maximum": 4294967295
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "1-4294967295": "Time in seconds before closing BGP on BFD failure"
+                          }
+                        }
+                      }
+                    },
+                    "check-control-plane-failure": {
+                      "kind": "leaf_node",
+                      "description": "Check the BFD control-plane independent flag during graceful restart",
+                      "valueless": true
+                    }
+                  }
+                },
                 "remote-as": {
                   "kind": "leaf_node",
                   "description": "Remote autonomous system number or relationship",
@@ -170652,6 +172188,71 @@
                 "interface": "Interface for an unnumbered peer"
               },
               "children": {
+                "bfd": {
+                  "kind": "node",
+                  "description": "Enable BFD failure detection",
+                  "anchor": true,
+                  "children": {
+                    "profile": {
+                      "kind": "leaf_node",
+                      "description": "BFD session profile",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "name": "BFD session profile"
+                      },
+                      "depends": "bfd-profile",
+                      "suggestors": [
+                        {
+                          "name": "config-path",
+                          "args": {
+                            "path": "protocols bfd profile"
+                          }
+                        }
+                      ]
+                    },
+                    "strict": {
+                      "kind": "node",
+                      "description": "Require BFD for BGP session establishment",
+                      "anchor": true,
+                      "children": {
+                        "hold-time": {
+                          "kind": "leaf_node",
+                          "description": "Time in seconds before closing BGP on BFD failure",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 1,
+                                  "maximum": 4294967295
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "1-4294967295": "Time in seconds before closing BGP on BFD failure"
+                          }
+                        }
+                      }
+                    },
+                    "check-control-plane-failure": {
+                      "kind": "leaf_node",
+                      "description": "Check the BFD control-plane independent flag during graceful restart",
+                      "valueless": true
+                    }
+                  }
+                },
                 "remote-as": {
                   "kind": "leaf_node",
                   "description": "Remote autonomous system number or relationship",
@@ -181766,6 +183367,45 @@
                 "interface": "Interface participating in OSPF"
               },
               "children": {
+                "bfd": {
+                  "kind": "node",
+                  "description": "Enable BFD failure detection",
+                  "anchor": true,
+                  "children": {
+                    "profile": {
+                      "kind": "leaf_node",
+                      "description": "BFD session profile",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "name": "BFD session profile"
+                      },
+                      "depends": "bfd-profile",
+                      "suggestors": [
+                        {
+                          "name": "config-path",
+                          "args": {
+                            "path": "protocols bfd profile"
+                          }
+                        }
+                      ]
+                    },
+                    "quick": {
+                      "kind": "leaf_node",
+                      "description": "Keep BFD active during OSPF neighbor establishment",
+                      "valueless": true
+                    }
+                  }
+                },
                 "ldp-sync": {
                   "kind": "node",
                   "description": "Override LDP synchronization on this interface",
@@ -184019,6 +185659,40 @@
                 "interface": "Interface participating in OSPF"
               },
               "children": {
+                "bfd": {
+                  "kind": "node",
+                  "description": "Enable BFD failure detection",
+                  "anchor": true,
+                  "children": {
+                    "profile": {
+                      "kind": "leaf_node",
+                      "description": "BFD session profile",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "name": "BFD session profile"
+                      },
+                      "depends": "bfd-profile",
+                      "suggestors": [
+                        {
+                          "name": "config-path",
+                          "args": {
+                            "path": "protocols bfd profile"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
                 "area": {
                   "kind": "leaf_node",
                   "description": "Area assigned to this interface",
@@ -184484,6 +186158,40 @@
           "description": "RIPv1 and RIPv2 IPv4 routing",
           "anchor": true,
           "children": {
+            "bfd": {
+              "kind": "node",
+              "description": "RIP BFD settings",
+              "anchor": true,
+              "children": {
+                "default-profile": {
+                  "kind": "leaf_node",
+                  "description": "BFD session profile",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "name": "BFD session profile"
+                  },
+                  "depends": "bfd-profile",
+                  "suggestors": [
+                    {
+                      "name": "config-path",
+                      "args": {
+                        "path": "protocols bfd profile"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
             "network": {
               "kind": "leaf_node",
               "description": "Enable RIP on interfaces within this network",
@@ -184519,6 +186227,40 @@
                 "interface": "Interface participating in RIP"
               },
               "children": {
+                "bfd": {
+                  "kind": "node",
+                  "description": "Enable BFD failure detection",
+                  "anchor": true,
+                  "children": {
+                    "profile": {
+                      "kind": "leaf_node",
+                      "description": "BFD session profile",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "name": "BFD session profile"
+                      },
+                      "depends": "bfd-profile",
+                      "suggestors": [
+                        {
+                          "name": "config-path",
+                          "args": {
+                            "path": "protocols bfd profile"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
                 "passive": {
                   "kind": "node",
                   "description": "Receive updates without sending them",
@@ -189267,6 +191009,40 @@
               "description": "Participating interface",
               "anchor": true,
               "children": {
+                "bfd": {
+                  "kind": "node",
+                  "description": "Enable BFD failure detection",
+                  "anchor": true,
+                  "children": {
+                    "profile": {
+                      "kind": "leaf_node",
+                      "description": "BFD session profile",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "name": "BFD session profile"
+                      },
+                      "depends": "bfd-profile",
+                      "suggestors": [
+                        {
+                          "name": "config-path",
+                          "args": {
+                            "path": "protocols bfd profile"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
                 "ldp-sync": {
                   "kind": "node",
                   "description": "Override LDP synchronization on this interface",
@@ -189699,13 +191475,14 @@
                       "list": {
                         "name": "list",
                         "args": {
-                          "values": "md5 hmac-sha-1 hmac-sha-256 hmac-sha-384 hmac-sha-512"
+                          "values": "md5 sha-1 hmac-sha-1 hmac-sha-256 hmac-sha-384 hmac-sha-512"
                         }
                       }
                     }
                   },
                   "choices": {
                     "md5": "MD5 authentication",
+                    "sha-1": "Keyed SHA-1 for BFD (RFC 5880)",
                     "hmac-sha-1": "HMAC-SHA-1 authentication",
                     "hmac-sha-256": "HMAC-SHA-256 authentication",
                     "hmac-sha-384": "HMAC-SHA-384 authentication",

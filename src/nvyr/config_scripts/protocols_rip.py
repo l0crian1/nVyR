@@ -2,6 +2,7 @@
 
 from nvyr.errors import ValidationError
 from nvyr.helpers import frr_reload, frr_rip, interfaces
+from nvyr.helpers.frr_bfd import verify_profile
 from nvyr.helpers.frr_policy import verify_igp_route_map
 from nvyr.helpers.template import render
 from nvyr.tree import lookup
@@ -52,6 +53,7 @@ def verify(configuration, context):
     assigned = {}
     for vrf, settings in configuration['instances'].items():
         path = f'protocols {protocol}' if vrf == 'default' else f'vrf name {vrf} protocols {protocol}'
+        verify_profile(settings.get('bfd', {}), context, path, key='default-profile')
         verify_filters(settings, policies, family, path)
         references = [entry['route-map'] for entry in lookup(settings, ('redistribute',), {}).values()
                       if 'route-map' in entry]
@@ -66,6 +68,7 @@ def verify(configuration, context):
                 raise ValidationError(f'{path}: access-list {entry["access-list"]!r} is not configured')
 
         for name, interface in lookup(settings, ('interface',), {}).items():
+            verify_profile(interface.get('bfd', {}), context, f'{path} interface {name}')
             where = f'{path} interface {name}'
             configured = lookup(configuration, ('interfaces', name), {})
             assigned_vrf = lookup(configured, ('vrf',), 'default')

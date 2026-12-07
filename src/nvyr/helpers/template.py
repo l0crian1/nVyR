@@ -26,7 +26,7 @@ from nvyr.helpers import logging_formatters
 from nvyr.helpers.validators import container_memory_bytes
 from nvyr.helpers import policy_formatters
 from nvyr.helpers import bgp_formatters, bgp_parameters, bgp_peer
-from nvyr.helpers import frr_static
+from nvyr.helpers import frr_bfd, frr_static
 from nvyr.helpers import ospf_formatters
 from nvyr.render import json_text
 from nvyr.storage import sync_directory
@@ -108,6 +108,8 @@ class TemplateRenderer:
                            'container_pod_unit_name': container_config.pod_unit_name,
                            'container_volume_source': container_config.volume_source,
                            'container_environment_path': container_config.environment_path,
+                           'bfd_peer_header': frr_bfd.peer_header,
+                           'bfd_settings_commands': frr_bfd.settings_commands,
                            'frr_static_prefix': frr_static.route_prefix,
                            'frr_static_path': frr_static.route_path,
                            'policy_community_values': policy_formatters.community_values,

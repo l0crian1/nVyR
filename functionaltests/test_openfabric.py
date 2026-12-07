@@ -26,7 +26,7 @@ def node_config(index, ports):
     native = ''
     if index < 4:
         circuits = {port: {'address-family': ['ipv4-unicast', 'ipv6-unicast'],
-                           'timers': {'hello-interval': '1', 'hello-multiplier': '3'}}
+                           'timers': {'hello-interval': '1', 'hello-multiplier': '3'}, 'bfd': {}}
                     for port in ports if port != 'babel0'}
         circuits['lo'] = {'address-family': ['ipv4-unicast', 'ipv6-unicast'], 'passive': {}}
         settings = {'net': [f'49.0001.0000.0000.000{index + 1}.00'],
@@ -98,7 +98,7 @@ def test_dual_stack_fabric_and_babel_redistribution():
             ports = [port for left, right, port in links if index in (left, right)]
             daemons = ['zebra']
             if index < 4:
-                daemons.append('fabricd')
+                daemons.extend(('bfdd', 'fabricd'))
             if index == 0:
                 daemons.append('bgpd')
             if index in (1, 4):
@@ -107,6 +107,11 @@ def test_dual_stack_fabric_and_babel_redistribution():
             assert not directory.exists()
             cleanup.callback(shutil.rmtree, directory)
             cleanup.enter_context(processes(directory, node, node_config(index, ports), daemons=daemons))
+
+        fabric_bfd = ['vtysh', '--vty_socket', '/run/frr/' + nodes[0], '-c', 'show bfd peers json']
+        wait_for(lambda: json.loads(cmd(fabric_bfd)),
+                 lambda peers: {peer.get('interface') for peer in peers if peer.get('status') == 'up'} >= {'a0', 'a1'},
+                 description='OpenFabric created BFD sessions on both uplinks', timeout=45)
 
         for family in ('-4', '-6'):
             check_route(nodes[0], family, 1, 'openfabric', ['a0', 'a1'])
@@ -127,6 +132,11 @@ def test_dual_stack_fabric_and_babel_redistribution():
             check_route(nodes[0], family, 1, 'openfabric', ['a1'])
         check_forwarding(nodes, 0, 4)
         ip(nodes[0], 'link', 'set', 'a0', 'up')
+        fabric_bfd = ['vtysh', '--vty_socket', '/run/frr/' + nodes[0], '-c', 'show bfd peers json']
+        wait_for(lambda: json.loads(cmd(fabric_bfd)),
+                 lambda peers: {peer.get('interface') for peer in peers if peer.get('status') == 'up'} >= {'a0', 'a1'},
+                 description='OpenFabric created BFD sessions on both uplinks', timeout=45)
+
         for family in ('-4', '-6'):
             check_route(nodes[0], family, 1, 'openfabric', ['a0', 'a1'])
         check_forwarding(nodes, 4, 0)

@@ -10,6 +10,8 @@
 {% endmacro -%}
 {% for vrf, settings in configuration['instances'].items() | sort(case_sensitive=true) -%}
 router {{ protocol }}{{ ' vrf ' ~ vrf if vrf != 'default' else '' }}
+{% if 'default-profile' in settings.get('bfd', {}) %} bfd default-profile {{ settings.bfd['default-profile'] }}
+{% endif -%}
 {% if 'maximum-paths' in settings %} allow-ecmp {{ settings['maximum-paths'] | int }}
 {% endif -%}
 {% for key in ('default-metric', 'distance', 'version') -%}
@@ -44,6 +46,10 @@ router {{ protocol }}{{ ' vrf ' ~ vrf if vrf != 'default' else '' }}
 exit
 {% for name, interface in settings.get('interface', {}).items() | sort(case_sensitive=true) -%}
 interface {{ name }}
+{% if 'bfd' in interface %} ip rip bfd
+{% if 'profile' in interface.bfd %} ip rip bfd profile {{ interface.bfd.profile }}
+{% endif -%}
+{% endif -%}
 {% set native = 'ipv6 ripng' if ipv6 else 'ip rip' -%}
 {% if 'split-horizon' in interface -%}
 {% set split = interface['split-horizon'] %} {{ 'no ' if 'disable' in split else '' }}{{ native }} split-horizon{{ ' poisoned-reverse' if 'poisoned-reverse' in split else '' }}

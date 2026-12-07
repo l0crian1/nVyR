@@ -5,6 +5,7 @@ clear:
 
     include_schema:
     - file: operational/isis-clear.yaml.i
+    - file: operational/bfd-clear.yaml.i
     - file: operational/openfabric-clear.yaml.i
     - file: operational/mpls-clear.yaml.i
     - file: operational/rip-clear.yaml.i

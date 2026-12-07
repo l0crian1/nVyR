@@ -1,9 +1,9 @@
 # FRR integration
 
-BGP, OSPF, RIP, IS-IS, Babel, OpenFabric, static routing and routing policies use FRR 10.7.1's `frr-reload.py` through the shared
+BGP, OSPF, RIP, IS-IS, Babel, OpenFabric, BFD, static routing and routing policies use FRR 10.7.1's `frr-reload.py` through the shared
 [`frr_reload.Manager`](../../src/nvyr/helpers/frr_reload.py). The ISO pins both `frr`
-and `frr-pythontools` at `10.7.1-0~deb13u1+nvyr12`. The builder compiles both from
-checksum-pinned source with FRR's `pkg.frr.lua` profile, enabling Lua scripting
+and `frr-pythontools` at `10.7.1-0~deb13u1+nvyr13`. The builder compiles both from
+checksum-pinned source with FRR's `pkg.frr.lua` profile, enabling Lua scripting and OpenSSL-backed BFD authentication
 while preserving the other Debian build options. Installing only the nVyR
 `.deb` requires these matching FRR packages; `dpkg -i` does not fetch dependencies.
 

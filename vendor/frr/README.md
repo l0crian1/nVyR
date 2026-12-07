@@ -1,4 +1,21 @@
-# FRR reload fixes
+# FRR package changes
+
+`openssl-build.patch` adds the Debian build dependency on `libssl-dev` and selects FRR's supported `--with-crypto=openssl` backend. BFD keyed authentication needs SHA-1 support in both the keychain library and bfdd. The package builder checks the resolved feature in `config.h`.
+
+On Debian, `libfrr` precedes `libcrypto` in ospfd's library lookup order. Both exported functions named `SHA256_Init`, `SHA256_Update` and `SHA256_Final` with different interfaces. OpenSSL called FRR's internal functions during HMAC-SHA-256 setup and OSPFv2 failed to form an authenticated adjacency. The build patch prefixes FRR's three internal symbols with `frr_sha256_`. FRR's cross-reference IDs still use the same algorithm.
+
+## BFD authentication
+
+`bfd-authentication.patch` backports four FRRouting commits by Abdul Wasey to 10.7.1 under the upstream license.
+
+- [Validate received sequence numbers and resynchronize after a peer restart](https://github.com/FRRouting/frr/commit/266eb3a6464a1785fd1c19d79df1dd208e83202a).
+- [Keep an authenticated session down while its keychain has no usable key](https://github.com/FRRouting/frr/commit/53af2d0c4eb1dae65542fe7ce20f84f499538954).
+- [Add the distinct SHA-1 keychain algorithm](https://github.com/FRRouting/frr/commit/9c8101df9fd53bce8cebafd39398fe21ccca203a).
+- [Use the RFC 5880 keyed SHA-1 wire format](https://github.com/FRRouting/frr/commit/1f66aad7b3a699180f94a3b860fa74509df0f67d).
+
+The backport adapts key selection to the 10.7.1 length checks and omits changes to IS-IS keychain functions introduced after 10.7.1. Recheck these commits when upgrading FRR. The BFD functional test covers wire authentication and key changes.
+
+## FRR reload fixes
 
 `reload-ordering.patch`, `keychain-reload.patch`, `ospf-reload.patch`, and
 `rip-reload.patch` modify FRRouting's `tools/frr-reload.py` from tag
@@ -40,6 +57,8 @@ lifetimes. It also corrects `lib/keychain_cli.c`'s removal handlers to address
 `./lifetime/accept-lifetime` and `./lifetime/send-lifetime` below the current key.
 The original relative paths referred to nonexistent nodes and failed even when
 the CLI command was syntactically correct.
+
+Removing a key lifetime also needs to restore the in-memory send or accept window. FRR 10.7.1 used a no-op callback for each lifetime container's deletion. Removing an expired lifetime cleared the displayed configuration while the key remained expired until restart or an explicit new lifetime. The backport resets only the window owned by the removed container. The BFD functional test checks live withdrawal and recovery for both directions.
 
 The native source is also GPL-2.0-or-later, copyright (C) 2000 Kunihiro Ishiguro:
 https://github.com/FRRouting/frr/blob/frr-10.7.1/lib/keychain_cli.c

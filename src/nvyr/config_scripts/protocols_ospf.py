@@ -2,6 +2,7 @@
 
 from nvyr.errors import ValidationError
 from nvyr.helpers import frr_ospf, frr_reload, interfaces
+from nvyr.helpers.frr_bfd import verify_profile
 from nvyr.helpers.frr_policy import verify_igp_route_map
 from nvyr.helpers.ospf_formatters import area_id
 from nvyr.helpers.template import render
@@ -33,6 +34,9 @@ def verify_authentication(values, policies, path):
         if chain is None:
             raise ValidationError(f'{path}: key-chain {values["key-chain"]!r} is not configured')
         for identifier, key in lookup(chain, ('key',), {}).items():
+            # OSPF cannot use the plain SHA-1 construction used by BFD.
+            if key.get('algorithm') == 'sha-1':
+                raise ValidationError(f'{path}: sha-1 is a BFD algorithm and cannot authenticate OSPF')
             # OSPFv2 carries an eight-bit key ID even though shared keychains allow larger IDs.
             if not 1 <= int(identifier) <= 255:
                 raise ValidationError(f'{path}: OSPFv2 key IDs must be between 1 and 255')
@@ -139,6 +143,7 @@ def verify(configuration, context):
             if 'no-advertise' in summary and 'tag' in summary:
                 raise ValidationError(f'{path} summary-address {prefix}: no-advertise excludes tag')
         for name, interface in lookup(settings, ('interface',), {}).items():
+            verify_profile(interface.get('bfd', {}), context, f'{path} interface {name}')
             # FRR explicitly rejects synchronization on the host loopback.
             if name == 'lo' and 'ldp-sync' in interface:
                 raise ValidationError(f'{path} interface lo: LDP synchronization requires a transit interface')

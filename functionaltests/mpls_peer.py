@@ -194,7 +194,7 @@ def processes(directory, namespace, configuration, *, bgp=True, daemons=None):
             args = ['ip', 'netns', 'exec', namespace, '/usr/lib/frr/' + name,
                     '-N', namespace, '-z', str(directory / 'zserv.api'),
                     '--vty_socket', str(directory), '-i', str(directory / (name + '.pid')), '-P', '0']
-            if name not in {'mgmtd', 'ripd', 'ripngd'}:
+            if name not in {'mgmtd', 'ripd', 'ripngd', 'staticd'}:
                 args.extend(['-f', str(empty)])
             log = cleanup.enter_context((directory / (name + '.log')).open('w+'))
             process = subprocess.Popen(args, stdout=log, stderr=log)

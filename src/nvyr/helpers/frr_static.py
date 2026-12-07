@@ -35,6 +35,16 @@ def route_path(kind, name, hop, vrf):
     if 'onlink' in hop:
         parts.append('onlink')
 
+    if 'bfd' in hop:
+        bfd = hop['bfd']
+        parts.append('bfd')
+        if 'multihop' in bfd:
+            parts.append('multi-hop')
+        if 'source-address' in bfd:
+            parts.append(f"source {ipaddress.ip_address(bfd['source-address'])}")
+        if 'profile' in bfd:
+            parts.append('profile ' + bfd['profile'])
+
     return ' '.join(parts)
 
 

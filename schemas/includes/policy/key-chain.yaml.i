@@ -36,9 +36,10 @@ key-chain:
           description: Key authentication algorithm
           validators:
             list:
-              values: md5 hmac-sha-1 hmac-sha-256 hmac-sha-384 hmac-sha-512
+              values: md5 sha-1 hmac-sha-1 hmac-sha-256 hmac-sha-384 hmac-sha-512
           choices:
             md5: MD5 authentication
+            sha-1: Keyed SHA-1 for BFD (RFC 5880)
             hmac-sha-1: HMAC-SHA-1 authentication
             hmac-sha-256: HMAC-SHA-256 authentication
             hmac-sha-384: HMAC-SHA-384 authentication

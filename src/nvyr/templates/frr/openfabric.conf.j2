@@ -39,6 +39,8 @@ router openfabric nvyr
 exit
 {% for name, iface in openfabric.get('interface', {}).items() | sort(case_sensitive=true) -%}
 interface {{ name }}
+{% if 'bfd' in iface %} openfabric bfd
+{% endif -%}
 {% for family in iface['address-family'] | sort %} {{ 'ip' if family == 'ipv4-unicast' else 'ipv6' }} router openfabric nvyr
 {% endfor -%}
 {% if name == 'lo' or 'passive' in iface %} {{ 'no ' if 'disable' in iface.get('passive', {}) else '' }}openfabric passive

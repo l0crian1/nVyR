@@ -21,6 +21,8 @@ FRRouting's `tools/frr-reload.py`, `lib/keychain_cli.c`, and
 - License text: [vendor/frr/COPYING](vendor/frr/COPYING).
 - Changes and build provenance: [vendor/frr/README.md](vendor/frr/README.md).
 
+The BFD authentication backport and OpenSSL build changes also retain their upstream licensing. The [FRR package notes](vendor/frr/README.md#bfd-authentication) identify the original commits and authorship.
+
 The patch and modified upstream program remain under GPL-2.0-or-later.
 The patch is included in the Git repository and Python source distribution.
 The modified programs are installed by the separately built `frr` and

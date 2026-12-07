@@ -2,6 +2,7 @@
 
 from nvyr.errors import ValidationError
 from nvyr.helpers import frr_ospf, frr_reload, interfaces
+from nvyr.helpers.frr_bfd import verify_profile
 from nvyr.helpers.frr_policy import verify_igp_route_map
 from nvyr.helpers.ospf_formatters import area_id
 from nvyr.helpers.template import render
@@ -32,7 +33,10 @@ def verify_authentication(values, policies, path):
         # Dependency guards protect deletion; new references also need an existing chain.
         if chain is None:
             raise ValidationError(f'{path}: key-chain {values["key-chain"]!r} is not configured')
-        for identifier in lookup(chain, ('key',), {}):
+        for identifier, key in lookup(chain, ('key',), {}).items():
+            # OSPF cannot use the plain SHA-1 construction used by BFD.
+            if key.get('algorithm') == 'sha-1':
+                raise ValidationError(f'{path}: sha-1 is a BFD algorithm and cannot authenticate OSPF')
             # The authentication trailer has a sixteen-bit security association identifier.
             if not 1 <= int(identifier) <= 65535:
                 raise ValidationError(f'{path}: OSPFv3 key IDs must be between 1 and 65535')
@@ -111,6 +115,7 @@ def verify(configuration, context):
                     if 'no-advertise' in summary and 'cost' in summary:
                         raise ValidationError(f'{path} area {identifier} range {prefix}: no-advertise excludes cost')
         for name, interface in lookup(settings, ('interface',), {}).items():
+            verify_profile(interface.get('bfd', {}), context, f'{path} interface {name}')
             configured = lookup(configuration, ('interfaces', name), {})
             assigned_vrf = lookup(configured, ('vrf',), 'default')
             # A configured link cannot join another routing instance's OSPF process.

@@ -843,6 +843,16 @@ def check_ospf_ipv6(options):
          '-c', '1', '-W', '3', '2001:db8:207::1'])
 
 
+def check_bfd(options):
+    for vrf, remote, interface in [('default', '198.18.192.1', 'veth997'), ('BOOTLEFT', '198.18.192.2', 'veth995')]:
+        command = f'show bfd vrf {vrf} peer {remote} interface {interface}'
+        wait_for(lambda: cmd(['bfd.nvyr.op', 'show', command]), lambda output: 'Status: up' in output,
+                 description=f'BFD to {remote} in {vrf}', timeout=30)
+        peers = json.loads(cmd(['vtysh', '-c', f'show bfd vrf {vrf} peers json']))
+        peer = next(peer for peer in peers if peer['peer'] == remote and peer.get('interface') == interface)
+        assert peer['authentication']['enabled'], f'BFD authentication inactive in {vrf} for {remote}'
+
+
 def check_openfabric(options):
     assert_operational_output('show openfabric summary', '49.0001.0000.0000.0986.00')
     assert_operational_output('show openfabric interface dum986', 'dum986')
@@ -1097,7 +1107,7 @@ CHECKS = (
     check_static_ipv4, check_static_ipv6, check_multipath_ipv4, check_multipath_ipv6,
     check_vrf_static_ipv4, check_vrf_static_ipv6, check_routing_policies,
     check_bgp_ipv4_session, check_bgp_ipv6_session, check_bgp_ipv4_policy_result, check_bgp_ipv6_policy_result,
-    check_bgp_unicast_options, check_ospf_ipv4, check_ospf_ipv6, check_rip, check_isis, check_babel, check_openfabric,
+    check_bgp_unicast_options, check_ospf_ipv4, check_ospf_ipv6, check_rip, check_isis, check_babel, check_bfd, check_openfabric,
     check_dhcp4_server, check_dhcp6_server, check_vrf_dhcp4_server, check_vrf_dhcp6_server,
     check_dhcp_hostfile_hook, check_dhcp_ha, check_dhcp_client_lease, check_dhcpv6_delegation,
     check_container_workload, check_container_network_ipv4,

@@ -39,6 +39,11 @@ def interface_commands(settings, version, address=None):
     prefix = 'ipv6 ospf6' if version == 3 else 'ip ospf'
     suffix = ' ' + str(ipaddress.IPv4Address(address)) if address else ''
     commands = []
+    if 'bfd' in settings:
+        bfd = settings['bfd']
+        commands.append(f'{prefix} bfd' + (' quick' if 'quick' in bfd else ''))
+        if 'profile' in bfd:
+            commands.append(f"{prefix} bfd profile {bfd['profile']}")
     if 'area' in settings:
         commands.append(f'{prefix} area {area_id(settings["area"])}{suffix}')
     for name in ('cost', 'priority', 'hello-interval', 'dead-interval', 'retransmit-interval',

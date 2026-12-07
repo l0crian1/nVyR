@@ -114,6 +114,8 @@ A/AAAA answers are checked after reboot without requiring Internet connectivity.
 Incompatible transport combinations, disable/removal and real upstream exchanges
 are covered by the smoke and native functional suites.
 
+BFD uses a shared profile on the default and BOOTLEFT routing peers. The checks require the named IPv4 sessions to reach Up before and after reboot. The routed functional test separately exercises route withdrawal without loss of carrier.
+
 OSPFv2 and OSPFv3 in `ospf.set` share BGP's default-instance/BOOTLEFT transit.
 Both use timed authentication keychains and advertise destinations independent
 of BGP: `dum996` from BOOTLEFT and `lo` from the default instance. Their checks

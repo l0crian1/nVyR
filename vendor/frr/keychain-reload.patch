@@ -44,3 +44,83 @@
  	return nb_cli_apply_changes(vty, NULL);
  }
  
+diff --git a/lib/keychain_nb.c b/lib/keychain_nb.c
+index 8a36948..f2a45a4 100644
+--- a/lib/keychain_nb.c
++++ b/lib/keychain_nb.c
+@@ -265,6 +265,30 @@ static const void *key_chains_key_chain_key_lookup_entry(struct nb_cb_lookup_ent
+ 	return NULL;
+ }
+ 
++static void reset_lifetime(struct key *key, bool send, bool accept)
++{
++	const struct key_range unlimited = {.start = 0, .end = -1, .duration = 0};
++
++	if (send)
++		key->send = unlimited;
++	if (accept)
++		key->accept = unlimited;
++}
++
++static int lifetime_destroy(struct nb_cb_destroy_args *args)
++{
++	struct key *key;
++	const char *name;
++
++	if (args->event != NB_EV_APPLY)
++		return NB_OK;
++
++	key = __dnode_get_key2(args->dnode, true);
++	name = args->dnode->schema->name;
++	reset_lifetime(key, !strmatch(name, "accept-lifetime"), !strmatch(name, "send-lifetime"));
++	return NB_OK;
++}
++
+ static int __lifetime_create(struct nb_cb_create_args *args, bool send,
+ 			     bool accept, bool always)
+ {
+@@ -277,16 +301,7 @@ static int __lifetime_create(struct nb_cb_create_args *args, bool send,
+ 		key = __dnode_get_key3(args->dnode, true);
+ 	else
+ 		key = __dnode_get_key2(args->dnode, true);
+-	if (send) {
+-		key->send.start = 0;
+-		key->send.end = -1;
+-		key->send.duration = 0;
+-	}
+-	if (accept) {
+-		key->accept.start = 0;
+-		key->accept.end = -1;
+-		key->accept.duration = 0;
+-	}
++	reset_lifetime(key, send, accept);
+ 	return NB_OK;
+ }
+ 
+@@ -740,7 +755,7 @@ const struct frr_yang_module_info ietf_key_chain_info = {
+ 			.xpath = "/ietf-key-chain:key-chains/key-chain/key/lifetime/send-accept-lifetime",
+ 			.cbs = {
+ 				.create = key_chains_key_chain_key_lifetime_send_accept_lifetime_create,
+-				.destroy = __destroy_nop,
++				.destroy = lifetime_destroy,
+ 			}
+ 		},
+ 		{
+@@ -783,7 +798,7 @@ const struct frr_yang_module_info ietf_key_chain_info = {
+ 			.xpath = "/ietf-key-chain:key-chains/key-chain/key/lifetime/send-lifetime",
+ 			.cbs = {
+ 				.create = key_chains_key_chain_key_lifetime_send_lifetime_create,
+-				.destroy = __destroy_nop,
++				.destroy = lifetime_destroy,
+ 			}
+ 		},
+ 		{
+@@ -826,7 +841,7 @@ const struct frr_yang_module_info ietf_key_chain_info = {
+ 			.xpath = "/ietf-key-chain:key-chains/key-chain/key/lifetime/accept-lifetime",
+ 			.cbs = {
+ 				.create = key_chains_key_chain_key_lifetime_accept_lifetime_create,
+-				.destroy = __destroy_nop,
++				.destroy = lifetime_destroy,
+ 			}
+ 		},
+ 		{

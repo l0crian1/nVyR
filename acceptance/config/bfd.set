@@ -1,0 +1,17 @@
+set policy key-chain BOOT-BFD-KEY key 7 secret acceptance-bfd algorithm sha-1
+set protocols bfd profile BOOT-BFD authentication key-chain BOOT-BFD-KEY meticulous
+set protocols bfd profile BOOT-BFD receive-interval 250 transmit-interval 250 detect-multiplier 5
+set protocols bfd peer boot-left remote-address 198.18.192.1 interface veth997 profile BOOT-BFD
+set vrf name BOOTLEFT protocols bfd peer boot-default remote-address 198.18.192.2 interface veth995 profile BOOT-BFD
+set protocols ospf interface veth997 bfd profile BOOT-BFD
+set vrf name BOOTLEFT protocols ospf interface veth995 bfd profile BOOT-BFD
+set protocols ospfv3 interface veth997 bfd profile BOOT-BFD
+set protocols isis interface veth997 bfd profile BOOT-BFD
+set protocols rip interface veth997 bfd profile BOOT-BFD
+set protocols rip bfd default-profile BOOT-BFD
+set protocols bgp neighbor 198.18.192.1 bfd profile BOOT-BFD
+set vrf name BOOTLEFT protocols ospfv3 interface veth995 bfd profile BOOT-BFD
+set vrf name BOOTLEFT protocols isis interface veth995 bfd profile BOOT-BFD
+set vrf name BOOTLEFT protocols rip interface veth995 bfd profile BOOT-BFD
+set vrf name BOOTLEFT protocols rip bfd default-profile BOOT-BFD
+set vrf name BOOTLEFT protocols bgp neighbor 198.18.192.2 bfd profile BOOT-BFD

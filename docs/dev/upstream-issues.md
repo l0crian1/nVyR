@@ -9,6 +9,18 @@ report has been filed or a fix merged unless the individual entry identifies it.
 Add report URLs, patch/commit IDs, affected versions,
 and retest results as they become available.
 
+## FRR BFD authentication
+
+FRR 10.7.1 with its internal crypto backend rejected the SHA-1 keychain on the test router. The BFD peers reported Up while a capture showed unauthenticated 24-byte control packets. Selecting OpenSSL supplies the digest implementation. Three later upstream fixes handle unusable keys, sequence checking and the RFC 5880 keyed digest. The last fix also needs the shared keychain’s distinct `sha-1` algorithm.
+
+The [package notes](../../vendor/frr/README.md#bfd-authentication) identify the four upstream commits. On an FRR upgrade, check for all four and run `functionaltests/test_bfd.py` before removing the backport. The test checks the digest independently, then verifies route withdrawal and recovery after a key mismatch and an expired key.
+
+## FRR shared key lifetime removal and OpenSSL SHA-256 lookup
+
+Removing an expired send lifetime from both BFD peers removed it from FRR’s running configuration. The peers remained down. Setting an explicit valid lifetime brought them back up. FRR 10.7.1 registers a no-op for deletion of the send, accept and combined lifetime containers. The `keychain-reload.patch` package change restores an unlimited window in memory on removal.
+
+The OpenSSL build also exposed a symbol collision in OSPFv2. With FRR’s library loaded first, Debian’s OpenSSL resolved its three SHA-256 entry points to FRR’s private implementations. The same HMAC-SHA-256 operation succeeded with OpenSSL alone. The `openssl-build.patch` package change prefixes FRR’s private functions. On a dependency upgrade, rerun BFD key-expiry recovery and the authenticated OSPFv2/v3 boot acceptance checks before retiring these changes.
+
 ## FRR OpenFabric reload removal
 
 On FRR 10.7.1, removing IPv4 Babel redistribution with a metric produced

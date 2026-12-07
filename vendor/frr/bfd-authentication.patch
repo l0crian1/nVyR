@@ -1,0 +1,489 @@
+diff --git a/bfdd/bfd.c b/bfdd/bfd.c
+index 99c9686..300674c 100644
+--- a/bfdd/bfd.c
++++ b/bfdd/bfd.c
+@@ -256,14 +256,17 @@ void bfd_session_apply(struct bfd_session *bs)
+ 	else if (bs->profile && bs->profile->auth_config.key_chain_name[0] != '\0')
+ 		bs->kc = keychain_lookup(bs->profile->auth_config.key_chain_name);
+ 
+-	if (bs->peer_profile.auth_config.meticulous ||
+-	    (bs->profile && bs->profile->auth_config.meticulous)) {
+-		bs->auth_meticulous = true;
+-		bs->auth_seq_num_update_modulo = AUTH_SEQ_NUM_MODULO_METICULOUS;
+-	} else {
+-		bs->auth_meticulous = false;
+-		bs->auth_seq_num_update_modulo = AUTH_SEQ_NUM_MODULO;
+-	}
++	bs->auth_meticulous = bs->peer_profile.auth_config.meticulous ||
++			      (bs->profile && bs->profile->auth_config.meticulous);
++
++	/*
++	 * Warn here rather than per packet. A keychain that holds nothing
++	 * this session can use now keeps the session down instead of
++	 * quietly running it unauthenticated, so say which keychain it was.
++	 */
++	if (bs->kc && !bfd_keychain_key_find_active(bs->kc, bs->auth_meticulous))
++		zlog_warn("BFD: session [%s] has keychain %s but no key it can use; the session will not authenticate",
++			  bs_to_string(bs), bs->kc->name);
+ 
+ 	/* If session interval changed negotiate new timers. */
+ 	if (bs->ses_state == PTM_BFD_UP &&
+@@ -617,6 +620,7 @@ enum bfd_auth_type map_keychain_algo_to_bfd_auth_type(enum keychain_hash_algo kc
+ {
+ 	switch (kc_algo) {
+ 	case KEYCHAIN_ALGO_HMAC_SHA1:
++	case KEYCHAIN_ALGO_SHA1:
+ 		return meticulous ? BFD_AUTH_TYPE_METICULOUS_KEYED_SHA1 : BFD_AUTH_TYPE_KEYED_SHA1;
+ 	case KEYCHAIN_ALGO_NULL:
+ 	case KEYCHAIN_ALGO_CLEARTEXT:
+@@ -652,16 +656,18 @@ struct key *bfd_keychain_key_find_active(const struct keychain *keychain, bool m
+ 	now_sec = now_ts.tv_sec; /* Use seconds part for comparison with time_t lifetimes */
+ 
+ 	for (ALL_LIST_ELEMENTS_RO(keychain->key, node, key)) {
+-		if (meticulous && key->hash_algo != KEYCHAIN_ALGO_HMAC_SHA1)
++		if (meticulous && !bfd_auth_algo_is_sha1(key->hash_algo))
+ 			continue;
+ 		if (key->hash_algo != KEYCHAIN_ALGO_CLEARTEXT &&
+-		    key->hash_algo != KEYCHAIN_ALGO_HMAC_SHA1)
++		    !bfd_auth_algo_is_sha1(key->hash_algo))
+ 			continue;
+ 		if (!key->string)
+ 			continue;
+ 		if (strlen(key->string) < BFD_AUTH_SIMPLE_PASSWD_MIN_LEN)
+ 			continue;
+-		if (strlen(key->string) > BFD_AUTH_SIMPLE_PASSWD_MAX_LEN)
++		if (strlen(key->string) > (bfd_auth_algo_is_sha1(key->hash_algo)
++						   ? BFD_AUTH_SHA1_KEY_MAX_LEN
++						   : BFD_AUTH_SIMPLE_PASSWD_MAX_LEN))
+ 			continue;
+ 		if (key->send.start == 0 || /* Always valid if start is 0 */
+ 		    (key->send.start <= now_sec &&
+@@ -1099,6 +1105,7 @@ struct bfd_session *bfd_session_new(enum bfd_mode_type mode)
+ 	/* RFC 5880, Section 6.7.3: unpredictable initial sequence number */
+ 	bs->auth_seq_num = frr_weak_random();
+ 	bs->auth_last_rx_seq_num = 0;
++	bs->auth_seq_known = false;
+ 	bs->auth_meticulous = false;
+ 	bs_set_slow_timers(bs);
+ 
+diff --git a/bfdd/bfd.h b/bfdd/bfd.h
+index faf4fb0..23c030b 100644
+--- a/bfdd/bfd.h
++++ b/bfdd/bfd.h
+@@ -45,6 +45,7 @@
+ 
+ #define BFD_AUTH_SIMPLE_PASSWD_MIN_LEN 1
+ #define BFD_AUTH_SIMPLE_PASSWD_MAX_LEN 16
++#define BFD_AUTH_SHA1_KEY_MAX_LEN 20
+ 
+ DECLARE_MGROUP(BFDD);
+ DECLARE_MTYPE(BFDD_CLIENT);
+@@ -451,13 +452,12 @@ struct bfd_session {
+ 	struct keychain *kc; /* Currently active keychain for this session */
+ 	uint32_t auth_seq_num;
+ 	uint32_t auth_last_rx_seq_num;
+-/* the last sequence number will be updated:
+- * - on non meticulous mode: every 5 packets
+- * - on meticulous mode: every packet
+- */
+-#define AUTH_SEQ_NUM_MODULO	       5
+-#define AUTH_SEQ_NUM_MODULO_METICULOUS 1
+-	uint32_t auth_seq_num_update_modulo;
++	/*
++	 * RFC 5880 Section 6.8.1 bfd.AuthSeqKnown, with the time the
++	 * sequence number was last accepted so that it can be aged out.
++	 */
++	bool auth_seq_known;
++	struct timeval auth_last_rx_time;
+ 	bool auth_meticulous;
+ };
+ 
+@@ -712,6 +712,16 @@ const struct bfd_session *bfd_session_next(const struct bfd_session *bs, bool mh
+ 					   uint32_t bfd_mode);
+ void bfd_sessions_remove_manual(void);
+ void bfd_profiles_remove(void);
++/*
++ * Key chain algorithms that give keyed SHA1. "sha-1" is the construction of
++ * RFC 5880 Section 6.7.4; "hmac-sha-1" is an HMAC-SHA1 over the packet,
++ * which earlier releases used and which only interoperates with them.
++ */
++static inline bool bfd_auth_algo_is_sha1(enum keychain_hash_algo algo)
++{
++	return algo == KEYCHAIN_ALGO_SHA1 || algo == KEYCHAIN_ALGO_HMAC_SHA1;
++}
++
+ extern enum bfd_auth_type map_keychain_algo_to_bfd_auth_type(enum keychain_hash_algo kc_algo,
+ 							     bool meticulous);
+ extern const char *bfd_auth_type_get_description(enum bfd_auth_type auth_type);
+diff --git a/bfdd/bfd_packet.c b/bfdd/bfd_packet.c
+index 72ab029..63ab9db 100644
+--- a/bfdd/bfd_packet.c
++++ b/bfdd/bfd_packet.c
+@@ -526,19 +526,38 @@ void ptm_bfd_snd(struct bfd_session *bfd, int fbit)
+ 			memcpy(auth_payload_ptr, &seq_num_n, sizeof(seq_num_n));
+ 			auth_payload_ptr += sizeof(seq_num_n);
+ 
+-			/* SHA1 Auth Data is 20 bytes.
+-			 * Ensure we only HMAC the packet with the 20-byte digest area zeroed.
+-			 */
++			/* SHA1 Auth Data is 20 bytes. */
+ 			memset(auth_payload_ptr, 0, 20);
+-
+-			/* Note: HMAC-SHA1 results in 20 bytes */
+-			HMAC(md_alg, key->string, strlen(key->string), send_buffer, packet_len,
+-			     digest, &digest_len);
++			if (key->hash_algo == KEYCHAIN_ALGO_SHA1) {
++				/*
++				 * RFC 5880 Section 6.7.4: the key, zero
++				 * padded, in place of the digest, then SHA1
++				 * over the whole packet.
++				 */
++				memcpy(auth_payload_ptr, key->string, strlen(key->string));
++				EVP_Digest(send_buffer, packet_len, digest, &digest_len, md_alg,
++					   NULL);
++			} else {
++				/* HMAC-SHA1 over the packet, digest zeroed. */
++				HMAC(md_alg, key->string, strlen(key->string), send_buffer,
++				     packet_len, digest, &digest_len);
++			}
+ 
+ 			memcpy(auth_payload_ptr, digest, 20);
+ 		}
+ #endif /* CRYPTO_OPENSSL */
+ 	} else {
++		/*
++		 * RFC 5880 Section 6.7 has no unauthenticated mode for a
++		 * session configured to authenticate. Reaching here with a
++		 * keychain attached means nothing could be built for it: no
++		 * usable key, or a type this build cannot produce. Sending in
++		 * the clear would leave the link unprotected while `show bfd
++		 * peer` still reports authentication, so send nothing.
++		 */
++		if (bfd->kc)
++			return;
++
+ 		cp.len = packet_len;
+ 		/* No Auth: Ensure we still copy the header to the send buffer! */
+ 		memcpy(send_buffer, &cp, BFD_PKT_LEN);
+@@ -949,7 +968,13 @@ static bool bfd_check_auth(struct bfd_session *bfd, const struct bfd_pkt *cp)
+ 		expected_auth_type = map_keychain_algo_to_bfd_auth_type(active_key->hash_algo,
+ 									bfd->auth_meticulous);
+ 	if (!CHECK_FLAG(cp->flags, BFD_ABIT)) {
+-		if (expected_auth_type != BFD_AUTH_TYPE_RESERVED) {
++		/*
++		 * Tested on the keychain rather than on the key found in it.
++		 * A keychain holding nothing usable must still refuse an
++		 * unauthenticated peer, or a key the local system cannot load
++		 * silently disables authentication on the link.
++		 */
++		if (bfd->kc) {
+ 			cp_debug(CHECK_FLAG(bfd->flags, BFD_SESS_FLAG_MH), &peer_sa, &local_sa,
+ 				 bfd->ifp ? bfd->ifp->ifindex : 0, bfd->vrf ? bfd->vrf->vrf_id : 0,
+ 				 "Auth: enabled on session, but peer sent no auth");
+@@ -1071,29 +1096,54 @@ static bool bfd_check_auth(struct bfd_session *bfd, const struct bfd_pkt *cp)
+ 		memcpy(&received_seq_num, auth_section + 4, sizeof(received_seq_num));
+ 		received_seq_num = ntohl(received_seq_num);
+ 
+-		if (bfd->auth_last_rx_seq_num != 0) {
+-			if (received_auth_type == BFD_AUTH_TYPE_METICULOUS_KEYED_SHA1) {
+-				if (received_seq_num <= bfd->auth_last_rx_seq_num) {
+-					cp_debug(CHECK_FLAG(bfd->flags, BFD_SESS_FLAG_MH), &peer_sa,
+-						 &local_sa, bfd->ifp ? bfd->ifp->ifindex : 0,
+-						 bfd->vrf ? bfd->vrf->vrf_id : 0,
+-						 "Auth: meticulous sequence number error");
++		/*
++		 * RFC 5880 Section 6.8.1: the expected sequence number is no
++		 * longer known once nothing has been received for twice the
++		 * detection time, so that it resynchronises when the remote
++		 * system restarts.
++		 */
++		if (bfd->auth_seq_known && bfd->detect_TO &&
++		    monotime_since(&bfd->auth_last_rx_time, NULL) >
++			    (int64_t)(2 * bfd->detect_TO))
++			bfd->auth_seq_known = false;
++
++		if (bfd->auth_seq_known) {
++			bool meticulous = received_auth_type ==
++					  BFD_AUTH_TYPE_METICULOUS_KEYED_SHA1;
++			uint32_t lowest = meticulous ? 1 : 0;
++			/*
++			 * RFC 5880 names the local state variable
++			 * bfd.DetectMult and the header field Detect Mult;
++			 * Section 6.7.4 asks for the latter, which is the
++			 * value carried by the packet being checked.
++			 * bfd_recv_cb() has already discarded the packet if
++			 * that field is zero.
++			 */
++			uint32_t highest = 3 * cp->detect_mult;
++			uint32_t distance;
++
++			/*
++			 * The window is bfd.RcvAuthSeq to bfd.RcvAuthSeq +
++			 * (3 * Detect Mult) inclusive, one past that for the
++			 * meticulous variants. Unsigned subtraction gives the
++			 * circular number space the RFC asks for: a sequence
++			 * number behind the stored one wraps to a distance
++			 * larger than the window and is rejected.
++			 */
++			distance = received_seq_num - bfd->auth_last_rx_seq_num;
++			if (distance < lowest || distance > highest) {
++				cp_debug(CHECK_FLAG(bfd->flags, BFD_SESS_FLAG_MH), &peer_sa,
++					 &local_sa, bfd->ifp ? bfd->ifp->ifindex : 0,
++					 bfd->vrf ? bfd->vrf->vrf_id : 0,
++					 "Auth: sequence number %u outside window %u..%u",
++					 received_seq_num, bfd->auth_last_rx_seq_num + lowest,
++					 bfd->auth_last_rx_seq_num + highest);
++				if (meticulous)
+ 					bfd->stats.rx_pkt_authentication_keyed_sha1_sequence_meticulous_error++;
+-					return false;
+-				}
+-			} else {
+-				/* Non-meticulous allows equal sequence numbers on stable state */
+-				if (received_seq_num < bfd->auth_last_rx_seq_num) {
+-					cp_debug(CHECK_FLAG(bfd->flags, BFD_SESS_FLAG_MH), &peer_sa,
+-						 &local_sa, bfd->ifp ? bfd->ifp->ifindex : 0,
+-						 bfd->vrf ? bfd->vrf->vrf_id : 0,
+-						 "Auth: sequence number error (replay)");
++				else
+ 					bfd->stats.rx_pkt_authentication_keyed_sha1_sequence_error++;
+-					return false;
+-				}
++				return false;
+ 			}
+-			if ((received_seq_num % bfd->auth_seq_num_update_modulo) == 0)
+-				bfd->auth_last_rx_seq_num = received_seq_num;
+ 		}
+ 
+ 		/* Validate Digest */
+@@ -1104,11 +1154,17 @@ static bool bfd_check_auth(struct bfd_session *bfd, const struct bfd_pkt *cp)
+ 		received_digest = auth_section + 8;
+ 
+ 		memcpy(msgbuf, cp, cp->len);
+-		/* Zero out the 20-byte digest field in the temp packet before hashing */
++		/* Recompute over the packet as sent, as in ptm_bfd_snd(). */
+ 		memset(msgbuf + BFD_PKT_LEN + 8, 0, digest_len);
+-
+-		HMAC(md_alg, key->string, strlen(key->string), msgbuf, cp->len, computed_digest,
+-		     &digest_len);
++		if (key->hash_algo == KEYCHAIN_ALGO_SHA1) {
++			if (strlen(key->string) > digest_len)
++				return false;
++			memcpy(msgbuf + BFD_PKT_LEN + 8, key->string, strlen(key->string));
++			EVP_Digest(msgbuf, cp->len, computed_digest, &digest_len, md_alg, NULL);
++		} else {
++			HMAC(md_alg, key->string, strlen(key->string), msgbuf, cp->len,
++			     computed_digest, &digest_len);
++		}
+ 
+ 		if (memcmp(received_digest, computed_digest, digest_len) != 0) {
+ 			cp_debug(CHECK_FLAG(bfd->flags, BFD_SESS_FLAG_MH), &peer_sa, &local_sa,
+@@ -1118,6 +1174,15 @@ static bool bfd_check_auth(struct bfd_session *bfd, const struct bfd_pkt *cp)
+ 			return false;
+ 		}
+ 
++		/*
++		 * Accepted. The replay window moves only now, after the digest
++		 * has been verified, so that a packet failing authentication
++		 * cannot advance it.
++		 */
++		bfd->auth_last_rx_seq_num = received_seq_num;
++		bfd->auth_seq_known = true;
++		monotime(&bfd->auth_last_rx_time);
++
+ 		break;
+ 	}
+ #endif /* CRYPTO_OPENSSL */
+diff --git a/lib/keychain.c b/lib/keychain.c
+index 25b0bde..331c067 100644
+--- a/lib/keychain.c
++++ b/lib/keychain.c
+@@ -254,6 +254,8 @@ const struct keychain_algo_info algo_info[] = {
+ 	{KEYCHAIN_ALGO_HMAC_SHA512, "hmac-sha-512",
+ 	 KEYCHAIN_HMAC_SHA512_HASH_SIZE, KEYCHAIN_ALGO_SHA512_INTERNAL_BLK_SIZE,
+ 	 "HMAC-SHA-512"},
++	{KEYCHAIN_ALGO_SHA1, "sha-1", KEYCHAIN_HMAC_SHA1_HASH_SIZE,
++	 KEYCHAIN_ALGO_SHA1_INTERNAL_BLK_SIZE, "SHA-1"},
+ 	{KEYCHAIN_ALGO_MAX, "max", KEYCHAIN_MAX_HASH_SIZE,
+ 	 KEYCHAIN_ALGO_MAX_INTERNAL_BLK_SIZE, "Not defined"}
+ };
+@@ -305,6 +307,8 @@ enum keychain_hash_algo keychain_get_algo_id_by_name(const char *name)
+ 		return KEYCHAIN_ALGO_HMAC_SHA384;
+ 	else if (!strncmp(name, "hmac-sha-5", 10))
+ 		return KEYCHAIN_ALGO_HMAC_SHA512;
++	else if (!strcmp(name, "sha-1"))
++		return KEYCHAIN_ALGO_SHA1;
+ 	else
+ 		return KEYCHAIN_ALGO_NULL;
+ #endif
+diff --git a/lib/keychain.h b/lib/keychain.h
+index 01607c1..06bb9e0 100644
+--- a/lib/keychain.h
++++ b/lib/keychain.h
+@@ -22,6 +22,7 @@ enum keychain_hash_algo {
+ 	KEYCHAIN_ALGO_HMAC_SHA256,
+ 	KEYCHAIN_ALGO_HMAC_SHA384,
+ 	KEYCHAIN_ALGO_HMAC_SHA512,
++	KEYCHAIN_ALGO_SHA1,
+ 	KEYCHAIN_ALGO_MAX
+ };
+ 
+diff --git a/lib/keychain_cli.c b/lib/keychain_cli.c
+index 9691dc8..1f30971 100644
+--- a/lib/keychain_cli.c
++++ b/lib/keychain_cli.c
+@@ -118,7 +118,7 @@ DEFPY_YANG(
+       cryptographic_algorithm,
+       cryptographic_algorithm_cmd,
+       "cryptographic-algorithm "
+-      "<null|cleartext|md5|hmac-sha-1|hmac-sha-256|hmac-sha-384|hmac-sha-512>$algo",
++      "<null|cleartext|md5|hmac-sha-1|hmac-sha-256|hmac-sha-384|hmac-sha-512|sha-1>$algo",
+       "Cryptographic-algorithm\n"
+       "null\n"
+       "Use cleartext password\n"
+@@ -126,7 +126,8 @@ DEFPY_YANG(
+       "Use HMAC-SHA-1 algorithm\n"
+       "Use HMAC-SHA-256 algorithm\n"
+       "Use HMAC-SHA-384 algorithm\n"
+-      "Use HMAC-SHA-512 algorithm\n")
++      "Use HMAC-SHA-512 algorithm\n"
++      "Use SHA-1 algorithm\n")
+ {
+ 	nb_cli_enqueue_change(vty, "./crypto-algorithm", NB_OP_CREATE, algo);
+ 	return nb_cli_apply_changes(vty, NULL);
+@@ -136,7 +137,7 @@ DEFPY_YANG(
+       no_cryptographic_algorithm,
+       no_cryptographic_algorithm_cmd,
+       "no cryptographic-algorithm "
+-      "[<null|cleartext|md5|hmac-sha-1|hmac-sha-256|hmac-sha-384|hmac-sha-512>$algo]",
++      "[<null|cleartext|md5|hmac-sha-1|hmac-sha-256|hmac-sha-384|hmac-sha-512|sha-1>$algo]",
+       NO_STR
+       "Cryptographic-algorithm\n"
+       "null\n"
+@@ -145,7 +146,8 @@ DEFPY_YANG(
+       "Use HMAC-SHA-1 algorithm\n"
+       "Use HMAC-SHA-256 algorithm\n"
+       "Use HMAC-SHA-384 algorithm\n"
+-      "Use HMAC-SHA-512 algorithm\n")
++      "Use HMAC-SHA-512 algorithm\n"
++      "Use SHA-1 algorithm\n")
+ {
+ 	nb_cli_enqueue_change(vty, "./crypto-algorithm", NB_OP_DESTROY, algo);
+ 	return nb_cli_apply_changes(vty, NULL);
+diff --git a/ospf6d/ospf6_auth_trailer.c b/ospf6d/ospf6_auth_trailer.c
+index a87a381..2b0bdb5 100644
+--- a/ospf6d/ospf6_auth_trailer.c
++++ b/ospf6d/ospf6_auth_trailer.c
+@@ -284,6 +284,7 @@ static void ospf6_hash_hmac_sha_digest(enum keychain_hash_algo key,
+ 		break;
+ 	case KEYCHAIN_ALGO_CLEARTEXT:
+ 	case KEYCHAIN_ALGO_NULL:
++	case KEYCHAIN_ALGO_SHA1:
+ 	case KEYCHAIN_ALGO_MAX:
+ 	default:
+ 		/* no action */
+@@ -308,8 +309,7 @@ uint16_t ospf6_auth_len_get(struct ospf6_interface *oi)
+ 			keychain = keychain_lookup(keychain_name);
+ 			if (keychain) {
+ 				key = key_lookup_for_send(keychain);
+-				if (key && key->string
+-				    && key->hash_algo != KEYCHAIN_ALGO_NULL) {
++				if (key && key->string && ospf6_auth_algo_usable(key->hash_algo)) {
+ 					at_len = OSPF6_AUTH_HDR_MIN_SIZE
+ 						 + keychain_get_hash_len(
+ 							   key->hash_algo);
+@@ -523,8 +523,7 @@ int ospf6_auth_check_digest(struct ospf6_header *oh, struct ospf6_interface *oi,
+ 			return OSPF6_AUTH_VALIDATE_FAILURE;
+ 		}
+ 
+-		if (key && key->string
+-		    && key->hash_algo != KEYCHAIN_ALGO_NULL) {
++		if (key && key->string && ospf6_auth_algo_usable(key->hash_algo)) {
+ 			auth_str = key->string;
+ 			hash_algo = key->hash_algo;
+ 		} else {
+@@ -628,8 +627,7 @@ void ospf6_auth_digest_send(struct in6_addr *src, struct ospf6_interface *oi,
+ 			keychain = keychain_lookup(keychain_name);
+ 			if (keychain) {
+ 				key = key_lookup_for_send(keychain);
+-				if (key && key->string
+-				    && key->hash_algo != KEYCHAIN_ALGO_NULL) {
++				if (key && key->string && ospf6_auth_algo_usable(key->hash_algo)) {
+ 					auth_str = key->string;
+ 					hash_algo = key->hash_algo;
+ 					key_id = key->index;
+diff --git a/ospf6d/ospf6_auth_trailer.h b/ospf6d/ospf6_auth_trailer.h
+index 57298ec..08ff9b5 100644
+--- a/ospf6d/ospf6_auth_trailer.h
++++ b/ospf6d/ospf6_auth_trailer.h
+@@ -74,4 +74,10 @@ void install_element_ospf6_debug_auth(void);
+ int config_write_ospf6_debug_auth(struct vty *vty);
+ void install_element_ospf6_clear_intf_auth(void);
+ 
++/* The trailer is an HMAC (RFC 7166); a key with a plain hash cannot sign it. */
++static inline bool ospf6_auth_algo_usable(enum keychain_hash_algo algo)
++{
++	return algo != KEYCHAIN_ALGO_NULL && algo != KEYCHAIN_ALGO_SHA1;
++}
++
+ #endif /* __OSPF6_AUTH_TRAILER_H__ */
+diff --git a/ospf6d/ospf6_message.c b/ospf6d/ospf6_message.c
+index 0701b2e..9554bf9 100644
+--- a/ospf6d/ospf6_message.c
++++ b/ospf6d/ospf6_message.c
+@@ -2049,8 +2049,7 @@ static void ospf6_auth_trailer_copy_keychain_key(struct ospf6_interface *oi)
+ 	keychain = keychain_lookup(keychain_name);
+ 	if (keychain) {
+ 		key = key_lookup_for_send(keychain);
+-		if (key && key->string &&
+-		    key->hash_algo != KEYCHAIN_ALGO_NULL) {
++		if (key && key->string && ospf6_auth_algo_usable(key->hash_algo)) {
+ 			/* storing the values so that further
+ 			 * lookup can be avoided. after
+ 			 * processing the digest need to reset
+diff --git a/ospfd/ospf_auth.c b/ospfd/ospf_auth.c
+index 0879d5e..46107e1 100644
+--- a/ospfd/ospf_auth.c
++++ b/ospfd/ospf_auth.c
+@@ -72,6 +72,12 @@ static int ospf_check_sum(struct ospf_header *ospfh)
+ 	return 1;
+ }
+ 
++/* The digest is an HMAC (RFC 5709); a key with a plain hash cannot make it. */
++static bool ospf_auth_algo_usable(enum keychain_hash_algo algo)
++{
++	return algo != KEYCHAIN_ALGO_NULL && algo != KEYCHAIN_ALGO_SHA1;
++}
++
+ #ifdef CRYPTO_OPENSSL
+ static const char *ospf_auth_get_digest_name_from_key(struct key *key)
+ {
+@@ -423,7 +429,7 @@ int ospf_auth_check_digest(struct ospf_interface *oi, struct ip *iph, struct osp
+ 		return 0;
+ 	}
+ 
+-	if (key->string == NULL || key->hash_algo == KEYCHAIN_ALGO_NULL) {
++	if (key->string == NULL || !ospf_auth_algo_usable(key->hash_algo)) {
+ 		if (IS_DEBUG_OSPF_PACKET(ospfh->type - 1, RECV))
+ 			flog_warn(EC_OSPF_AUTH,
+ 				  "interface %s: Key ID %d in keychain %s is incomplete, Router-ID %pI4",
+@@ -489,7 +495,7 @@ int ospf_auth_make_digest(struct ospf_interface *oi, struct ospf_packet *op)
+ 		return 0;
+ 	}
+ 
+-	if (key->string == NULL || key->hash_algo == KEYCHAIN_ALGO_NULL) {
++	if (key->string == NULL || !ospf_auth_algo_usable(key->hash_algo)) {
+ 		if (IS_DEBUG_OSPF_PACKET(ospfh->type - 1, SEND))
+ 			flog_warn(EC_OSPF_AUTH,
+ 				  "interface %s: Key ID %d in keychain %s is incomplete, Router-ID %pI4",
+@@ -735,7 +741,10 @@ int ospf_auth_make_data(struct ospf_interface *oi, struct ospf_header *ospfh)
+ 			if (oi->key) {
+ 				ospfh->u.crypt.zero = 0;
+ 				ospfh->u.crypt.key_id = oi->key->index;
+-				ospfh->u.crypt.auth_data_len = keychain_get_hash_len(oi->key->hash_algo);
++				ospfh->u.crypt.auth_data_len =
++					ospf_auth_algo_usable(oi->key->hash_algo)
++						? keychain_get_hash_len(oi->key->hash_algo)
++						: 0;
+ 			} else {
+ 				/* If key is not set, then set 0. */
+ 				ospfh->u.crypt.zero = 0;

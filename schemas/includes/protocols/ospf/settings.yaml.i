@@ -1187,6 +1187,28 @@ children:
       interface: Interface participating in OSPF
     children:
 
+      bfd:
+        kind: node
+        description: Enable BFD failure detection
+        anchor: true
+        children:
+
+          profile:
+            kind: leaf_node
+            description: BFD session profile
+            validators:
+              regex: {pattern: '[A-Za-z_][A-Za-z0-9_.-]{0,62}'}
+            hints:
+              name: BFD session profile
+            depends: bfd-profile
+            suggestors:
+              config-path: {path: 'protocols bfd profile'}
+
+          quick:
+            kind: leaf_node
+            description: Keep BFD active during OSPF neighbor establishment
+            valueless: true
+
       include_schema:
       - file: protocols/ldp-sync-interface.yaml.i
 

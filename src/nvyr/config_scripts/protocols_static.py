@@ -4,6 +4,7 @@ import ipaddress
 
 from nvyr.errors import RecoveryError, ValidationError
 from nvyr.helpers import frr_reload, frr_static, interfaces, static_local
+from nvyr.helpers.frr_bfd import verify_profile
 from nvyr.helpers.template import render
 from nvyr.tree import lookup
 
@@ -59,7 +60,7 @@ def get_config(context):
     return _configuration(context.effective, context.scripts)
 
 
-def _verify_paths(route, vrf, path, local, version):
+def _verify_paths(route, vrf, path, local, version, context):
     """Check relationships between enabled paths, not schema-validated values."""
     identities = set()
     preferences = {}
@@ -90,6 +91,15 @@ def _verify_paths(route, vrf, path, local, version):
             # IPv6 link-local addresses are meaningful only within an interface scope.
             if address.version == 6 and address.is_link_local and not interface:
                 raise ValidationError(f'{location}: an IPv6 link-local next hop requires an interface')
+
+            bfd = values.get('bfd', {})
+            verify_profile(bfd, context, location)
+            # BFD probes use the next hop's address family, including IPv6 next hops for IPv4 routes.
+            if 'source-address' in bfd and ipaddress.ip_address(bfd['source-address']).version != address.version:
+                raise ValidationError(f'{location}: BFD source and next hop must have the same address family')
+            # Multihop probes cannot route to an IPv6 link-local endpoint.
+            if 'multihop' in bfd and address.version == 6 and address.is_link_local:
+                raise ValidationError(f'{location}: multihop BFD requires a non-link-local next hop')
 
             gateways = True
             if local is not None:
@@ -145,7 +155,7 @@ def verify_static(configuration, context):
                         continue
 
                     location = path if source is None else f'{path} source-specific from {source}'
-                    has_paths, has_gateways = _verify_paths(values, vrf, location, local, 4 if family == 'route' else 6)
+                    has_paths, has_gateways = _verify_paths(values, vrf, location, local, 4 if family == 'route' else 6, context)
                     skipped |= context.check_only and has_gateways
 
                     if not has_paths:

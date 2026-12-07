@@ -17,6 +17,8 @@ RUN python3 /opt/nvyr-build/build_tools/container_packages.py /opt/nvyr-containe
 COPY build_tools/frr_packages.py /opt/nvyr-build/build_tools/frr_packages.py
 COPY images/frr-sources.lock /opt/nvyr-build/images/frr-sources.lock
 COPY vendor/frr/reload-ordering.patch /opt/nvyr-build/vendor/frr/reload-ordering.patch
+COPY vendor/frr/openssl-build.patch /opt/nvyr-build/vendor/frr/openssl-build.patch
+COPY vendor/frr/bfd-authentication.patch /opt/nvyr-build/vendor/frr/bfd-authentication.patch
 COPY vendor/frr/keychain-reload.patch /opt/nvyr-build/vendor/frr/keychain-reload.patch
 COPY vendor/frr/ospf-reload.patch /opt/nvyr-build/vendor/frr/ospf-reload.patch
 COPY vendor/frr/rip-reload.patch /opt/nvyr-build/vendor/frr/rip-reload.patch

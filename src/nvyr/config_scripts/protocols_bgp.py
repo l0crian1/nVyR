@@ -5,6 +5,7 @@ from collections.abc import Mapping
 
 from nvyr.errors import ValidationError
 from nvyr.helpers import bgp_formatters, bgp_parameters, bgp_peer, frr_bgp, frr_reload, interfaces
+from nvyr.helpers.frr_bfd import verify_profile
 from nvyr.helpers.interfaces import local_addresses
 from nvyr.helpers.template import render
 from nvyr.tree import lookup
@@ -389,6 +390,7 @@ def verify(configuration, context):
         groups = lookup(instance, ('peer-group',), {})
         dynamic_groups = {lookup(listener, ('peer-group',), None) for listener in lookup(parameters, ('listen', 'range'), {}).values()}
         for name, group in groups.items():
+            verify_profile(group.get('bfd', {}), context, f'{path} peer-group {name}')
             verify_peer(group, instance, policies, f'{path} peer-group {name}', require_remote=name in dynamic_groups)
 
         identities = set()
@@ -454,6 +456,7 @@ def verify(configuration, context):
                 if source_address is not None and neighbor_address is not None and source_address.version != neighbor_address.version:
                     raise ValidationError(f'{path} neighbor {address}: update-source address family must match the neighbor')
 
+            verify_profile(options.get('bfd', {}), context, f'{path} neighbor {address}')
             verify_peer(options, instance, policies, f'{path} neighbor {address}', require_remote=True)
 
         for family, values in lookup(instance, ('address-family',), {}).items():

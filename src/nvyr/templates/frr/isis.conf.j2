@@ -66,6 +66,10 @@ router isis nvyr{{ ' vrf ' ~ vrf if vrf != 'default' else '' }}
 exit
 {% for name, interface in settings.get('interface', {}).items() | sort(case_sensitive=true) -%}
 interface {{ name }}
+{% if 'bfd' in interface %} isis bfd
+{% if 'profile' in interface.bfd %} isis bfd profile {{ interface.bfd.profile }}
+{% endif -%}
+{% endif -%}
 {% for family in interface['address-family'] | sort %} {{ 'ip' if family == 'ipv4-unicast' else 'ipv6' }} router isis nvyr
 {% endfor -%}
 {% if 'ldp-sync' in interface %} {{ 'no ' if 'disable' in interface['ldp-sync'] else '' }}isis mpls ldp-sync

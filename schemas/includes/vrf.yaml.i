@@ -85,6 +85,11 @@ vrf:
           children: # protocols
 
             include_schema:
+            - file: protocols/bfd.yaml.i
+              remove:
+              - /children/profile
+              replace:
+                /script/register/vrf: {tag: name}
             - file: protocols/static.yaml.i
               replace:
                 /script/register/vrf: {tag: name}

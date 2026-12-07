@@ -2269,6 +2269,365 @@
             }
           }
         },
+        "bfd": {
+          "kind": "node",
+          "description": "Bidirectional Forwarding Detection",
+          "access": "net-admin",
+          "children": {
+            "peer": {
+              "kind": "tag_node",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "inet-address": {
+                    "name": "inet-address"
+                  }
+                }
+              },
+              "hints": {
+                "value": "Remote session address"
+              },
+              "description": "Remote session address",
+              "children": {
+                "interface": {
+                  "kind": "tag_node",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z_][A-Za-z0-9_.:-]{0,14}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "value": "Session interface"
+                  },
+                  "description": "Session interface",
+                  "children": {
+                    "local-address": {
+                      "kind": "tag_node",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "inet-address": {
+                            "name": "inet-address"
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Local session address"
+                      },
+                      "description": "Local session address",
+                      "children": {
+                        "multihop": {
+                          "kind": "node",
+                          "description": "Select a multihop session",
+                          "children": {
+                            "counters": {
+                              "kind": "node",
+                              "description": "Clear BFD packet counters",
+                              "command": {
+                                "argv": [
+                                  "bfd.nvyr.op",
+                                  "clear",
+                                  "@line"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "counters": {
+                          "kind": "node",
+                          "description": "Clear BFD packet counters",
+                          "command": {
+                            "argv": [
+                              "bfd.nvyr.op",
+                              "clear",
+                              "@line"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "counters": {
+                      "kind": "node",
+                      "description": "Clear BFD packet counters",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "clear",
+                          "@line"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "local-address": {
+                  "kind": "tag_node",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "inet-address": {
+                        "name": "inet-address"
+                      }
+                    }
+                  },
+                  "hints": {
+                    "value": "Local session address"
+                  },
+                  "description": "Local session address",
+                  "children": {
+                    "multihop": {
+                      "kind": "node",
+                      "description": "Select a multihop session",
+                      "children": {
+                        "counters": {
+                          "kind": "node",
+                          "description": "Clear BFD packet counters",
+                          "command": {
+                            "argv": [
+                              "bfd.nvyr.op",
+                              "clear",
+                              "@line"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "counters": {
+                      "kind": "node",
+                      "description": "Clear BFD packet counters",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "clear",
+                          "@line"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "multihop": {
+                  "kind": "node",
+                  "description": "Select a multihop session",
+                  "children": {
+                    "counters": {
+                      "kind": "node",
+                      "description": "Clear BFD packet counters",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "clear",
+                          "@line"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "counters": {
+                  "kind": "node",
+                  "description": "Clear BFD packet counters",
+                  "command": {
+                    "argv": [
+                      "bfd.nvyr.op",
+                      "clear",
+                      "@line"
+                    ]
+                  }
+                }
+              }
+            },
+            "vrf": {
+              "kind": "tag_node",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,14}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "value": "Routing instance"
+              },
+              "description": "Routing instance",
+              "children": {
+                "peer": {
+                  "kind": "tag_node",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "inet-address": {
+                        "name": "inet-address"
+                      }
+                    }
+                  },
+                  "hints": {
+                    "value": "Remote session address"
+                  },
+                  "description": "Remote session address",
+                  "children": {
+                    "interface": {
+                      "kind": "tag_node",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_.:-]{0,14}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Session interface"
+                      },
+                      "description": "Session interface",
+                      "children": {
+                        "local-address": {
+                          "kind": "tag_node",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "inet-address": {
+                                "name": "inet-address"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "Local session address"
+                          },
+                          "description": "Local session address",
+                          "children": {
+                            "multihop": {
+                              "kind": "node",
+                              "description": "Select a multihop session",
+                              "children": {
+                                "counters": {
+                                  "kind": "node",
+                                  "description": "Clear BFD packet counters",
+                                  "command": {
+                                    "argv": [
+                                      "bfd.nvyr.op",
+                                      "clear",
+                                      "@line"
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "counters": {
+                              "kind": "node",
+                              "description": "Clear BFD packet counters",
+                              "command": {
+                                "argv": [
+                                  "bfd.nvyr.op",
+                                  "clear",
+                                  "@line"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "counters": {
+                          "kind": "node",
+                          "description": "Clear BFD packet counters",
+                          "command": {
+                            "argv": [
+                              "bfd.nvyr.op",
+                              "clear",
+                              "@line"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "local-address": {
+                      "kind": "tag_node",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "inet-address": {
+                            "name": "inet-address"
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Local session address"
+                      },
+                      "description": "Local session address",
+                      "children": {
+                        "multihop": {
+                          "kind": "node",
+                          "description": "Select a multihop session",
+                          "children": {
+                            "counters": {
+                              "kind": "node",
+                              "description": "Clear BFD packet counters",
+                              "command": {
+                                "argv": [
+                                  "bfd.nvyr.op",
+                                  "clear",
+                                  "@line"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "counters": {
+                          "kind": "node",
+                          "description": "Clear BFD packet counters",
+                          "command": {
+                            "argv": [
+                              "bfd.nvyr.op",
+                              "clear",
+                              "@line"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "multihop": {
+                      "kind": "node",
+                      "description": "Select a multihop session",
+                      "children": {
+                        "counters": {
+                          "kind": "node",
+                          "description": "Clear BFD packet counters",
+                          "command": {
+                            "argv": [
+                              "bfd.nvyr.op",
+                              "clear",
+                              "@line"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "counters": {
+                      "kind": "node",
+                      "description": "Clear BFD packet counters",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "clear",
+                          "@line"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
         "openfabric": {
           "kind": "node",
           "description": "Reset OpenFabric adjacencies",
@@ -21788,6 +22147,549 @@
                   "show",
                   "status"
                 ]
+              }
+            }
+          }
+        },
+        "bfd": {
+          "kind": "node",
+          "description": "Bidirectional Forwarding Detection",
+          "children": {
+            "peers": {
+              "kind": "node",
+              "description": "Display BFD sessions",
+              "command": {
+                "argv": [
+                  "bfd.nvyr.op",
+                  "show",
+                  "@line"
+                ]
+              },
+              "children": {
+                "brief": {
+                  "kind": "node",
+                  "description": "Brief session summary",
+                  "command": {
+                    "argv": [
+                      "bfd.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  }
+                },
+                "counters": {
+                  "kind": "node",
+                  "description": "Display BFD packet counters",
+                  "command": {
+                    "argv": [
+                      "bfd.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  }
+                }
+              }
+            },
+            "peer": {
+              "kind": "tag_node",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "inet-address": {
+                    "name": "inet-address"
+                  }
+                }
+              },
+              "hints": {
+                "value": "Remote session address"
+              },
+              "description": "Remote session address",
+              "command": {
+                "argv": [
+                  "bfd.nvyr.op",
+                  "show",
+                  "@line"
+                ]
+              },
+              "children": {
+                "interface": {
+                  "kind": "tag_node",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z_][A-Za-z0-9_.:-]{0,14}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "value": "Session interface"
+                  },
+                  "description": "Session interface",
+                  "command": {
+                    "argv": [
+                      "bfd.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {
+                    "local-address": {
+                      "kind": "tag_node",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "inet-address": {
+                            "name": "inet-address"
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Local session address"
+                      },
+                      "description": "Local session address",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      },
+                      "children": {
+                        "multihop": {
+                          "kind": "node",
+                          "description": "Select a multihop session",
+                          "command": {
+                            "argv": [
+                              "bfd.nvyr.op",
+                              "show",
+                              "@line"
+                            ]
+                          },
+                          "children": {
+                            "counters": {
+                              "kind": "node",
+                              "description": "Display BFD packet counters",
+                              "command": {
+                                "argv": [
+                                  "bfd.nvyr.op",
+                                  "show",
+                                  "@line"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "counters": {
+                          "kind": "node",
+                          "description": "Display BFD packet counters",
+                          "command": {
+                            "argv": [
+                              "bfd.nvyr.op",
+                              "show",
+                              "@line"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "counters": {
+                      "kind": "node",
+                      "description": "Display BFD packet counters",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "local-address": {
+                  "kind": "tag_node",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "inet-address": {
+                        "name": "inet-address"
+                      }
+                    }
+                  },
+                  "hints": {
+                    "value": "Local session address"
+                  },
+                  "description": "Local session address",
+                  "command": {
+                    "argv": [
+                      "bfd.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {
+                    "multihop": {
+                      "kind": "node",
+                      "description": "Select a multihop session",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      },
+                      "children": {
+                        "counters": {
+                          "kind": "node",
+                          "description": "Display BFD packet counters",
+                          "command": {
+                            "argv": [
+                              "bfd.nvyr.op",
+                              "show",
+                              "@line"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "counters": {
+                      "kind": "node",
+                      "description": "Display BFD packet counters",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "multihop": {
+                  "kind": "node",
+                  "description": "Select a multihop session",
+                  "command": {
+                    "argv": [
+                      "bfd.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {
+                    "counters": {
+                      "kind": "node",
+                      "description": "Display BFD packet counters",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "counters": {
+                  "kind": "node",
+                  "description": "Display BFD packet counters",
+                  "command": {
+                    "argv": [
+                      "bfd.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  }
+                }
+              }
+            },
+            "vrf": {
+              "kind": "tag_node",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,14}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "value": "Routing instance"
+              },
+              "description": "Routing instance",
+              "children": {
+                "peers": {
+                  "kind": "node",
+                  "description": "Display BFD sessions",
+                  "command": {
+                    "argv": [
+                      "bfd.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {
+                    "brief": {
+                      "kind": "node",
+                      "description": "Brief session summary",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      }
+                    },
+                    "counters": {
+                      "kind": "node",
+                      "description": "Display BFD packet counters",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "peer": {
+                  "kind": "tag_node",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "inet-address": {
+                        "name": "inet-address"
+                      }
+                    }
+                  },
+                  "hints": {
+                    "value": "Remote session address"
+                  },
+                  "description": "Remote session address",
+                  "command": {
+                    "argv": [
+                      "bfd.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {
+                    "interface": {
+                      "kind": "tag_node",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_.:-]{0,14}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Session interface"
+                      },
+                      "description": "Session interface",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      },
+                      "children": {
+                        "local-address": {
+                          "kind": "tag_node",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "inet-address": {
+                                "name": "inet-address"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "Local session address"
+                          },
+                          "description": "Local session address",
+                          "command": {
+                            "argv": [
+                              "bfd.nvyr.op",
+                              "show",
+                              "@line"
+                            ]
+                          },
+                          "children": {
+                            "multihop": {
+                              "kind": "node",
+                              "description": "Select a multihop session",
+                              "command": {
+                                "argv": [
+                                  "bfd.nvyr.op",
+                                  "show",
+                                  "@line"
+                                ]
+                              },
+                              "children": {
+                                "counters": {
+                                  "kind": "node",
+                                  "description": "Display BFD packet counters",
+                                  "command": {
+                                    "argv": [
+                                      "bfd.nvyr.op",
+                                      "show",
+                                      "@line"
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "counters": {
+                              "kind": "node",
+                              "description": "Display BFD packet counters",
+                              "command": {
+                                "argv": [
+                                  "bfd.nvyr.op",
+                                  "show",
+                                  "@line"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "counters": {
+                          "kind": "node",
+                          "description": "Display BFD packet counters",
+                          "command": {
+                            "argv": [
+                              "bfd.nvyr.op",
+                              "show",
+                              "@line"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "local-address": {
+                      "kind": "tag_node",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "inet-address": {
+                            "name": "inet-address"
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Local session address"
+                      },
+                      "description": "Local session address",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      },
+                      "children": {
+                        "multihop": {
+                          "kind": "node",
+                          "description": "Select a multihop session",
+                          "command": {
+                            "argv": [
+                              "bfd.nvyr.op",
+                              "show",
+                              "@line"
+                            ]
+                          },
+                          "children": {
+                            "counters": {
+                              "kind": "node",
+                              "description": "Display BFD packet counters",
+                              "command": {
+                                "argv": [
+                                  "bfd.nvyr.op",
+                                  "show",
+                                  "@line"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "counters": {
+                          "kind": "node",
+                          "description": "Display BFD packet counters",
+                          "command": {
+                            "argv": [
+                              "bfd.nvyr.op",
+                              "show",
+                              "@line"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "multihop": {
+                      "kind": "node",
+                      "description": "Select a multihop session",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      },
+                      "children": {
+                        "counters": {
+                          "kind": "node",
+                          "description": "Display BFD packet counters",
+                          "command": {
+                            "argv": [
+                              "bfd.nvyr.op",
+                              "show",
+                              "@line"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "counters": {
+                      "kind": "node",
+                      "description": "Display BFD packet counters",
+                      "command": {
+                        "argv": [
+                          "bfd.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "static": {
+              "kind": "node",
+              "description": "BFD monitored static routes",
+              "children": {
+                "route": {
+                  "kind": "node",
+                  "description": "Show next hop monitoring state",
+                  "command": {
+                    "argv": [
+                      "bfd.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  }
+                }
               }
             }
           }

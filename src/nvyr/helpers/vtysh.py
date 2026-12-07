@@ -38,11 +38,12 @@ def clear(words):
     ldp = tuple(words[:4]) == ('clear', 'mpls', 'ldp', 'neighbor') and len(words) in {4, 5}
     evpn = tuple(words[:4]) == ('clear', 'evpn', 'dup-addr', 'vni') and (
         len(words) == 5 or len(words) == 7 and words[5] in {'mac', 'ip'})
-    if (not (bgp or route_map or ospf or rip or isis or openfabric or ldp or evpn)
+    bfd = tuple(words[:2]) == ('clear', 'bfd') and 'peer' in words and words[-1] == 'counters'
+    if (not (bfd or bgp or route_map or ospf or rip or isis or openfabric or ldp or evpn)
             or any(not isinstance(word, str)
                    or not (bgp and word == '*') and not re.fullmatch(r'[a-zA-Z0-9_.:/%-]+', word)
                    for word in words)):
-        raise ValueError('Expected a single FRR clear bgp, ospf, isis, openfabric, rip, ripng, evpn, mpls ldp, or route-map counters command')
+        raise ValueError('Expected a single FRR clear bfd, bgp, ospf, isis, openfabric, rip, ripng, evpn, mpls ldp, or route-map counters command')
 
     return cmd(['vtysh', '-c', ' '.join(words)])
 

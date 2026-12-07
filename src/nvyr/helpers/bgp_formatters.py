@@ -51,6 +51,17 @@ def peer_commands(name, options, defaults, *, shutdown_default=False, interface_
             qualifier += ' v6only'
         commands.append(f'{prefix}{qualifier} {key} {value}')
 
+    if 'bfd' in options:
+        bfd = options['bfd']
+        commands.append(f'{prefix} bfd')
+        if 'profile' in bfd:
+            commands.append(f"{prefix} bfd profile {bfd['profile']}")
+        if 'check-control-plane-failure' in bfd:
+            commands.append(f'{prefix} bfd check-control-plane-failure')
+        if 'strict' in bfd:
+            hold = bfd['strict'].get('hold-time')
+            commands.append(f'{prefix} bfd strict' + (f' hold-time {int(hold)}' if hold and int(hold) != 30 else ''))
+
     if 'interface' in options:
         commands.append(f'{prefix} interface {options["interface"]}')
 

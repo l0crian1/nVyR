@@ -418,6 +418,11 @@ openfabric:
         interfaces: {}
       children:
 
+        bfd:
+          kind: leaf_node
+          description: Enable BFD failure detection
+          valueless: true
+
         address-family:
           kind: leaf_node
           description: Address family carried on this interface

@@ -9365,7 +9365,7 @@ set
 │   │       │   ├── end <YYYY-MM-DDTHH:MM:SS>
 │   │       │   ├── infinite
 │   │       │   └── start <YYYY-MM-DDTHH:MM:SS>
-│   │       ├── algorithm <md5|hmac-sha-1|hmac-sha-256|hmac-sha-384|hmac-sha-512>
+│   │       ├── algorithm <md5|sha-1|hmac-sha-1|hmac-sha-256|hmac-sha-384|hmac-sha-512>
 │   │       ├── secret <secret>
 │   │       └── send-lifetime
 │   │           ├── duration <1-2147483646>
@@ -9569,6 +9569,40 @@ set
 │   │           ├── ospfv3
 │   │           ├── ripng
 │   │           └── static
+│   ├── bfd
+│   │   ├── peer <name>
+│   │   │   ├── authentication
+│   │   │   │   ├── key-chain <name>
+│   │   │   │   └── meticulous
+│   │   │   ├── detect-multiplier <1-255>
+│   │   │   ├── disable
+│   │   │   ├── echo
+│   │   │   │   ├── receive-interval <disabled|10-4294967>
+│   │   │   │   └── transmit-interval <10-4294967>
+│   │   │   ├── interface <interface>
+│   │   │   ├── local-address <address>
+│   │   │   ├── log-session-changes
+│   │   │   ├── minimum-ttl <1-254>
+│   │   │   ├── multihop
+│   │   │   ├── passive
+│   │   │   ├── profile <name>
+│   │   │   ├── receive-interval <10-4294967>
+│   │   │   ├── remote-address <address>
+│   │   │   └── transmit-interval <10-4294967>
+│   │   └── profile <name>
+│   │       ├── authentication
+│   │       │   ├── key-chain <name>
+│   │       │   └── meticulous
+│   │       ├── detect-multiplier <1-255>
+│   │       ├── disable
+│   │       ├── echo
+│   │       │   ├── receive-interval <disabled|10-4294967>
+│   │       │   └── transmit-interval <10-4294967>
+│   │       ├── log-session-changes
+│   │       ├── minimum-ttl <1-254>
+│   │       ├── passive
+│   │       ├── receive-interval <10-4294967>
+│   │       └── transmit-interval <10-4294967>
 │   ├── bgp
 │   │   ├── address-family
 │   │   │   ├── ipv4-labeled-unicast
@@ -10063,6 +10097,11 @@ set
 │   │   │   │       │   └── import <name>
 │   │   │   │       ├── route-reflector-client
 │   │   │   │       └── send-community <standard|extended|large>
+│   │   │   ├── bfd
+│   │   │   │   ├── check-control-plane-failure
+│   │   │   │   ├── profile <name>
+│   │   │   │   └── strict
+│   │   │   │       └── hold-time <1-4294967295>
 │   │   │   ├── capability
 │   │   │   │   ├── disable-fqdn
 │   │   │   │   ├── disable-negotiation
@@ -10539,6 +10578,11 @@ set
 │   │       │       │   └── import <name>
 │   │       │       ├── route-reflector-client
 │   │       │       └── send-community <standard|extended|large>
+│   │       ├── bfd
+│   │       │   ├── check-control-plane-failure
+│   │       │   ├── profile <name>
+│   │       │   └── strict
+│   │       │       └── hold-time <1-4294967295>
 │   │       ├── capability
 │   │       │   ├── disable-fqdn
 │   │       │   ├── disable-negotiation
@@ -10658,6 +10702,8 @@ set
 │   │   │   ├── authentication
 │   │   │   │   ├── mode <plaintext|md5>
 │   │   │   │   └── password <secret>
+│   │   │   ├── bfd
+│   │   │   │   └── profile <name>
 │   │   │   ├── circuit-type <level-1|level-2|level-1-2>
 │   │   │   ├── disable-three-way-handshake
 │   │   │   ├── hello-padding <always|during-adjacency-formation|disabled>
@@ -10859,6 +10905,7 @@ set
 │   │   │   ├── authentication
 │   │   │   │   ├── mode <plaintext|md5>
 │   │   │   │   └── password <secret>
+│   │   │   ├── bfd
 │   │   │   ├── metric <0-16777215>
 │   │   │   ├── passive
 │   │   │   │   └── disable
@@ -10979,6 +11026,9 @@ set
 │   │   │   │   │       └── secret <secret>
 │   │   │   │   ├── none
 │   │   │   │   └── plaintext <secret>
+│   │   │   ├── bfd
+│   │   │   │   ├── profile <name>
+│   │   │   │   └── quick
 │   │   │   ├── cost <1-65535>
 │   │   │   ├── dead-interval <1-65535>
 │   │   │   ├── dead-timer-reset-any-control
@@ -11137,6 +11187,8 @@ set
 │   │   │   │   │   ├── algorithm <md5|hmac-sha-1|hmac-sha-256|hmac-sha-384|hmac-sha-512>
 │   │   │   │   │   └── secret <secret>
 │   │   │   │   └── key-chain <name>
+│   │   │   ├── bfd
+│   │   │   │   └── profile <name>
 │   │   │   ├── cost <1-65535>
 │   │   │   ├── dead-interval <1-65535>
 │   │   │   ├── graceful-restart-hello-delay <1-1800>
@@ -11216,6 +11268,8 @@ set
 │   │           ├── initial-hold <0-600000>
 │   │           └── maximum-hold <0-600000>
 │   ├── rip
+│   │   ├── bfd
+│   │   │   └── default-profile <name>
 │   │   ├── default-information
 │   │   │   └── originate
 │   │   ├── default-metric <1-16>
@@ -11233,6 +11287,8 @@ set
 │   │   │   │   ├── md5-auth-length <rfc|old-ripd>
 │   │   │   │   ├── mode <text|md5>
 │   │   │   │   └── password <secret>
+│   │   │   ├── bfd
+│   │   │   │   └── profile <name>
 │   │   │   ├── distribute-list
 │   │   │   │   ├── in
 │   │   │   │   │   ├── access-list <name>
@@ -11413,6 +11469,10 @@ set
 │       │   │   ├── vrf <default|name>
 │       │   │   └── weight <1-65535>
 │       │   ├── next-hop <x.x.x.x|x:x:x:x:x:x>
+│       │   │   ├── bfd
+│       │   │   │   ├── multihop
+│       │   │   │   ├── profile <name>
+│       │   │   │   └── source-address <address>
 │       │   │   ├── description <text>
 │       │   │   ├── disable
 │       │   │   ├── distance <1-255>
@@ -11448,6 +11508,10 @@ set
 │           │   ├── vrf <default|name>
 │           │   └── weight <1-65535>
 │           ├── next-hop <x:x:x:x:x:x>
+│           │   ├── bfd
+│           │   │   ├── multihop
+│           │   │   ├── profile <name>
+│           │   │   └── source-address <address>
 │           │   ├── description <text>
 │           │   ├── disable
 │           │   ├── distance <1-255>
@@ -11484,6 +11548,10 @@ set
 │                   │   ├── vrf <default|name>
 │                   │   └── weight <1-65535>
 │                   ├── next-hop <x:x:x:x:x:x>
+│                   │   ├── bfd
+│                   │   │   ├── multihop
+│                   │   │   ├── profile <name>
+│                   │   │   └── source-address <address>
 │                   │   ├── description <text>
 │                   │   ├── disable
 │                   │   ├── distance <1-255>
@@ -11799,6 +11867,26 @@ set
     └── name <name>
         ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
         ├── protocols
+        │   ├── bfd
+        │   │   └── peer <name>
+        │   │       ├── authentication
+        │   │       │   ├── key-chain <name>
+        │   │       │   └── meticulous
+        │   │       ├── detect-multiplier <1-255>
+        │   │       ├── disable
+        │   │       ├── echo
+        │   │       │   ├── receive-interval <disabled|10-4294967>
+        │   │       │   └── transmit-interval <10-4294967>
+        │   │       ├── interface <interface>
+        │   │       ├── local-address <address>
+        │   │       ├── log-session-changes
+        │   │       ├── minimum-ttl <1-254>
+        │   │       ├── multihop
+        │   │       ├── passive
+        │   │       ├── profile <name>
+        │   │       ├── receive-interval <10-4294967>
+        │   │       ├── remote-address <address>
+        │   │       └── transmit-interval <10-4294967>
         │   ├── bgp
         │   │   ├── address-family
         │   │   │   ├── ipv4-unicast
@@ -12035,6 +12123,11 @@ set
         │   │   │   │       │   └── inbound
         │   │   │   │       ├── unsuppress-map <name>
         │   │   │   │       └── weight <0-65535>
+        │   │   │   ├── bfd
+        │   │   │   │   ├── check-control-plane-failure
+        │   │   │   │   ├── profile <name>
+        │   │   │   │   └── strict
+        │   │   │   │       └── hold-time <1-4294967295>
         │   │   │   ├── capability
         │   │   │   │   ├── disable-fqdn
         │   │   │   │   ├── disable-negotiation
@@ -12280,6 +12373,11 @@ set
         │   │       │       │   └── inbound
         │   │       │       ├── unsuppress-map <name>
         │   │       │       └── weight <0-65535>
+        │   │       ├── bfd
+        │   │       │   ├── check-control-plane-failure
+        │   │       │   ├── profile <name>
+        │   │       │   └── strict
+        │   │       │       └── hold-time <1-4294967295>
         │   │       ├── capability
         │   │       │   ├── disable-fqdn
         │   │       │   ├── disable-negotiation
@@ -12399,6 +12497,8 @@ set
         │   │   │   ├── authentication
         │   │   │   │   ├── mode <plaintext|md5>
         │   │   │   │   └── password <secret>
+        │   │   │   ├── bfd
+        │   │   │   │   └── profile <name>
         │   │   │   ├── circuit-type <level-1|level-2|level-1-2>
         │   │   │   ├── disable-three-way-handshake
         │   │   │   ├── hello-padding <always|during-adjacency-formation|disabled>
@@ -12550,6 +12650,9 @@ set
         │   │   │   │   │       └── secret <secret>
         │   │   │   │   ├── none
         │   │   │   │   └── plaintext <secret>
+        │   │   │   ├── bfd
+        │   │   │   │   ├── profile <name>
+        │   │   │   │   └── quick
         │   │   │   ├── cost <1-65535>
         │   │   │   ├── dead-interval <1-65535>
         │   │   │   ├── dead-timer-reset-any-control
@@ -12701,6 +12804,8 @@ set
         │   │   │   │   │   ├── algorithm <md5|hmac-sha-1|hmac-sha-256|hmac-sha-384|hmac-sha-512>
         │   │   │   │   │   └── secret <secret>
         │   │   │   │   └── key-chain <name>
+        │   │   │   ├── bfd
+        │   │   │   │   └── profile <name>
         │   │   │   ├── cost <1-65535>
         │   │   │   ├── dead-interval <1-65535>
         │   │   │   ├── graceful-restart-hello-delay <1-1800>
@@ -12780,6 +12885,8 @@ set
         │   │           ├── initial-hold <0-600000>
         │   │           └── maximum-hold <0-600000>
         │   ├── rip
+        │   │   ├── bfd
+        │   │   │   └── default-profile <name>
         │   │   ├── default-information
         │   │   │   └── originate
         │   │   ├── default-metric <1-16>
@@ -12797,6 +12904,8 @@ set
         │   │   │   │   ├── md5-auth-length <rfc|old-ripd>
         │   │   │   │   ├── mode <text|md5>
         │   │   │   │   └── password <secret>
+        │   │   │   ├── bfd
+        │   │   │   │   └── profile <name>
         │   │   │   ├── distribute-list
         │   │   │   │   ├── in
         │   │   │   │   │   ├── access-list <name>
@@ -12977,6 +13086,10 @@ set
         │       │   │   ├── vrf <default|name>
         │       │   │   └── weight <1-65535>
         │       │   ├── next-hop <x.x.x.x|x:x:x:x:x:x>
+        │       │   │   ├── bfd
+        │       │   │   │   ├── multihop
+        │       │   │   │   ├── profile <name>
+        │       │   │   │   └── source-address <address>
         │       │   │   ├── description <text>
         │       │   │   ├── disable
         │       │   │   ├── distance <1-255>
@@ -13012,6 +13125,10 @@ set
         │           │   ├── vrf <default|name>
         │           │   └── weight <1-65535>
         │           ├── next-hop <x:x:x:x:x:x>
+        │           │   ├── bfd
+        │           │   │   ├── multihop
+        │           │   │   ├── profile <name>
+        │           │   │   └── source-address <address>
         │           │   ├── description <text>
         │           │   ├── disable
         │           │   ├── distance <1-255>
@@ -13048,6 +13165,10 @@ set
         │                   │   ├── vrf <default|name>
         │                   │   └── weight <1-65535>
         │                   ├── next-hop <x:x:x:x:x:x>
+        │                   │   ├── bfd
+        │                   │   │   ├── multihop
+        │                   │   │   ├── profile <name>
+        │                   │   │   └── source-address <address>
         │                   │   ├── description <text>
         │                   │   ├── disable
         │                   │   ├── distance <1-255>
@@ -13292,6 +13413,36 @@ operational mode
 │   └── system
 │       └── image <ISO-or-URL>
 ├── clear
+│   ├── bfd
+│   │   ├── peer <value>
+│   │   │   ├── counters
+│   │   │   ├── interface <value>
+│   │   │   │   ├── counters
+│   │   │   │   └── local-address <value>
+│   │   │   │       ├── counters
+│   │   │   │       └── multihop
+│   │   │   │           └── counters
+│   │   │   ├── local-address <value>
+│   │   │   │   ├── counters
+│   │   │   │   └── multihop
+│   │   │   │       └── counters
+│   │   │   └── multihop
+│   │   │       └── counters
+│   │   └── vrf <value>
+│   │       └── peer <value>
+│   │           ├── counters
+│   │           ├── interface <value>
+│   │           │   ├── counters
+│   │           │   └── local-address <value>
+│   │           │       ├── counters
+│   │           │       └── multihop
+│   │           │           └── counters
+│   │           ├── local-address <value>
+│   │           │   ├── counters
+│   │           │   └── multihop
+│   │           │       └── counters
+│   │           └── multihop
+│   │               └── counters
 │   ├── bgp
 │   │   ├── ipv4
 │   │   │   ├── labeled-unicast
@@ -14125,6 +14276,44 @@ operational mode
 │   │   ├── parameters
 │   │   └── route
 │   │       └── <destination>
+│   ├── bfd
+│   │   ├── peer <value>
+│   │   │   ├── counters
+│   │   │   ├── interface <value>
+│   │   │   │   ├── counters
+│   │   │   │   └── local-address <value>
+│   │   │   │       ├── counters
+│   │   │   │       └── multihop
+│   │   │   │           └── counters
+│   │   │   ├── local-address <value>
+│   │   │   │   ├── counters
+│   │   │   │   └── multihop
+│   │   │   │       └── counters
+│   │   │   └── multihop
+│   │   │       └── counters
+│   │   ├── peers
+│   │   │   ├── brief
+│   │   │   └── counters
+│   │   ├── static
+│   │   │   └── route
+│   │   └── vrf <value>
+│   │       ├── peer <value>
+│   │       │   ├── counters
+│   │       │   ├── interface <value>
+│   │       │   │   ├── counters
+│   │       │   │   └── local-address <value>
+│   │       │   │       ├── counters
+│   │       │   │       └── multihop
+│   │       │   │           └── counters
+│   │       │   ├── local-address <value>
+│   │       │   │   ├── counters
+│   │       │   │   └── multihop
+│   │       │   │       └── counters
+│   │       │   └── multihop
+│   │       │       └── counters
+│   │       └── peers
+│   │           ├── brief
+│   │           └── counters
 │   ├── bgp
 │   │   ├── access-list <name>
 │   │   ├── as-path-access-list

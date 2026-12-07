@@ -1,5 +1,41 @@
 children:
 
+  bfd:
+    kind: node
+    description: Enable BFD failure detection
+    anchor: true
+    children:
+
+      profile:
+        kind: leaf_node
+        description: BFD session profile
+        validators:
+          regex: {pattern: '[A-Za-z_][A-Za-z0-9_.-]{0,62}'}
+        hints:
+          name: BFD session profile
+        depends: bfd-profile
+        suggestors:
+          config-path: {path: 'protocols bfd profile'}
+
+      strict:
+        kind: node
+        description: Require BFD for BGP session establishment
+        anchor: true
+        children:
+
+          hold-time:
+            kind: leaf_node
+            description: Time in seconds before closing BGP on BFD failure
+            validators:
+              integer-range: {minimum: 1, maximum: 4294967295}
+            hints:
+              1-4294967295: Time in seconds before closing BGP on BFD failure
+
+      check-control-plane-failure:
+        kind: leaf_node
+        description: Check the BFD control-plane independent flag during graceful restart
+        valueless: true
+
   remote-as:
     kind: leaf_node
     description: Remote autonomous system number or relationship

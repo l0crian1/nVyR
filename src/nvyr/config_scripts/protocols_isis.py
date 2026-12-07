@@ -2,6 +2,7 @@
 
 from nvyr.errors import ValidationError
 from nvyr.helpers import frr_isis, frr_reload, interfaces
+from nvyr.helpers.frr_bfd import verify_profile
 from nvyr.helpers.frr_policy import verify_igp_route_map
 from nvyr.helpers.template import render
 from nvyr.helpers.verification import require_fields
@@ -83,6 +84,7 @@ def verify(configuration, context):
                 references.extend(entry['route-map'] for entry in entries if 'route-map' in entry)
 
         for name, values in lookup(settings, ('interface',), {}).items():
+            verify_profile(values.get('bfd', {}), context, f'{path} interface {name}')
             where = f'{path} interface {name}'
             configured = lookup(configuration, ('interfaces', name), {})
             actual_vrf = lookup(configured, ('vrf',), 'default')

@@ -4,6 +4,23 @@ rip:
   anchor: true
   children:
 
+    bfd:
+      kind: node
+      description: RIP BFD settings
+      anchor: true
+      children:
+
+        default-profile:
+          kind: leaf_node
+          description: BFD session profile
+          validators:
+            regex: {pattern: '[A-Za-z_][A-Za-z0-9_.-]{0,62}'}
+          hints:
+            name: BFD session profile
+          depends: bfd-profile
+          suggestors:
+            config-path: {path: 'protocols bfd profile'}
+
     network:
       kind: leaf_node
       description: Enable RIP on interfaces within this network
@@ -23,6 +40,23 @@ rip:
       hints:
         interface: Interface participating in RIP
       children:
+
+        bfd:
+          kind: node
+          description: Enable BFD failure detection
+          anchor: true
+          children:
+
+            profile:
+              kind: leaf_node
+              description: BFD session profile
+              validators:
+                regex: {pattern: '[A-Za-z_][A-Za-z0-9_.-]{0,62}'}
+              hints:
+                name: BFD session profile
+              depends: bfd-profile
+              suggestors:
+                config-path: {path: 'protocols bfd profile'}
 
         passive:
           kind: node
