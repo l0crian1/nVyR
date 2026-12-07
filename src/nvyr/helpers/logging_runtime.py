@@ -6,11 +6,13 @@ import json
 import logging
 from logging.handlers import SysLogHandler
 import os
+import re
 from pathlib import Path
 import stat
 import time
 
 from nvyr.errors import RouterError
+from nvyr.helpers import service_vrf
 from nvyr.helpers import logging_formatters as formats
 from nvyr.helpers.process import cmd
 from nvyr.storage import atomic_json
@@ -20,8 +22,8 @@ from nvyr.tree import lookup
 RUNTIME = Path('/run/nvyr-logging')
 STATE = Path('/var/lib/nvyr/logging')
 LOGS = Path(formats.ROOT)
-NFLOG_STATUS = Path('/proc/net/netfilter/nfnetlink_log')
-NETLINK_STATUS = Path('/proc/net/netlink')
+NFLOG_STATUS = Path('/proc/thread-self/net/netfilter/nfnetlink_log')
+NETLINK_STATUS = Path('/proc/thread-self/net/netlink')
 
 
 def configure_python(identifier):
@@ -65,9 +67,22 @@ def registry(state=STATE):
     return value
 
 
-def group_path(key):
+def runtime(namespace):
+    return RUNTIME / ('service-' + service_vrf.identifier(namespace)) if namespace else RUNTIME
+
+
+def collector_unit(kind, namespace):
+    if namespace:
+        return f'nvyr-service-log@{service_vrf.identifier(namespace)}-{kind}.service'
+    if kind == 'conntrack':
+        return 'nvyr-conntrack-log.service'
+    return f"nvyr-nflog@{kind.removeprefix('nflog-')}.service"
+
+
+def group_path(key, namespace=None):
     _, name = key.split(':', 1)
-    return LOGS / 'firewall' / ('group-' + name + '.log')
+    prefix = f'svrf-{service_vrf.identifier(namespace)}-' if namespace else ''
+    return LOGS / 'firewall' / (prefix + 'group-' + name + '.log')
 
 
 def nft_groups(configuration, state=STATE, scope='normal'):
@@ -117,29 +132,30 @@ def install(files, *, activate=True):
         cmd(['systemctl', 'restart' if collector_changed else 'start', 'rsyslog.service'])
 
 
-def prepare_groups(configuration, state=STATE):
+def prepare_groups(configuration, state=STATE, *, namespace=None):
     """Prepare packet consumers before committing the native firewall rules."""
     if not groups(configuration):
         return
     _directories()
+    runtime(namespace).mkdir(mode=0o755, parents=True, exist_ok=True)
     names = identities(configuration, registry(state))
     atomic_json(Path(state) / 'groups.json', names)
     for key in groups(configuration):
         number = names[key]
-        path = RUNTIME / f'nflog-{number}.conf'
-        contents = formats.ulogd(number, group_path(key))
+        path = runtime(namespace) / f'nflog-{number}.conf'
+        contents = formats.ulogd(number, group_path(key, namespace))
         changed = not path.exists() or path.read_text() != contents
         _write(path, contents)
         command = 'restart' if changed else 'start'
-        cmd(['systemctl', command, f'nvyr-nflog@{number}.service'])
-        wait_for_group(number)
+        cmd(['systemctl', command, collector_unit(f'nflog-{number}', namespace)])
+        wait_for_group(number, namespace)
 
     # Old subscriptions remain until the consuming firewall transaction succeeds.
 
 
-def wait_for_group(number):
+def wait_for_group(number, namespace=None):
     """A started process is not ready until the kernel reports its subscription."""
-    unit = f'nvyr-nflog@{number}.service'
+    unit = collector_unit(f'nflog-{number}', namespace)
     pid = cmd(['systemctl', 'show', '--property=MainPID', '--value', unit]).strip()
     deadline = time.monotonic() + 3
     while time.monotonic() < deadline:
@@ -152,10 +168,10 @@ def wait_for_group(number):
     raise RouterError(f'{unit}: collector did not bind its NFLOG group')
 
 
-def apply_conntrack(prepared):
+def apply_conntrack(prepared, *, namespace=None):
     """Apply a rendered event collector; unchanged commits keep its subscription."""
-    path = RUNTIME / 'conntrack.conf'
-    unit = 'nvyr-conntrack-log.service'
+    path = runtime(namespace) / 'conntrack.conf'
+    unit = collector_unit('conntrack', namespace)
     if prepared is None:
         if path.exists():
             cmd(['systemctl', 'stop', unit])
@@ -163,15 +179,16 @@ def apply_conntrack(prepared):
         return
 
     _directories()
+    path.parent.mkdir(parents=True, exist_ok=True)
     changed = not path.exists() or path.read_text() != prepared['contents']
     _write(path, prepared['contents'])
     cmd(['systemctl', 'restart' if changed else 'start', unit])
-    wait_for_conntrack(prepared['mask'])
+    wait_for_conntrack(prepared['mask'], namespace)
 
 
-def wait_for_conntrack(mask):
+def wait_for_conntrack(mask, namespace=None):
     """Confirm the collector subscribed to every requested conntrack event."""
-    unit = 'nvyr-conntrack-log.service'
+    unit = collector_unit('conntrack', namespace)
     pid = cmd(['systemctl', 'show', '--property=MainPID', '--value', unit]).strip()
     deadline = time.monotonic() + 3
     while time.monotonic() < deadline:
@@ -196,15 +213,15 @@ class FrrLogging:
         return '\n'.join([*lines, *desired.get('global', []), 'end', ''])
 
 
-def cleanup(configuration, state=STATE, *, scope=None):
+def cleanup(configuration, state=STATE, *, scope=None, namespace=None):
     """Release removed subscriptions only after nftables has dropped references."""
     names = registry(state)
     keep = {names[key] for key in groups(configuration) if key in names}
     selected = {number for key, number in names.items() if scope is None or key.startswith(scope + ':')}
-    for path in RUNTIME.glob('nflog-*.conf'):
+    for path in runtime(namespace).glob('nflog-*.conf'):
         number = int(path.stem.split('-')[1])
         if number in selected and number not in keep:
-            cmd(['systemctl', 'stop', f'nvyr-nflog@{number}.service'])
+            cmd(['systemctl', 'stop', collector_unit(f'nflog-{number}', namespace)])
             path.unlink()
 
 
@@ -257,7 +274,7 @@ def reopen():
 
     def reopen_packet_logs():
         units = cmd(['systemctl', 'list-units', '--state=running', '--no-legend', '--plain',
-                     'nvyr-nflog@*.service', 'nvyr-conntrack-log.service'])
+                     'nvyr-nflog@*.service', 'nvyr-conntrack-log.service', 'nvyr-service-log@*.service'])
         for line in units.splitlines():
             unit = line.split()[0]
             attempt(lambda: cmd(['systemctl', 'kill', '--kill-whom=main', '--signal=HUP', unit]))
@@ -270,9 +287,19 @@ def reopen():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('operation', choices=['prepare', 'reopen'])
-    operation = parser.parse_args().operation
-    if operation == 'prepare':
+    parser.add_argument('operation', choices=['prepare', 'reopen', 'collector'])
+    parser.add_argument('instance', nargs='?')
+    args = parser.parse_args()
+    operation = args.operation
+    if operation == 'collector':
+        match = re.fullmatch(r'([0-9a-f]{2,30})-(conntrack|nflog-[1-9][0-9]{0,4})', args.instance or '')
+        if not match or len(match[1]) % 2:
+            parser.error('Invalid service VRF collector instance')
+        name = bytes.fromhex(match[1]).decode('ascii')
+        base = runtime(name) / match[2]
+        with service_vrf.enter(name):
+            os.execv('/usr/sbin/ulogd', ['ulogd', '-c', str(base.with_suffix('.conf')), '-p', str(base.with_suffix('.pid'))])
+    elif operation == 'prepare':
         install(formats.render({}), activate=False)
     else:
         reopen()

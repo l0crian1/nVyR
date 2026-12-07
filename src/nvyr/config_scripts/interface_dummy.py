@@ -10,6 +10,7 @@ def get_config(context):
     return {
         'dummy': lookup(context.effective, ROOT, {}),
         'inventory': dict(interfaces.configured(context.effective)),
+        'service-vrfs': lookup(context.effective, ('service-vrf', 'name'), {}),
         'vrfs': lookup(context.effective, ('vrf', 'name'), {}),
         'bridge_members': interfaces.bridge_members(context.effective),
         'bond_members': interfaces.bond_members(context.effective),
@@ -23,6 +24,9 @@ def link_definitions(configuration):
 
 def verify(configuration, context):
     values = configuration['dummy']
+
+    # Namespace placement must also be valid for VLANs inheriting a parent.
+    interfaces.verify_service_placement(configuration)
 
     # VRFs must exist in the proposed configuration; switched ports cannot own L3 settings.
     interfaces.verify_membership(values, vrfs=configuration['vrfs'],

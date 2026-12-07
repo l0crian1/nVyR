@@ -35,6 +35,9 @@ def interface_setting(name, family, native, default, description, *, values=BOOL
             values=values, all_value=all_value)
 
 
+setting('connection-accounting', 'net/netfilter/nf_conntrack_acct', 'disable',
+        'Account packets and bytes per connection', values=BOOLEAN, owner='service-vrf')
+
 setting('ipv4 echo-request', 'net/ipv4/icmp_echo_ignore_all', 'enable',
         'Respond to IPv4 echo requests addressed to this router', values=IGNORE)
 setting('ipv4 broadcast-ping', 'net/ipv4/icmp_echo_ignore_broadcasts', 'disable',

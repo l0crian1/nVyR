@@ -180,6 +180,11 @@ class Server:
                         from nvyr.helpers.firewall_runtime import clear
 
                         result = await asyncio.to_thread(clear, self.engine, self.controller.operational, request['text'])
+                    elif request.get('namespace') and operation in ('geoip-update', 'geoip-status', 'domain-group-update',
+                                                                      'domain-group-status', 'firewall-list-update'):
+                        from nvyr.helpers import service_firewall
+
+                        result = await asyncio.to_thread(service_firewall.operate, self.engine, operation, request)
                     elif operation in ('geoip-update', 'geoip-status'):
                         from nvyr.helpers.geoip import manager
 

@@ -11,6 +11,7 @@ ROOT = ('interfaces', 'ethernet')
 def get_config(context):
     return {
         'ethernet': lookup(context.effective, ROOT, {}),
+        'service-vrfs': lookup(context.effective, ('service-vrf', 'name'), {}),
         'vrfs': lookup(context.effective, ('vrf', 'name'), {}),
         'bridge_members': interfaces.bridge_members(context.effective),
         'bond_members': interfaces.bond_members(context.effective),
@@ -27,6 +28,9 @@ def link_definitions(configuration):
 def verify(configuration, context):
     values = configuration['ethernet']
 
+    # Namespace placement must also be valid for VLANs inheriting a parent.
+    interfaces.verify_service_placement(configuration)
+
     # VRFs must exist in the proposed configuration; switched ports cannot own L3 settings.
     interfaces.verify_membership(values, vrfs=configuration['vrfs'],
                                  bridge_members=configuration['bridge_members'], bond_members=configuration['bond_members'])
@@ -42,7 +46,7 @@ def verify(configuration, context):
         interfaces.require_named(name)
 
         # Recovery may wait for hotplug; an ordinary commit requires the port now.
-        if not context.recovery and not interfaces.exists(name):
+        if not context.recovery and not interfaces.exists(name) and not interfaces.service_location(name):
             raise ValidationError(f'interfaces ethernet {name}: interface does not exist on this system')
 
     # Validate child topology and ownership before applying any parent changes.

@@ -667,6 +667,9 @@ def build_schemas(source=ROOT / 'schemas', output=ROOT / 'src/nvyr/schemas', *, 
 
         if path.stem == 'configuration':
             _prepare_firewall_csv_columns(document)
+            namespace = document.get('children', {}).get('service-vrf', {}).get('children', {}).get('name')
+            if namespace:
+                _prepare_firewall_csv_columns(namespace)
 
         try:
             _normalize_callbacks(document, operational=path.stem == 'operational')

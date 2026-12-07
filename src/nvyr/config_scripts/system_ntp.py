@@ -25,6 +25,13 @@ def verify(configuration, context):
     if configuration is None:
         return
 
+    scope = configuration.get('service-vrf')
+    # The daemon can only open sockets in one routing domain.
+    if scope and 'vrf' in configuration:
+        raise ValidationError('system ntp: choose either vrf or service-vrf')
+    if scope and scope not in lookup(context.effective, ('service-vrf', 'name'), {}):
+        raise ValidationError(f'system ntp: service VRF {scope} is not configured')
+
     vrf = lookup(configuration, ('vrf',), 'default')
 
     # Dependency registration prevents deletion; verification also requires creation.
@@ -42,13 +49,13 @@ def verify(configuration, context):
         context.report('NTP: skipped listener address assignment check; it runs during commit.\n')
         return
 
-    local = interfaces.local_addresses(vrf=vrf)
+    local = interfaces.local_addresses(service_vrf=scope) if scope else interfaces.local_addresses(vrf=vrf)
     for family, value in listeners.items():
         address = ipaddress.ip_address(value)
 
         # Explicit listeners must belong to the selected routing domain.
         if not address.is_unspecified and address not in local:
-            raise ValidationError(f'system ntp listen-address {family} {value}: address is not assigned in VRF {vrf}')
+            raise ValidationError(f'system ntp listen-address {family} {value}: address is not assigned in VRF {scope or vrf}')
 
 
 def render_service(section):

@@ -819,6 +819,8 @@ class Schema:
 
                 return
 
+            if (selector := node.get("skip-defaults-with")) and lookup(explicit, (*path, selector)) is not MISSING:
+                return
             children = self._default_children[id(node)]
             if not children:
                 return
@@ -826,7 +828,9 @@ class Schema:
             if kind == "tag_node":
                 for tag in lookup(explicit, path, {}):
                     for name, child in children:
-                        walk(child, path + (tag, name), True)
+                        child_path = path + (tag, name)
+                        active = not node.get("default-boundary") or lookup(explicit, child_path) is not MISSING
+                        walk(child, child_path, active)
 
                 return
 

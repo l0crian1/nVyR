@@ -5,6 +5,7 @@ original attributes. RTNL operations are acknowledged individually: a group of
 kernel changes is NOT atomic. Failed groups are compensated before returning.
 """
 
+from contextlib import contextmanager
 from copy import deepcopy
 import json
 import ipaddress
@@ -19,7 +20,8 @@ import uuid
 
 from nvyr.errors import RecoveryError, RouterError, ValidationError
 from nvyr.storage import atomic_json, sync_directory
-from nvyr.helpers.netlink import TYPES, interface_name, normalize, read_attributes
+from nvyr.helpers import service_vrf
+from nvyr.helpers.netlink import Kernel, TYPES, interface_name, normalize, read_attributes
 from nvyr.helpers.dhcp_options import lease_routes, lease_spec
 from nvyr.helpers import bridge_netlink, interface_ip, ipv6_ra, kernel_settings, macsec, mpls, vxlan
 from nvyr.helpers.kernel_settings_map import SETTINGS
@@ -103,7 +105,7 @@ class Manager:
         overrides = {}
         for links in self.state['owners'].values():
             for name, spec in links.items():
-                if self.kernel.device(name) is not None:
+                if not spec.get('service-vrf') and self.kernel.device(name) is not None:
                     overrides[name] = {key: value for key, value in interface_ip.overrides(spec.get('ip-options', {})).items()
                                        if SETTINGS[key]['owner'] == 'firewall'}
 
@@ -116,6 +118,34 @@ class Manager:
             except Exception:
                 self.state['kernel-settings'] = previous
                 raise
+        return {'previous': previous}
+
+    def replace_service_kernel_settings(self, namespace, values):
+        scope = service_vrf.identifier(namespace)
+        defaults = kernel_settings.firewall_values({}) | {'connection-accounting': 'disable'}
+        if not isinstance(values, dict) or values.keys() - defaults.keys():
+            raise ValidationError('Unknown service VRF firewall kernel setting')
+        settings = self.state.setdefault('service-kernel-settings', {})
+        previous = settings.get(namespace, {})
+        changes = {key: values.get(key, defaults[key]) for key in previous.keys() | values.keys()}
+        runtime = Path('/run/nvyr-kernel-settings') / scope
+        manager = kernel_settings.Manager(profile=runtime / 'sysctl.conf', baseline=runtime / 'baseline.json',
+                                          service_namespace=True)
+        with self._network(namespace):
+            overrides = {name: {key: value for key, value in interface_ip.overrides(spec.get('ip-options', {})).items()
+                                if SETTINGS[key]['owner'] == 'firewall'}
+                         for links in self.state['owners'].values() for name, spec in links.items()
+                         if spec.get('service-vrf') == namespace and self.kernel.device(name) is not None}
+            with manager.transaction(changes, overrides=overrides):
+                if values:
+                    settings[namespace] = values
+                else:
+                    settings.pop(namespace, None)
+                try:
+                    self.save()
+                except Exception:
+                    settings[namespace] = previous
+                    raise
         return {'previous': previous}
 
     def _apply_bridge_ports(self, bridges, names):
@@ -213,7 +243,7 @@ class Manager:
         self.observed = {name: value for name, value in self.observed.items() if name in self.claims}
         self.failures = {name: value for name, value in self.failures.items()
                          if name in self.claims or name in ('DNS', 'MPLS')}
-        self.indices = {rec['index']: name for name, rec in self.state['records'].items()}
+        self.indices = {rec['index']: name for name, rec in self.state['records'].items() if not rec.get('namespace')}
         self.dhcp_names = {name for owner, links in self.state['owners'].items() for name, spec in links.items()
                            if spec['dhcp4'] and not spec['disabled'] and owner not in self.state['pending']}
         self.pd_sources = {}
@@ -337,6 +367,56 @@ class Manager:
             else:
                 self.dhcp.control(name, action, device['index'], device['attributes']['mac'])
 
+    @contextmanager
+    def _network(self, scope):
+        """Use a socket opened inside the namespace, including for sysctl operations."""
+        if not scope:
+            yield
+            return
+
+        original = self.kernel
+        with service_vrf.enter(scope):
+            self.kernel = Kernel()
+            try:
+                yield
+            finally:
+                self.kernel.close()
+                self.kernel = original
+
+    def _location(self, name):
+        return self.state['records'].get(name, {}).get('namespace')
+
+    def _related(self, name, spec):
+        scope = self._location(name)
+        extra = {}
+        for field, attr in (('remote-peer', 'peer-name'), ('remote-parent', 'parent')):
+            other = spec['attributes'].get(attr)
+            if other and self._location(other) != scope:
+                with self._network(self._location(other)):
+                    extra[field] = self.kernel.device(other)
+        return extra
+
+    def _move(self, name, target):
+        record = self.state['records'][name]
+        source = record.get('namespace')
+        if source == target:
+            return
+        destination = service_vrf.NETNS / service_vrf.namespace(target) if target else Path('/proc/thread-self/ns/net')
+        with destination.open('rb', buffering=0) as fd, self._network(source):
+            device = self.kernel.device(name)
+            if not device or device['index'] != record['index']:
+                raise RouterError(f'{name}: cannot move a missing or replaced interface')
+            self.kernel.ipr.link('set', index=device['index'], net_ns_fd=fd.fileno())
+        self.kernel.refresh(name)
+        with self._network(target):
+            device = self.kernel.device(name)
+            if not source and self.indices.get(record['index']) == name:
+                self.indices.pop(record['index'])
+            record.update(namespace=target, index=device['index'])
+            if not target:
+                self.indices[device['index']] = name
+        self.save_record(name)
+
     def validate(self, owner, links, *, recovery=False, require_external=True):
         self._owner(owner)
         links = normalize(links, self.types)
@@ -356,20 +436,22 @@ class Manager:
             driver = self.types[spec['kind']]
             previous = self.state['owners'].get(owner, {}).get(name)
             driver.validate(dict(spec, name=name), links, previous)
-            device = self.kernel.device(name)
-            if device:
-                if not driver.matches(device):
-                    raise ValidationError(f'{name}: existing kernel interface has a different type')
+            related = self._related(name, spec)
+            with self._network(self._location(name)):
+                device = self.kernel.device(name)
+                if device:
+                    if not driver.matches(device):
+                        raise ValidationError(f'{name}: existing kernel interface has a different type')
 
-                if driver.virtual and (not record or record['index'] != device['index']):
-                    raise ValidationError(f'{name}: existing interface is not owned by nVyR')
+                    if driver.virtual and (not record or record['index'] != device['index']):
+                        raise ValidationError(f'{name}: existing interface is not owned by nVyR')
 
-                driver.validate_device(self.kernel, dict(spec, name=name))
+                    driver.validate_device(self.kernel, dict(spec, name=name, **related))
 
-                if not driver.virtual:
-                    self.naming(name)
-            elif not driver.virtual and not recovery:
-                raise ValidationError(f'{name}: interface does not exist')
+                    if not driver.virtual:
+                        self.naming(name)
+                elif not driver.virtual and not recovery:
+                    raise ValidationError(f'{name}: interface does not exist')
 
         self._ordered(links, require_external=require_external)
 
@@ -462,6 +544,9 @@ class Manager:
         records = self.state['records']
         obsolete = {name: rec['definition'] for name, rec in records.items()
                     if rec['owner'] == owner and name not in links}
+        for name in self._ordered(obsolete, require_external=False):
+            if self._location(name):
+                self._move(name, None)
         ordered = reversed(self._ordered(obsolete, require_external=False))
 
         for kind, group in groupby(ordered, key=lambda name: records[name]['kind']):
@@ -485,24 +570,28 @@ class Manager:
         # before acknowledging interface creation, including rollback/recovery.
         self.reconcile_mpls()
         self.kernel.flush_addresses()
-        waiting = []
-
         if wait:
-            waiting = [name for name in target
-                       if self.kernel.device(name) is not None and not self.kernel.ready(name)]
-
-        # Start DAD on all links before waiting, rather than serializing its
-        # one-second kernel timer once per newly configured IPv6 interface.
-        deadline = time.monotonic() + 5
-
-        while waiting:
-            if time.monotonic() >= deadline:
-                raise RouterError(f'{waiting[0]}: timed out waiting for IPv6 address detection')
-
-            time.sleep(.05)
-
-            self.kernel.refresh_addresses()
-            waiting = [name for name in waiting if not self.kernel.ready(name)]
+            pending = {}
+            for name in target:
+                pending.setdefault(self._location(name), []).append(name)
+            deadline = time.monotonic() + 5
+            refresh = False
+            while pending:
+                for scope, names in list(pending.items()):
+                    with self._network(scope):
+                        # Named scopes use a fresh socket and have no cached snapshot.
+                        if refresh and not scope:
+                            self.kernel.refresh_addresses()
+                        waiting = [name for name in names if self.kernel.device(name) is not None and not self.kernel.ready(name)]
+                    if waiting:
+                        if time.monotonic() >= deadline:
+                            raise RouterError(f'{waiting[0]}: timed out waiting for IPv6 address detection')
+                        pending[scope] = waiting
+                    else:
+                        del pending[scope]
+                if pending:
+                    time.sleep(.05)
+                    refresh = True
 
     def _remove_links(self, names):
         records = self.state['records']
@@ -522,7 +611,7 @@ class Manager:
                 if driver.virtual and (device['index'] != record['index'] or not driver.matches(device)):
                     raise RouterError(f'{name}: refusing to delete an interface that replaced the owned device')
 
-                driver.validate_device(self.kernel, dict(record['definition'], name=name))
+                driver.validate_device(self.kernel, dict(record['definition'], name=name, **self._related(name, record['definition'])))
 
                 if not driver.virtual:
                     self.naming(name)
@@ -562,26 +651,60 @@ class Manager:
             del records[name]
             self.save_record(name)
 
-    def _record_link(self, owner, name, definition, device):
+    def _record_link(self, owner, name, definition, device, *, scope=None):
         """Persist ownership before configuring a newly created endpoint."""
         records = self.state['records']
         record = records.get(name)
         driver = self.types[definition['kind']]
 
         if record is None or record['index'] != device['index']:
-            if record:
-                self.indices.pop(record['index'], None)
+            if record and not record.get('namespace') and self.indices.get(record['index']) == name:
+                self.indices.pop(record['index'])
 
             record = {'owner': owner, 'kind': definition['kind'], 'index': device['index'],
                       'baseline': driver.snapshot(self.kernel, dict(definition, name=name), device),
                       'routes': [], 'definition': definition}
             records[name] = record
-            self.indices[device['index']] = name
+            if scope:
+                record['namespace'] = scope
+            else:
+                self.indices[device['index']] = name
             self.save_record(name)
 
         return record
 
     def reconcile_link(self, owner, name, definition, *, allow_missing, links=None):
+        target = definition.get('service-vrf')
+        source = self._location(name)
+        parent = definition['attributes'].get('parent')
+        parent_scope = self._location(parent)
+        if not (target or source or parent_scope or self._location(definition['attributes'].get('peer-name'))):
+            return self._configure_link(owner, name, definition, allow_missing=allow_missing, links=links)
+
+        driver = self.types[definition['kind']]
+        spec = dict(definition, name=name)
+        # Create a VLAN alongside its parent. Both ends of a new veth start together.
+        if name not in self.state['records']:
+            with self._network(parent_scope):
+                device = self.kernel.device(name)
+                if device is None:
+                    if not driver.virtual and allow_missing:
+                        return
+                    driver.create(self.kernel, spec)
+                for member in (name, *driver.companions(spec)):
+                    self.kernel.refresh(member)
+                    self._record_link(owner, member, (links or {name: definition})[member], self.kernel.device(member), scope=parent_scope)
+        if self._location(name) != target:
+            self.dhcp.stop(name)
+            if self.dhcp6:
+                self.dhcp6.stop(name)
+            self._move(name, target)
+
+        related = self._related(name, definition)
+        with self._network(target):
+            self._configure_link(owner, name, definition, allow_missing=allow_missing, links=links, related=related)
+
+    def _configure_link(self, owner, name, definition, *, allow_missing, links=None, related=None):
         """Bring one managed link and its DHCP-derived state into agreement.
 
         Missing physical devices/dependencies may remain pending during recovery.
@@ -589,14 +712,14 @@ class Manager:
         a pair. Baselines and created links are journaled before attributes change.
         """
         records = self.state['records']
-        spec = dict(definition, name=name)
+        spec = dict(definition, name=name, **(related or {}))
         driver = self.types[spec['kind']]
         device = self.kernel.device(name)
         record = records.get(name)
 
         # Missing physical parents during recovery keep their children pending too.
         missing = [dependency for dependency in driver.dependencies(spec)
-                   if self.kernel.device(dependency) is None]
+                   if self.kernel.device(dependency) is None and not (dependency == spec['attributes'].get('parent') and spec.get('remote-parent'))]
         if missing:
             if allow_missing:
                 self.dhcp.stop(name)
@@ -628,7 +751,7 @@ class Manager:
 
             device = self.kernel.device(name)
 
-        record = self._record_link(owner, name, definition, device)
+        record = self._record_link(owner, name, definition, device, scope=spec.get('service-vrf'))
 
         if record['definition'] != definition:
             log.debug('%s: configuration changed', name)
@@ -645,7 +768,9 @@ class Manager:
             vxlan.reconcile_tables(name, spec['attributes']['vxlan'], record, self.save_record)
 
         if spec['kind'] in interface_ip.KINDS:
-            self.kernel.ip_policy(name, spec['ip-options'], self.state.get('kernel-settings', {}))
+            globals = (self.state.get('service-kernel-settings', {}).get(spec['service-vrf'], {}) if spec.get('service-vrf')
+                       else self.state.get('kernel-settings', {}))
+            self.kernel.ip_policy(name, spec['ip-options'], globals)
 
         if spec['disabled'] or not spec['dhcp4']:
             self.dhcp.stop(name)

@@ -17,7 +17,7 @@ import tempfile
 import time
 
 from nvyr.errors import RouterError
-from nvyr.helpers import dhcp_hosts, interfaces, kea
+from nvyr.helpers import dhcp_hosts, interfaces, kea, service_vrf
 from nvyr.helpers.process import cmd, run
 from nvyr.helpers.template import render, write
 from nvyr.storage import atomic_json
@@ -35,6 +35,14 @@ def control(vrf, *arguments):
     if not path.exists():
         raise RouterError(f'DNS forwarding is not configured in VRF {vrf}')
     return cmd(['unbound-control', '-c', str(path), *arguments], timeout=15)
+
+
+def devices_for(instance, devices):
+    if not instance.startswith('service-vrf:'):
+        return devices
+    scope = instance.split(':', 1)[1]
+    with service_vrf.enter(scope):
+        return {name: dict(device, vrf=instance) for name, device in kea.inventory().items()}
 
 
 def listener_addresses(section, vrf, devices):
@@ -110,8 +118,9 @@ def generate(intent, *, devices=None, offline=False):
     learned = {} if offline or not sources else interfaces.manager.request('dns-sources', sources=sorted(sources))
     bundles = {}
     for vrf, section in intent['instances'].items():
-        listeners = listener_addresses(section, vrf, devices)
-        local = {ipaddress.ip_address(address) for device in devices.values() if device['vrf'] == vrf
+        scope_devices = {} if offline else devices_for(vrf, devices)
+        listeners = listener_addresses(section, vrf, scope_devices)
+        local = {ipaddress.ip_address(address) for device in scope_devices.values() if device['vrf'] == vrf
                  for address in device['addresses']}
         zones = {}
         excluded = []
@@ -119,7 +128,7 @@ def generate(intent, *, devices=None, offline=False):
             endpoints = []
             for interface in forwarding.get('name-server-interface', ()):
                 # Runtime changes can precede configd's next commit; never cross VRFs.
-                if devices.get(interface, {}).get('vrf') != vrf:
+                if scope_devices.get(interface, {}).get('vrf') != vrf:
                     continue
                 for record in learned.get(interface, ()):
                     address = record.get('server')
@@ -252,6 +261,8 @@ def main():
     if instance_id(vrf) != identifier:
         raise SystemExit('Invalid DNS instance identifier')
     command = ['/usr/sbin/unbound', '-d', '-c', str(ROOT / identifier / 'unbound.conf')]
-    if vrf != 'default':
+    if vrf.startswith('service-vrf:'):
+        command = service_vrf.command(vrf.split(':', 1)[1], command)
+    elif vrf != 'default':
         command = ['/usr/sbin/ip', 'vrf', 'exec', vrf, *command]
-    os.execv(command[0], command)
+    os.execvp(command[0], command)

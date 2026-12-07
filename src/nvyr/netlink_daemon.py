@@ -130,6 +130,8 @@ def dispatch(manager, request):
         return manager.status()
 
     if operation == 'replace-kernel-settings':
+        if request.get('namespace'):
+            return manager.replace_service_kernel_settings(request['namespace'], request.get('values'))
         return manager.replace_kernel_settings(request.get('values'))
 
     if operation == 'replace-bridge-ports':

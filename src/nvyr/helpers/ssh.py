@@ -91,7 +91,8 @@ class Manager:
         actual = set()
 
         for version in {address.version for address in expected}:
-            sockets = cmd(['ss', '-H', '-lntp', f'-{version}', 'sport = :22'])
+            prefix = ['nsenter', f'--net=/proc/{pid}/ns/net', '--'] if unit.startswith('nvyr-service-ssh@') else []
+            sockets = cmd([*prefix, 'ss', '-H', '-lntp', f'-{version}', 'sport = :22'])
 
             for line in sockets.splitlines():
                 if not re.search(r'\bpid=' + re.escape(pid) + r'\b', line):
@@ -107,6 +108,8 @@ class Manager:
     def apply(self, plan, state_directory, *, recovery=False):
         path = self._path(plan.instance)
         unit = f'nvyr-ssh@{plan.instance}.service'
+        if plan.instance.startswith('svrf-'):
+            unit = f'nvyr-service-ssh@{plan.instance[5:]}.service'
         if plan.desired is None and not path.exists() and not self._active(unit):
             return
 
@@ -114,7 +117,7 @@ class Manager:
 
         if plan.desired is not None:
             for stock in ('ssh.service', 'ssh.socket'):
-                if self._active(stock):
+                if plan.instance == 'default' and self._active(stock):
                     raise RouterError(f'{stock} is already active outside nVyR management; stop it before configuring service ssh')
 
             self._key(state_directory)

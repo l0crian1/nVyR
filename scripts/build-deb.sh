@@ -131,13 +131,14 @@ for entry in 'nvyr-kernel-settings nvyr.helpers.kernel_settings main' 'nvyr-netl
     chmod 0755 "$stage/usr/bin/$1"
 done
 
-for unit in nvyr-logging-prepare.service nvyr-nflog@.service nvyr-conntrack-log.service nvyr-logrotate.service nvyr-logrotate.timer; do
+for unit in nvyr-logging-prepare.service nvyr-nflog@.service nvyr-service-log@.service nvyr-conntrack-log.service nvyr-logrotate.service nvyr-logrotate.timer; do
     install -m 0644 "$repository/packaging/$unit" "$stage/usr/lib/systemd/system/$unit"
 done
 install -D -m 0644 "$repository/packaging/20-nvyr-rsyslog.conf" "$stage/usr/lib/systemd/system/rsyslog.service.d/20-nvyr.conf"
 install -D -m 0644 "$repository/packaging/20-nvyr-journal.conf" "$stage/usr/lib/systemd/journald.conf.d/20-nvyr.conf"
 
 install -m 0644 "$repository/packaging/nvyr-netlinkd.service" "$stage/usr/lib/systemd/system/nvyr-netlinkd.service"
+install -m 0644 "$repository/packaging/nvyr-service-vrf@.service" "$stage/usr/lib/systemd/system/nvyr-service-vrf@.service"
 install -m 0644 "$repository/packaging/nvyr-mpls.service" "$stage/usr/lib/systemd/system/nvyr-mpls.service"
 install -m 0644 "$repository/packaging/nvyr-resolver-init.service" "$stage/usr/lib/systemd/system/nvyr-resolver-init.service"
 for unit in nvyr-dhcp6@.service nvyr-pd-ra@.service; do
@@ -163,6 +164,7 @@ install -D -m 0755 "$repository/packaging/initramfs/hooks/nvyr" "$stage/usr/shar
 install -D -m 0755 "$repository/packaging/initramfs/scripts/nvyr" "$stage/usr/share/initramfs-tools/scripts/nvyr"
 printf '%s\n' '/etc/default/grub.d/20-nvyr-console.cfg' > "$stage/DEBIAN/conffiles"
 
+install -m 0644 "$repository/packaging/nvyr-service-ssh@.service" "$stage/usr/lib/systemd/system/nvyr-service-ssh@.service"
 install -m 0644 "$repository/packaging/nvyr-ssh@.service" "$stage/usr/lib/systemd/system/nvyr-ssh@.service"
 install -m 0644 "$repository/packaging/nvyr-ntp.service" "$stage/usr/lib/systemd/system/nvyr-ntp.service"
 install -m 0644 "$repository/packaging/nvyr-macsec@.service" "$stage/usr/lib/systemd/system/nvyr-macsec@.service"

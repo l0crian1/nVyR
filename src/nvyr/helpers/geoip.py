@@ -21,6 +21,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 import zlib
 
+from nvyr.helpers import service_firewall, service_vrf
 from nvyr.errors import BusyError, OperationalError, RecoveryError, recovery_required
 from nvyr.helpers import access, geoip_config, nftables, nftables_bridge
 from nvyr.helpers.nftables_formatters import nft_singleton_name
@@ -272,7 +273,8 @@ class Selection:
 
 
 class Manager:
-    def __init__(self, directory='/config/geoip'):
+    def __init__(self, directory='/config/geoip', *, namespace=None):
+        self.namespace = namespace
         self.directory = Path(directory)
         self.datasets = {'country': Dataset('country', self.directory),
                          'asn': Dataset('asn', self.directory / 'asn')}
@@ -327,7 +329,7 @@ class Manager:
 
             if inet or bridge:
                 rendered += '\n' + self.statements(groups, inet, bridge, releases, table, selection)
-            nftables.manager.apply(rendered, context.state_directory, accounting=accounting,
+            nftables.manager.apply(rendered, context.state_directory, accounting=None if self.namespace else accounting,
                                    owner=owner, check_only=check_only)
             if not check_only:
                 for name in first:
@@ -341,7 +343,7 @@ class Manager:
     def _update(self, engine):
         with engine.mutex:
             self.ready(engine)
-            groups = geoip_config.groups(engine.running)
+            groups = geoip_config.groups(service_firewall.policy(engine.running, self.namespace))
             if not groups:
                 return {'text': 'No GeoIP address-groups configured.\n'}
 
@@ -358,7 +360,7 @@ class Manager:
         with engine.runtime_apply(), self.lock:
             access.require_role('net-admin')
             self.ready(engine)
-            groups = geoip_config.groups(engine.running)
+            groups = geoip_config.groups(service_firewall.policy(engine.running, self.namespace))
             if not groups:
                 return {'text': 'No GeoIP address-groups remain configured.\n'}
             releases = {}
@@ -375,10 +377,10 @@ class Manager:
                 return {'text': ''.join(warnings) + message}
 
             affected = {key for key, feeds in groups.items() if changed.intersection(feeds)}
-            bridge = referenced_sets(affected, nftables_bridge.references(engine.running))
+            bridge = referenced_sets(affected, nftables_bridge.references(service_firewall.policy(engine.running, self.namespace)))
             try:
                 batch = self.statements(groups, affected, bridge, releases, 'nvyr_filter', selection)
-                nftables.manager.apply(batch, engine.store.directory, owner='geoip')
+                nftables.manager.apply(batch, service_firewall.directory(engine.store.directory, self.namespace), owner='geoip')
                 for name in sorted(changed):
                     self.datasets[name].publish(releases[name])
             except RecoveryError:
@@ -404,7 +406,7 @@ class Manager:
             datasets = {name: {key: dataset.metadata(key) for key in ('active', 'downloaded', 'check')}
                         for name, dataset in self.datasets.items()}
             groups = []
-            definitions = lookup(engine.running, ('firewall', 'group', 'address-group'), {})
+            definitions = lookup(service_firewall.policy(engine.running, self.namespace), ('firewall', 'group', 'address-group'), {})
             for family, names in sorted(definitions.items()):
                 for name, definition in sorted(names.items()):
                     if 'geoip' in definition:

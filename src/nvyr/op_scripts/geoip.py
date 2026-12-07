@@ -9,17 +9,17 @@ from nvyr.helpers.geoip_regions import REGIONS
 from nvyr.protocol import Client
 
 
-def request(operation):
+def request(operation, namespace=None):
     client = Client('/run/nvyr/configd.sock')
     try:
-        return client.request(operation)
+        return client.request(operation, **({'namespace': namespace} if namespace else {}))
     finally:
         client.close()
 
 
 @opmode.command
-def update():
-    print(request('geoip-update')['text'], end='')
+def update(namespace: str = None):
+    print(request('geoip-update', namespace)['text'], end='')
 
 
 @opmode.command
@@ -28,8 +28,8 @@ def region(name: str):
 
 
 @opmode.command
-def show():
-    result = request('geoip-status')
+def show(namespace: str = None):
+    result = request('geoip-status', namespace)
     rows = []
     for name, dataset in result['datasets'].items():
         active = dataset['active'] or {}

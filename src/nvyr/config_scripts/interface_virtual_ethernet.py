@@ -11,6 +11,7 @@ def get_config(context):
     return {
         'virtual-ethernet': lookup(context.effective, ROOT, {}),
         'previous': lookup(context.previous, ROOT, {}),
+        'service-vrfs': lookup(context.effective, ('service-vrf', 'name'), {}),
         'vrfs': lookup(context.effective, ('vrf', 'name'), {}),
         'bridge_members': interfaces.bridge_members(context.effective),
         'bond_members': interfaces.bond_members(context.effective),
@@ -30,6 +31,9 @@ def link_definitions(configuration):
 def verify(configuration, context):
     endpoints = configuration['virtual-ethernet']
     previous = configuration['previous']
+
+    # Namespace placement must also be valid for VLANs inheriting a parent.
+    interfaces.verify_service_placement(configuration)
 
     # VRFs must exist in the proposed configuration; switched ports cannot own L3 settings.
     interfaces.verify_membership(endpoints, vrfs=configuration['vrfs'],

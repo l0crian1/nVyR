@@ -37,7 +37,7 @@ def conntrack_filters(options):
     return result
 
 
-def conntrack(configuration):
+def conntrack(configuration, *, namespace=None):
     """Prepare a selected event stream without changing connection accounting."""
     from nvyr.helpers import template
 
@@ -46,7 +46,9 @@ def conntrack(configuration):
         return None
     bits = {'new': 1, 'destroy': 4}
     mask = sum(bits[event] for event in set(lookup(options, ('event',), [])))
-    contents = template.render('logging/conntrack.conf.j2', {'configuration': options, 'event_mask': mask})
+    from nvyr.helpers import service_vrf
+    filename = f'firewall/svrf-{service_vrf.identifier(namespace)}-conntrack.log' if namespace else 'conntrack.log'
+    contents = template.render('logging/conntrack.conf.j2', {'configuration': options, 'event_mask': mask, 'filename': filename})
     return {'contents': contents, 'mask': mask}
 
 

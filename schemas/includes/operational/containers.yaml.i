@@ -15,6 +15,36 @@ update:
         include_schema:
         - file: operational/firewall_list_updates.yaml.i
 
+        service-vrf:
+          kind: tag_node
+          description: Refresh data sources in a service VRF
+          validators:
+            regex: {pattern: '(?!default$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}'}
+          suggestors:
+            config-path: {path: 'service-vrf name'}
+          hints:
+            name: Service VRF name
+          children:
+            lists:
+              kind: node
+              description: Refresh lists in this service VRF
+              unattended: true
+              stream: true
+              command: ['firewall_lists.nvyr.op', 'refresh', '@4']
+            domain-group:
+              kind: node
+              description: Refresh domain-group in this service VRF
+              unattended: true
+              stream: true
+              command: ['domain_groups.nvyr.op', 'update', '--namespace', '@4']
+            geoip:
+              kind: node
+              description: Refresh geoip in this service VRF
+              unattended: true
+              stream: true
+              command: ['geoip.nvyr.op', 'update', '--namespace', '@4']
+
+
         geoip:
           kind: node
           description: Check DB-IP for changed country and ASN data and refresh address-groups

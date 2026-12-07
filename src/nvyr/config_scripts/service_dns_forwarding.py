@@ -12,6 +12,8 @@ from nvyr.tree import lookup
 def get_config(context):
     roots = [('default', context.effective)]
     roots.extend(lookup(context.effective, ('vrf', 'name'), {}).items())
+    roots.extend((f'service-vrf:{name}', section)
+                 for name, section in lookup(context.effective, ('service-vrf', 'name'), {}).items())
     instances = {}
     for vrf, root in roots:
         section = lookup(root, ('service', 'dns', 'forwarding'), None)
@@ -42,6 +44,7 @@ def verify_forwarders(section, path):
 def verify(configuration, context):
     devices = configuration['devices']
     for vrf, section in configuration['instances'].items():
+        scope_devices = dns_forwarding.devices_for(vrf, devices) if devices is not None else None
         path = f'DNS forwarding in VRF {vrf}'
         verify_forwarders(section, path)
         domains = set()
@@ -55,6 +58,10 @@ def verify(configuration, context):
             verify_forwarders(forwarding, f'{path} domain {domain}')
             sources.update(lookup(forwarding, ('name-server-interface',), ()))
 
+        # Namespace interface clients and per-namespace Kea services are outside this pass.
+        if vrf.startswith('service-vrf:') and (sources or 'dhcp-leases' in section.get('local-data', {})):
+            raise ValidationError(f'{path}: use explicit upstream addresses and static local data')
+
         cache = lookup(section, ('cache',), {})
         # A minimum TTL above the maximum cannot express a coherent cache lifetime.
         if ('minimum-ttl' in cache and 'maximum-ttl' in cache
@@ -62,13 +69,13 @@ def verify(configuration, context):
             raise ValidationError(f'{path}: minimum-ttl cannot exceed maximum-ttl')
 
         # Offline validation cannot observe addresses created by preceding interface scripts.
-        if devices is None:
+        if scope_devices is None:
             continue
 
-        local = {ipaddress.ip_address(address) for device in devices.values() if device['vrf'] == vrf
+        local = {ipaddress.ip_address(address) for device in scope_devices.values() if device['vrf'] == vrf
                  for address in device['addresses']}
         for interface in set(lookup(section, ('listen-interface',), ())) | sources:
-            device = lookup(devices, (interface,), None)
+            device = lookup(scope_devices, (interface,), None)
             # A VRF instance must neither listen on nor learn upstreams from another VRF.
             if device is None or device['vrf'] != vrf:
                 raise ValidationError(f'{path}: interface {interface} is not present in this VRF')
@@ -79,7 +86,7 @@ def verify(configuration, context):
             if not value.is_unspecified and value not in local:
                 raise ValidationError(f'{path}: address {address} is not assigned in this VRF')
 
-        listeners = dns_forwarding.listener_addresses(section, vrf, devices)
+        listeners = dns_forwarding.listener_addresses(section, vrf, scope_devices)
         for forwarding in [section, *lookup(section, ('domain',), {}).values()]:
             for address, settings in lookup(forwarding, ('name-server',), {}).items():
                 port = int(lookup(settings, ('port',), 853 if 'tls' in settings else 53))

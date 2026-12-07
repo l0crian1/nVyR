@@ -3,6 +3,15 @@ system:
   description: System settings
   children: # system
 
+    management:
+      kind: node
+      description: Management routing context
+      script: {name: service-vrf, priority: 3}
+      children:
+
+        include_schema:
+        - file: generic/service-vrf.yaml.i
+
     include_schema:
     - file: system/cpu.yaml.i
     - file: system/acceleration.yaml.i

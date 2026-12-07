@@ -992,7 +992,8 @@ class Engine:
                 restored_tree = self.schema.ownership.publish(before, intended, failed)
                 # A listener that attempted to rebind needs its restored provider.
                 # Watchers blocked before apply still have their original runtime state.
-                watchers = reapplies.retain(restored) & reapplies.paths.keys() & apply_started
+                watchers = (reapplies.retain(restored) & reapplies.paths.keys()
+                            & (apply_started | self.schema.ownership.observers))
                 self._run_recovery(restored_tree, intended, restored | watchers, include_watched=False)
                 for name in restored:
                     results[name] = {'success': False, 'error': 'Restored because a dependent configuration operation failed.'}

@@ -8,7 +8,7 @@ from tabulate import tabulate
 
 from nvyr import opmode
 from nvyr.errors import OperationalError
-from nvyr.helpers import nftables_timeouts, nftables_bridge
+from nvyr.helpers import nftables_timeouts, nftables_bridge, service_vrf
 from nvyr.helpers.nftables_formatters import (
     NFT_FILTER_HOOKS, nft_counter_group_name, nft_limit_group_name, nft_quota_group_name,
 )
@@ -19,11 +19,11 @@ from nvyr.helpers.strip_private import strip_ip, strip_mac, strip_value
 from nvyr.protocol import Client
 
 
-MISSING = '—'
+MISSING = 'â€”'
 RULE_HEADERS = ['Rule', 'Action', 'Packets', 'Bytes', 'Last used', 'Description']
 
 
-def _load_table(*, read_configuration=True, table_family='inet'):
+def _load_table(*, read_configuration=True, table_family='inet', namespace=None):
     """Read installed objects once; running configuration supplies group column names."""
     configuration = None
     if read_configuration:
@@ -42,7 +42,11 @@ def _load_table(*, read_configuration=True, table_family='inet'):
             raise OperationalError(f'Cannot interpret running configuration: {error}') from None
 
     try:
-        document = json.loads(cmd(['nft', '-j', 'list', 'ruleset']))
+        if namespace and configuration is not None:
+            from nvyr.helpers.service_firewall import policy
+            configuration = policy(configuration, namespace)
+        argv = ['nft', '-j', 'list', 'ruleset']
+        document = json.loads(cmd(service_vrf.command(namespace, argv) if namespace else argv))
         normalized = normalize(document, configuration=configuration)
     except (ValueError, KeyError, TypeError) as error:
         raise OperationalError(f'Cannot interpret firewall data: {error}') from None
@@ -445,7 +449,7 @@ def _limit_records(table, chain, rule, private):
 def _show_limit(record, title):
     """Show parameters separately from observed keys; never infer bucket occupancy."""
     label = 'connection limit' if record['kind'] == 'connection-limit' else 'rate limit'
-    _section_heading(f'{title} — Rule {record["rule"]} {label}')
+    _section_heading(f'{title} â€” Rule {record["rule"]} {label}')
     parameters = record['parameters']
     summary = {}
     if 'group' in record:
@@ -542,7 +546,7 @@ def runtime(kind: str, family: str | None = None, hook: str | None = None, stage
             for record in records:
                 _show_limit(record, title)
         else:
-            suffix = f' — Rule {rule} {kind}' if rule is not None else f' — {kind}s'
+            suffix = f' â€” Rule {rule} {kind}' if rule is not None else f' â€” {kind}s'
             _section_heading(title + suffix)
             if records:
                 rows = []
@@ -567,12 +571,15 @@ def show(family: str | None = None, hook: str | None = None, stage: str | None =
          chain_name: str | None = None, rule: str | None = None,
          section: str | None = None, group_kind: str | None = None,
          group_name: str | None = None, strip_private: str | None = None, detail: bool = False,
-         zone_name: str | None = None):
+         zone_name: str | None = None, namespace: str | None = None):
     """Show all firewall objects or a selected family, chain, rule, or group."""
     if rule is not None and named and chain_name is None:
         raise OperationalError('Specify a named chain before selecting a rule.')
 
-    table = _load_table(table_family='bridge') if family == 'bridge' else _load_table()
+    if namespace:
+        table = _load_table(table_family='bridge' if family == 'bridge' else 'inet', namespace=namespace)
+    else:
+        table = _load_table(table_family='bridge') if family == 'bridge' else _load_table()
     shown = False
 
     if section == 'state-policy':

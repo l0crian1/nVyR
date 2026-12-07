@@ -7,10 +7,10 @@ import textwrap
 
 from tabulate import tabulate
 from nvyr import opmode
-from nvyr.helpers import ethtool
+from nvyr.helpers import ethtool, service_vrf
 from nvyr.helpers.process import cmd
 from nvyr.helpers.output import detailed_output
-from nvyr.helpers.interfaces import exists, visible_link
+from nvyr.helpers.interfaces import exists, service_location, visible_link
 from nvyr.helpers.strip_private import strip_ip, strip_mac, strip_value
 from nvyr.errors import OperationalError
 
@@ -242,7 +242,7 @@ def _detail_fields(interface, data):
     for address in interface.get('addr_info', []):
         if address.get('family') == 'inet6' and address.get('scope') == 'link':
             addresses.append(f"{address['local']}/{address['prefixlen']}")
-    fields = [('Link-group', group), ('IPv6 link-local', '\n'.join(addresses) or '—')]
+    fields = [('Link-group', group), ('IPv6 link-local', '\n'.join(addresses) or 'â€”')]
 
     if kind == 'vlan':
         vlan = info.get('info_data', {})
@@ -314,6 +314,13 @@ def _hardware_output(name, view, data):
 def hardware(view: str, intf_name: str | None = None, intf_type: str | None = None,
              raw: bool = False, strip_private: str | None = None):
     """Read hardware diagnostics for a selected interface or all Ethernet ports."""
+    if intf_name and not exists(intf_name) and (scope := service_location(intf_name)):
+        with service_vrf.enter(scope):
+            return _hardware(view, intf_name, intf_type, raw, strip_private)
+    return _hardware(view, intf_name, intf_type, raw, strip_private)
+
+
+def _hardware(view, intf_name, intf_type, raw, strip_private):
     if view not in {'offload', 'queues', 'hardware-statistics', 'transceiver'}:
         raise OperationalError('Unknown interface diagnostic view.')
     if intf_name and not exists(intf_name):
@@ -360,7 +367,45 @@ def _mask_transceiver(value, mode='all'):
 
 
 @opmode.command
-def show(raw: bool = False, intf_name: str | None = None, intf_type: str | None = None, detail: bool = False, statistics: bool = False, strip_private: str | None = None):
+def show(raw: bool = False, intf_name: str | None = None, intf_type: str | None = None, detail: bool = False, statistics: bool = False, strip_private: str | None = None, namespace: str | None = None):
+    if namespace:
+        with service_vrf.enter(namespace):
+            return _show_in_namespace(raw, intf_name, intf_type, detail, statistics, strip_private)
+    scopes = service_vrf.active_names()
+    if not scopes:
+        return _show_in_namespace(raw, intf_name, intf_type, detail, statistics, strip_private)
+
+    output = []
+    rows = []
+    for scope in [None, *scopes]:
+        if intf_name == 'lo' and scope:
+            continue
+        with service_vrf.enter(scope):
+            if intf_name and not exists(intf_name):
+                continue
+            if detail and not raw:
+                print(f'Service VRF: {scope or "default"}')
+                _show_in_namespace(raw, intf_name, intf_type, detail, statistics, strip_private)
+            else:
+                native, formatted = _get_kernel_data(raw, intf_name, intf_type, False, statistics, strip_private)
+                if raw:
+                    output.extend(dict(item, **{'service-vrf': scope}) for item in native)
+                else:
+                    rows.extend([[row[0], scope or 'default', *row[1:]] for row in formatted])
+            if intf_name:
+                break
+    else:
+        if intf_name:
+            raise OperationalError(f'{intf_name} does not exist!')
+    if raw:
+        return json.dumps(output)
+    if not detail:
+        headers = (['Rx Packets', 'Rx Bytes', 'Tx Packets', 'Tx Bytes', 'Rx Dropped', 'Tx Dropped', 'Rx Errors', 'Tx Errors']
+                   if statistics else ['IP Address', 'MAC', 'VRF', 'MTU', 'S/L', 'Description'])
+        print(tabulate(rows, headers=['Interface', 'Service VRF', *headers]))
+
+
+def _show_in_namespace(raw, intf_name, intf_type, detail, statistics, strip_private):
     raw_data, data = _get_kernel_data(raw, intf_name, intf_type, detail, statistics, strip_private)
 
     # Return early if raw

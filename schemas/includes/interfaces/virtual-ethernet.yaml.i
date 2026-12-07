@@ -2,10 +2,19 @@ virtual-ethernet:
   include_schema:
   - file: interfaces/common.yaml.i
     add:
+      /service-vrf:
+        include_schema:
+        - file: generic/service-vrf.yaml.i
+          as: null
       /vif:
         include_schema:
         - file: interfaces/vif.yaml.i
           as: null
+          add:
+            /children/service-vrf:
+              include_schema:
+              - file: generic/service-vrf.yaml.i
+                as: null
       /peer-name:
         kind: leaf_node
         description: Other configured endpoint; both endpoints must name each other

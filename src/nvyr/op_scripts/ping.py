@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Send ICMP echo requests using the system ping utility."""
 
+from functools import partial
+
 from nvyr import opmode
 from nvyr.errors import ParseError
+from nvyr.helpers import service_vrf
 from nvyr.helpers.process import call
 
 
@@ -36,10 +39,10 @@ OPTIONS = {
 
 def _argv(line):
     selected = set()
-    routing = []
+    selectors = {}
 
-    def vrf(value):
-        routing[:] = ['ip', 'vrf', 'exec', value]
+    def select(key, value):
+        selectors[key] = value
         return []
 
     def tos(value):
@@ -50,14 +53,15 @@ def _argv(line):
         selected.add('dscp')
         return ['-Q', str(int(value) * 4)]
 
-    path, arguments = opmode.command_arguments(line, OPTIONS | {'tos': tos, 'dscp': dscp, 'vrf': vrf})
+    routing = {key: partial(select, key) for key in ('vrf', 'service-vrf', 'mgmt-vrf')}
+    path, arguments = opmode.command_arguments(line, OPTIONS | {'tos': tos, 'dscp': dscp} | routing)
     if path[0] != 'ping':
         raise ParseError('Expected ping and a destination')
 
     if {'tos', 'dscp'} <= selected:
         raise ParseError('Cannot combine tos and dscp. Choose only one.')
 
-    return [*routing, 'ping', *arguments, '--', path[1]]
+    return [*service_vrf.probe_command(selectors), 'ping', *arguments, '--', path[1]]
 
 
 @opmode.command

@@ -27,6 +27,17 @@ route:
         - file: operational/route-display-options.yaml.i
           as: null
 
+    service-vrf:
+      kind: tag_node
+      description: Kernel routing table in a service namespace
+      command: ['service_vrf.nvyr.op', 'routes', '@2', '@5']
+      validators:
+        regex: {pattern: '(?!default$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}'}
+      suggestors:
+        config-path: {path: 'service-vrf name'}
+      hints:
+        name: Service VRF name
+
     table:
       kind: tag_node
       description: Routes in a routing table

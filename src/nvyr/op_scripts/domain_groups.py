@@ -9,16 +9,16 @@ from nvyr.protocol import Client
 
 
 @opmode.command
-def update(family: str = None, name: str = None):
+def update(family: str = None, name: str = None, namespace: str = None):
     with closing(Client('/run/nvyr/configd.sock')) as client:
-        result = client.request('domain-group-update', family=family, name=name)
+        result = client.request('domain-group-update', family=family, name=name, namespace=namespace)
     print(result['text'], end='')
 
 
 @opmode.command
-def show(family: str = None, name: str = None):
+def show(family: str = None, name: str = None, namespace: str = None):
     with closing(Client('/run/nvyr/configd.sock')) as client:
-        result = client.request('domain-group-status', family=family, name=name)
+        result = client.request('domain-group-status', family=family, name=name, namespace=namespace)
     for warning in result['warnings']:
         print(warning, end='')
     rows = []

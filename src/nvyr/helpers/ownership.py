@@ -73,7 +73,9 @@ class Ownership(ScriptIndex):
                 if parent and parent[0] != owner:
                     result.parents[owner, path] = parent
 
-                parent = (owner, path)
+                # A watch-only script creates no enclosing object for nested owners.
+                if not script.get('observer'):
+                    parent = (owner, path)
 
             def register(bindings):
                 registration = result.registrations.setdefault(script['name'], {})

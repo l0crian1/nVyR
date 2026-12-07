@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from nvyr.helpers import service_vrf
 from nvyr.errors import RecoveryError, RouterError
 from nvyr.helpers.process import cmd, run
 from nvyr.helpers.template import write
@@ -89,6 +90,8 @@ def launch_command(configuration, *, restarted):
 
     for line in configuration.splitlines():
         fields = line.split()
+        if len(fields) == 3 and fields[:2] == ['#', 'service-vrf']:
+            return service_vrf.command(fields[2], command)
         if fields and fields[0] == 'binddevice':
             command = ['/usr/sbin/ip', 'vrf', 'exec', fields[1], *command]
             break

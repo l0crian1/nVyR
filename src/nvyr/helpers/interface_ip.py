@@ -222,7 +222,7 @@ class Controller:
         lines = ['# Managed by nvyr-netlinkd; explicit device policy follows global defaults.']
         for links in owners.values():
             for name, spec in sorted(links.items()):
-                if spec['kind'] not in KINDS:
+                if spec['kind'] not in KINDS or spec.get('service-vrf'):
                     continue
                 values = effective(spec.get('ip-options', {}), globals)
                 # Only settings also written by boot/global profiles need exact exceptions.

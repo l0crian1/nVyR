@@ -9,6 +9,13 @@ from nvyr.lexer import quote
 from nvyr.tree import MISSING, apply, lookup, projected_value
 
 
+def dependency_kind(kind, path):
+    """Firewall object names belong to the network namespace containing the rule."""
+    if kind.startswith('firewall-') and path[:2] == ('service-vrf', 'name') and len(path) > 3:
+        return f'{kind}@{path[2]}'
+    return kind
+
+
 def validate_declarations(node, path=()):
     if 'dependency-format' in node and (node.get('kind') != 'tag_node' or 'dependency' not in node
                                       or node['dependency-format'] != '{parent}.{value}'):
@@ -108,7 +115,7 @@ class Dependencies:
             if node['kind'] == 'tag_node' and not instance:
                 if (identities is not None and category in node and 'dependency-format' not in node
                         and not any(category in self.branches[id(child)] for child in node.get('children', {}).values())):
-                    names = {name for kind, name in identities if kind == node[identity_key]}
+                    names = {name for kind, name in identities if kind == dependency_kind(node[identity_key], path)}
                 else:
                     names = keys(path)
 
@@ -120,8 +127,9 @@ class Dependencies:
                 value = get(path)
                 if value is not MISSING:
                     values = [self.identity(node, path)] if instance else value if node.get('multi') else [value]
-                    result.update((node[identity_key], name, path) for name in values
-                                  if identities is None or (node[identity_key], name) in identities)
+                    kind = dependency_kind(node[identity_key], path)
+                    result.update((kind, name, path) for name in values
+                                  if identities is None or (kind, name) in identities)
 
                     # Wildcard consumers watch matching providers without pinning
                     # their existence or expanding patterns in saved configuration.
@@ -158,7 +166,7 @@ class Dependencies:
 
             if category in node:
                 values = [self.identity(node, path)] if instance else value if node.get('multi') else [value]
-                result.update((node[identity_key], name, path) for name in values)
+                result.update((dependency_kind(node[identity_key], path), name, path) for name in values)
 
             if not isinstance(value, Mapping):
                 return

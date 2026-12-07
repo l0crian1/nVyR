@@ -1,3 +1,6 @@
+{% if configuration.get('service-vrf') -%}
+# service-vrf {{ configuration['service-vrf'] }}
+{% endif -%}
 pidfile /run/nvyr-chrony/chronyd.pid
 bindcmdaddress /run/nvyr-chrony/chronyd.sock
 cmdport 0

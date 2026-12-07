@@ -42,6 +42,14 @@
     ]
   },
   {
+    "script": "service-vrf",
+    "priority": 3,
+    "paths": [
+      "service-vrf name <name>",
+      "system management"
+    ]
+  },
+  {
     "script": "vrf_conntrack",
     "priority": 4,
     "paths": [
@@ -69,6 +77,15 @@
       "firewall",
       "nat",
       "nat66"
+    ]
+  },
+  {
+    "script": "service-vrf-firewall",
+    "priority": 7,
+    "paths": [
+      "service-vrf name <name> firewall",
+      "service-vrf name <name> nat",
+      "service-vrf name <name> nat66"
     ]
   },
   {
@@ -237,6 +254,13 @@
     ]
   },
   {
+    "script": "service-vrf-static",
+    "priority": 41,
+    "paths": [
+      "service-vrf name <name> protocols static"
+    ]
+  },
+  {
     "script": "evpn-vni",
     "priority": 44,
     "paths": [
@@ -321,6 +345,13 @@
     ]
   },
   {
+    "script": "service-vrf-ssh",
+    "priority": 50,
+    "paths": [
+      "service-vrf name <name> service ssh"
+    ]
+  },
+  {
     "script": "ssh",
     "priority": 50,
     "paths": [
@@ -355,6 +386,7 @@
     "priority": 57,
     "paths": [
       "service dns forwarding",
+      "service-vrf name <name> service dns forwarding",
       "vrf name <name> service dns forwarding"
     ]
   },
@@ -377,6 +409,13 @@
     "priority": 75,
     "paths": [
       "service lldp"
+    ]
+  },
+  {
+    "script": "service-vrf-cleanup",
+    "priority": 95,
+    "paths": [
+      "service-vrf"
     ]
   },
   {

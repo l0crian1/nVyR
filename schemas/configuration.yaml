@@ -6,6 +6,7 @@ children: # configuration
   - file: interfaces.yaml.i
   - file: vpn.yaml.i
   - file: vrf.yaml.i
+  - file: service-vrf.yaml.i
   - file: firewall.yaml.i
   - file: system.yaml.i
   - file: protocols.yaml.i

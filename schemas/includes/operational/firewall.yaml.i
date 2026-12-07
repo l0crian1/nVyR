@@ -3,6 +3,17 @@ firewall:
   description: Installed firewall rules, groups, and flowtables
   command: ['firewall.nvyr.op', 'show']
   children: # firewall
+    service-vrf:
+      kind: tag_node
+      description: Installed firewall policy and counters in a service namespace
+      validators:
+        regex: {pattern: '(?!default$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}'}
+      suggestors:
+        config-path: {path: 'service-vrf name'}
+      hints:
+        name: Service VRF name
+      command: ['firewall.nvyr.op', 'show', '--namespace', '@4']
+
 
     domain-group:
       kind: node

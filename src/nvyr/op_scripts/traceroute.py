@@ -6,6 +6,7 @@ from ipaddress import ip_address
 
 from nvyr import opmode
 from nvyr.errors import ParseError
+from nvyr.helpers import service_vrf
 from nvyr.helpers.process import call
 
 
@@ -33,11 +34,11 @@ OPTIONS = {
 def _argv(line):
     selected = set()
     packet_size = []
-    routing = []
+    selectors = {}
     values = {'first-ttl': '1', 'max-ttl': '30'}
 
-    def vrf(value):
-        routing[:] = ['ip', 'vrf', 'exec', value]
+    def select(key, value):
+        selectors[key] = value
         return []
 
     def remember(name, value):
@@ -57,7 +58,8 @@ def _argv(line):
         return []  # The packet length follows the destination, regardless of input order.
 
     path, arguments = opmode.command_arguments(
-        line, OPTIONS | {'tos': tos, 'dscp': dscp, 'size': size, 'vrf': vrf} |
+        line, OPTIONS | {'tos': tos, 'dscp': dscp, 'size': size} |
+        {key: partial(select, key) for key in ('vrf', 'service-vrf', 'mgmt-vrf')} |
         {name: partial(remember, name) for name in ('first-ttl', 'max-ttl', 'source-address')})
     if path[0] != 'traceroute':
         raise ParseError('Expected traceroute and a destination')
@@ -90,7 +92,7 @@ def _argv(line):
         if ip_address(source).version != family:
             raise ParseError(f'source-address {source} must use IPv{family} to match the destination or selected address family.')
 
-    return [*routing, 'traceroute', *arguments, '--', path[1], *packet_size]
+    return [*service_vrf.probe_command(selectors), 'traceroute', *arguments, '--', path[1], *packet_size]
 
 
 @opmode.command

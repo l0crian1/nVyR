@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import socket
 
+from nvyr.helpers import service_vrf as service_names
 from nvyr.errors import RecoveryError, RouterError, ValidationError
 from nvyr.helpers.process import cmd
 from nvyr.helpers import dhcp6, dhcp_options, interface_ip, ip_tunnel
@@ -35,6 +36,14 @@ def exists(name):
         return True
     except OSError:
         return False
+
+
+def service_location(name):
+    for scope in service_names.active_names():
+        with service_names.enter(scope):
+            if exists(name):
+                return scope
+    return None
 
 
 def interface_vrfs(devices):
@@ -77,16 +86,17 @@ def require_named(name):
         raise ValidationError(f'Interface {name}: persistent Ethernet naming is pending; check nvyr-interface-naming.service')
 
 
-def local_addresses(vrf=None):
+def local_addresses(vrf=None, *, service_vrf=None):
     """Assigned addresses, optionally limited to a Linux VRF in this namespace.
 
 None means all VRFs for callers that need a host-wide inventory. 'default'
 excludes VRF devices and their descendants, including bridge/bond members.
 """
-    links = json.loads(cmd(['ip', '-j', 'address', 'show']))
+    ip = service_names.command(service_vrf, ['ip']) if service_vrf else ['ip']
+    links = json.loads(cmd([*ip, '-j', 'address', 'show']))
 
     if vrf is not None:
-        devices = json.loads(cmd(['ip', '-d', '-j', 'link', 'show']))
+        devices = json.loads(cmd([*ip, '-d', '-j', 'link', 'show']))
         by_name = {device['ifname']: device for device in devices}
         by_index = {device['ifindex']: device for device in devices}
         vrfs = {device['ifname'] for device in devices
@@ -135,6 +145,7 @@ class Link:
     dhcp_options: dict = field(default_factory=dict)
     ip_options: dict = field(default_factory=dict)
     dhcp6: dict = field(default_factory=dict)
+    service_vrf: str | None = None
 
 
 def settings(configuration):
@@ -153,7 +164,7 @@ def settings(configuration):
                             int(values['mtu']) if 'mtu' in values else None, values.get('description'),
                             values.get('vrf', ''), int(values.get('link-group', 0)),
                             dhcp_options.format_options(values.get('dhcp-options', {})),
-                            ip_options, client6)
+                            ip_options, client6, values.get('service-vrf'))
 
     return result
 
@@ -263,10 +274,37 @@ def vlan_definitions(configuration):
         children = {f'{parent}.{vlan}': child for vlan, child in values.get('vif', {}).items()}
         definitions = NetlinkManager.definitions('vlan', settings(children))
         for vlan in values.get('vif', {}):
+            if scope := values.get('service-vrf'):
+                definitions[f'{parent}.{vlan}'].setdefault('service-vrf', scope)
             definitions[f'{parent}.{vlan}']['attributes'].update(parent=parent, vlan=int(vlan))
         result.update(definitions)
 
     return result
+
+
+def verify_service_placement(configuration):
+    scopes = configuration['service-vrfs']
+    inventory = configuration['inventory']
+    for name, values in inventory.items():
+        parent = name.partition('.')[0]
+        scope = values.get('service-vrf') or inventory.get(parent, {}).get('service-vrf')
+        if not scope:
+            continue
+        # Placement is exclusive and the target must exist before moving a device.
+        if scope not in scopes or values.get('vrf'):
+            raise ValidationError(f'{name}: select one configured service VRF or network VRF')
+        if name in configuration['bridge_members'] or name in configuration['bond_members']:
+            raise ValidationError(f'{name}: a port of a default-namespace bridge or bond cannot move to {scope}')
+        # Lease acquisition, prefix delegation and RA processing belong to the originating namespace.
+        if ({'dhcp', 'dhcpv6'} & set(values.get('address', ()))
+                or {'dhcp-options', 'dhcpv6-options', 'dhcpv6-pd'} & values.keys()
+                or {'autoconf', 'accept-router-advertisements'} & values.get('ipv6', {}).keys()):
+            raise ValidationError(f'{name}: service VRF interfaces support static addressing only')
+    for wan, values in inventory.items():
+        for request in values.get('dhcpv6-pd', {}).values():
+            for lan in request.get('interface', {}):
+                if any(inventory.get(part, {}).get('service-vrf') for part in (lan, lan.partition('.')[0])):
+                    raise ValidationError(f'{wan}: cannot delegate a prefix to service VRF interface {lan}')
 
 
 def verify_vifs(configuration):
@@ -320,6 +358,7 @@ class NetlinkManager:
         return {name: {'kind': kind, 'addresses': list(link.addresses), 'dhcp4': link.dhcp,
                        'disabled': link.disabled, 'dhcp-options': link.dhcp_options,
                        'ip-options': link.ip_options,
+                       **({'service-vrf': link.service_vrf} if link.service_vrf else {}),
                        **({'dhcp6': link.dhcp6} if link.dhcp6 else {}),
                        'attributes': {'vrf': link.vrf, 'link-group': link.link_group}
                                      | {key: getattr(link, key) for key in ('mac', 'mtu', 'description')

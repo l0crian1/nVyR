@@ -10,6 +10,7 @@ import threading
 import dns.exception
 import dns.resolver
 
+from nvyr.helpers import service_firewall, service_vrf
 from nvyr.errors import BusyError, ValidationError
 from nvyr.helpers import access, nftables, nftables_bridge
 from nvyr.helpers.nftables_formatters import nft_singleton_name
@@ -76,7 +77,8 @@ def elements(family, name, addresses, table_family='inet'):
 
 
 class Manager:
-    def __init__(self, directory='/config/domain-groups'):
+    def __init__(self, directory='/config/domain-groups', *, namespace=None):
+        self.namespace = namespace
         self.directory = Path(directory)
         self.lock = threading.RLock()
         self.refresh_lock = threading.Lock()
@@ -203,7 +205,7 @@ class Manager:
         messages = []
         with engine.mutex:
             self.ready(engine)
-            selections = deepcopy(groups(engine.running))
+            selections = deepcopy(groups(service_firewall.policy(engine.running, self.namespace)))
             selected = {(af, group) for af, definitions in selections.items() for group in definitions
                         if (family is None or af == family) and (name is None or group == name)}
             if name is not None and not selected:
@@ -218,12 +220,12 @@ class Manager:
         with engine.runtime_apply(), self.lock:
             access.require_role('net-admin')
             self.ready(engine)
-            if selections != groups(engine.running):
+            if selections != groups(service_firewall.policy(engine.running, self.namespace)):
                 raise BusyError('Domain-group configuration changed during resolution; retry the update')
             current = self.read(messages.append)
             updated = current | resolved
             changes = []
-            bridge_refs = nftables_bridge.references(engine.running)
+            bridge_refs = nftables_bridge.references(service_firewall.policy(engine.running, self.namespace))
             for af, definitions in selections.items():
                 for group in definitions:
                     before = members(definitions, group, af, current)
@@ -233,7 +235,7 @@ class Manager:
                         key = ('set', nft_singleton_name('domain-group', af, group))
                         changes.extend(elements(af, group, after, scope) for scope in nftables_bridge.table_families(key, None, bridge_refs))
             if changes:
-                nftables.manager.apply(''.join(changes), engine.store.directory, owner='domain-groups')
+                nftables.manager.apply(''.join(changes), service_firewall.directory(engine.store.directory, self.namespace), owner='domain-groups')
             self.publish(updated, messages.append)
             messages.append(f'Domain-group lookup completed; refreshed {len(changes)} sets.\n')
             return {'text': ''.join(messages)}
@@ -244,7 +246,7 @@ class Manager:
             messages = []
             cache = self.read(messages.append)
             rows = []
-            for af, definitions in groups(engine.running).items():
+            for af, definitions in groups(service_firewall.policy(engine.running, self.namespace)).items():
                 for group in definitions:
                     if (family is not None and af != family) or (name is not None and group != name):
                         continue

@@ -9,9 +9,9 @@ from nvyr.helpers import container_accounts, container_config, log_reader
 @opmode.command
 def show(service: str, name: str = '', vrf: str = 'default', family: str = '',
          hook: str = '', stage: str = '', rule: str = '', chain: str = '',
-         group: str = '', direction: str = '', follow: bool = False):
+         group: str = '', direction: str = '', follow: bool = False, namespace: str = None):
     paths, pattern = log_reader.select(service, name=name, vrf=vrf, family=family,
-                                       hook=hook, stage=stage, rule=rule, chain=chain, group=group, direction=direction)
+                                       hook=hook, stage=stage, rule=rule, chain=chain, group=group, direction=direction, namespace=namespace)
     if service == 'container':
         from nvyr.helpers.container_operations import configured_state
         account = container_config.service_owner(configured_state()['configuration'], 'name', name)

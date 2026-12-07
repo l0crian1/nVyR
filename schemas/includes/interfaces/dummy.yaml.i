@@ -1,6 +1,11 @@
 dummy:
   include_schema:
   - file: interfaces/common.yaml.i
+    add:
+      /service-vrf:
+        include_schema:
+        - file: generic/service-vrf.yaml.i
+          as: null
     remove:
     - /ipv6/children/interface-identifier
   kind: tag_node

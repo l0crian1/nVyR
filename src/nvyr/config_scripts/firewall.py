@@ -7,7 +7,7 @@ from nvyr.helpers import domain_groups, geoip, geoip_config, nftables, nftables_
 from nvyr.helpers import interface_patterns, kernel_settings, nftables_helpers, nftables_timeouts
 from nvyr.helpers import nftables_bridge, nftables_modify
 from nvyr.helpers import nftables_zones
-from nvyr.helpers import logging_formatters
+from nvyr.helpers import logging_formatters, service_firewall
 from nvyr.helpers import nftables_source_validation as source_validation
 from nvyr.helpers.nftables_singletons import verify_group_inclusions
 from nvyr.helpers.template import render
@@ -1182,8 +1182,10 @@ def verify(configuration, context):
             raise ValidationError('firewall global-options flowtable requires state-policy established action accept')
 
 
-def generate(configuration, context):
+def generate(configuration, context, *, namespace=None):
     from nvyr.helpers import logging_runtime
+    scope = {'namespace': namespace} if namespace else {}
+    lists = service_firewall.managers(context.state_directory, namespace)[0] if namespace else firewall_lists.manager
     log_groups = {}
     if logging_runtime.groups(configuration):
         log_groups = logging_runtime.nft_groups(configuration, context.state_directory / 'logging')
@@ -1206,12 +1208,18 @@ def generate(configuration, context):
         old_definition = nftables_bridge.group_definition(lookup(before, ('firewall', 'group'), {}), *identity)
         if old_definition != definition or (definition.get('result-type') == 'verdict' and bridge_changed):
             bridge_rebuild.add(key)
-    statements, cache = firewall_lists.manager.prepare(configuration, context, lifecycle['rebuild'], bridge_rebuild=bridge_rebuild)
+    statements, cache = lists.prepare(configuration, context, lifecycle['rebuild'], bridge_rebuild=bridge_rebuild)
     zones = cgnat.zone_numbers(configuration, context.state_directory)
     rendered = render_rules(configuration, lifecycle, log_groups=log_groups, cgnat_zones=zones)
+    schedules = firewall_lists.schedules(firewall_lists.groups(configuration), **scope)
+    # The default instance has a packaged GeoIP timer. Named instances have independent timers.
+    if namespace and geoip_config.groups(configuration):
+        schedules.update(task_schedule.render(firewall_lists.schedule_owner(namespace), 'geoip', 'op',
+                                              ['/usr/bin/geoip.nvyr.op', 'update', '--namespace', namespace],
+                                              {'calendar': {'at': ['00:00:00']}}))
     return {'rules': rendered + bridge_rules + statements, 'list-cache': cache, 'bridge-rebuild': bridge_rebuild,
-            'conntrack-log': logging_formatters.conntrack(configuration),
-            'list-schedules': firewall_lists.schedules(firewall_lists.groups(configuration))}
+            'conntrack-log': logging_formatters.conntrack(configuration, **scope),
+            'list-schedules': schedules}
 
 
 def render_rules(configuration, lifecycle, *, table='nvyr_filter', replace_table=False, log_groups=None, cgnat_zones=None):
@@ -1228,7 +1236,7 @@ def render_rules(configuration, lifecycle, *, table='nvyr_filter', replace_table
     })
 
 
-def apply(configuration, context):
+def apply(configuration, context, *, namespace=None):
     """Load rendered rules and external group membership in one native transaction.
 
     DNS/GeoIP preparation can supply cached or empty membership with warnings.
@@ -1241,31 +1249,37 @@ def apply(configuration, context):
     conntrack_log = configuration['conntrack-log']
     configuration = configuration['rules']
     from nvyr.helpers import logging_runtime
-    logging_runtime.prepare_groups(context.effective, context.state_directory / 'logging')
+    scope = {'namespace': namespace} if namespace else {}
+    lists, domains, geography = (service_firewall.managers(context.state_directory, namespace) if namespace else
+                                  (firewall_lists.manager, domain_groups.manager, geoip.manager))
+    logging_runtime.prepare_groups(context.effective, context.state_directory / 'logging', **scope)
     dns_cache = None
     has_domains = bool(domain_groups.groups(context.effective))
     has_geoip = bool(geoip_config.groups(context.effective))
     if has_domains or has_geoip:
         rebuild = nftables_lifecycle.plan(context, nftables.manager)['rebuild']
         if has_domains:
-            statements, dns_cache = domain_groups.manager.prepare(context.effective, context, rebuild, bridge_rebuild=bridge_rebuild)
+            statements, dns_cache = domains.prepare(context.effective, context, rebuild, bridge_rebuild=bridge_rebuild)
             configuration += '\n' + statements
 
     # Keep kernel defaults and nftables under the same compensating apply boundary.
-    with kernel_settings.manager.transaction(kernel_settings.firewall_values(context.effective)):
+    native = kernel_settings.firewall_values(context.effective)
+    accounting = 'connection-accounting' in lookup(context.effective, ('firewall', 'global-options'), {})
+    if namespace:
+        native = service_firewall.kernel_values(native, accounting)
+    with kernel_settings.manager.transaction(native, **scope):
         if has_geoip:
-            geoip.manager.apply(configuration, context, rebuild, bridge_rebuild=bridge_rebuild)
+            geography.apply(configuration, context, rebuild, bridge_rebuild=bridge_rebuild)
         else:
-            accounting = 'connection-accounting' in lookup(context.effective, ('firewall', 'global-options'), {})
-            nftables.manager.apply(configuration, context.state_directory, accounting=accounting)
+            nftables.manager.apply(configuration, context.state_directory, accounting=None if namespace else accounting)
 
         if dns_cache is not None:
-            with domain_groups.manager.lock:
-                domain_groups.manager.publish(dns_cache, context.report)
+            with domains.lock:
+                domains.publish(dns_cache, context.report)
 
         with recovery_required('Firewall loaded but list schedules could not be installed'):
-            task_schedule.reconcile('firewalllists', schedules, recover=context.recovery)
+            task_schedule.reconcile(firewall_lists.schedule_owner(namespace), schedules, recover=context.recovery)
         with recovery_required('Firewall loaded but connection event logging could not be applied'):
-            logging_runtime.apply_conntrack(conntrack_log)
-        firewall_lists.manager.publish(cache)
-        logging_runtime.cleanup(context.effective, context.state_directory / 'logging')
+            logging_runtime.apply_conntrack(conntrack_log, **scope)
+        lists.publish(cache)
+        logging_runtime.cleanup(context.effective, context.state_directory / 'logging', **scope)

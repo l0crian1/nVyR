@@ -1620,6 +1620,75 @@
                 }
               }
             },
+            "service-vrf": {
+              "kind": "tag_node",
+              "description": "Refresh data sources in a service VRF",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "(?!default$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}"
+                    }
+                  }
+                }
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "service-vrf name"
+                  }
+                }
+              ],
+              "hints": {
+                "name": "Service VRF name"
+              },
+              "children": {
+                "lists": {
+                  "kind": "node",
+                  "description": "Refresh lists in this service VRF",
+                  "unattended": true,
+                  "command": {
+                    "argv": [
+                      "firewall_lists.nvyr.op",
+                      "refresh",
+                      "@4"
+                    ],
+                    "stream": true
+                  }
+                },
+                "domain-group": {
+                  "kind": "node",
+                  "description": "Refresh domain-group in this service VRF",
+                  "unattended": true,
+                  "command": {
+                    "argv": [
+                      "domain_groups.nvyr.op",
+                      "update",
+                      "--namespace",
+                      "@4"
+                    ],
+                    "stream": true
+                  }
+                },
+                "geoip": {
+                  "kind": "node",
+                  "description": "Refresh geoip in this service VRF",
+                  "unattended": true,
+                  "command": {
+                    "argv": [
+                      "geoip.nvyr.op",
+                      "update",
+                      "--namespace",
+                      "@4"
+                    ],
+                    "stream": true
+                  }
+                }
+              }
+            },
             "geoip": {
               "kind": "node",
               "description": "Check DB-IP for changed country and ASN data and refresh address-groups",
@@ -8087,6 +8156,124 @@
                       }
                     }
                   }
+                },
+                "service-vrf": {
+                  "kind": "tag_node",
+                  "description": "Service namespace",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[a-zA-Z][a-zA-Z0-9_.-]{0,14}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "service-vrf": "Service namespace"
+                  },
+                  "suggestors": [
+                    {
+                      "name": "config-path",
+                      "args": {
+                        "path": "service-vrf name"
+                      }
+                    }
+                  ],
+                  "children": {
+                    "cache": {
+                      "kind": "node",
+                      "description": "Flush cached DNS answers",
+                      "children": {
+                        "all": {
+                          "kind": "node",
+                          "description": "Flush all cached answers",
+                          "command": {
+                            "argv": [
+                              "dns_forwarding.nvyr.op",
+                              "clear",
+                              "cache",
+                              "--service_vrf",
+                              "@5",
+                              "--scope",
+                              "all"
+                            ]
+                          }
+                        },
+                        "name": {
+                          "kind": "leaf_node",
+                          "description": "DNS name",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "dns-name": {
+                                "name": "dns-name"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "domain": "DNS name"
+                          },
+                          "command": {
+                            "argv": [
+                              "dns_forwarding.nvyr.op",
+                              "clear",
+                              "cache",
+                              "--service_vrf",
+                              "@5",
+                              "--scope",
+                              "name",
+                              "--name",
+                              "@8"
+                            ]
+                          }
+                        },
+                        "domain": {
+                          "kind": "leaf_node",
+                          "description": "DNS suffix and all names below it",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "dns-name": {
+                                "name": "dns-name"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "domain": "DNS suffix and all names below it"
+                          },
+                          "command": {
+                            "argv": [
+                              "dns_forwarding.nvyr.op",
+                              "clear",
+                              "cache",
+                              "--service_vrf",
+                              "@5",
+                              "--scope",
+                              "domain",
+                              "--name",
+                              "@8"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "statistics": {
+                      "kind": "node",
+                      "description": "Reset DNS counters",
+                      "command": {
+                        "argv": [
+                          "dns_forwarding.nvyr.op",
+                          "clear",
+                          "statistics",
+                          "--service_vrf",
+                          "@5"
+                        ]
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -13440,6 +13627,37 @@
             "name": "VRF name"
           }
         },
+        "service-vrf": {
+          "kind": "leaf_node",
+          "description": "Send probes from this service namespace",
+          "validators": {
+            "mode": "AND",
+            "checks": {
+              "regex": {
+                "name": "regex",
+                "args": {
+                  "pattern": "(?!default$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}"
+                }
+              }
+            }
+          },
+          "suggestors": [
+            {
+              "name": "config-path",
+              "args": {
+                "path": "service-vrf name"
+              }
+            }
+          ],
+          "hints": {
+            "name": "Configured service VRF"
+          }
+        },
+        "mgmt-vrf": {
+          "kind": "leaf_node",
+          "valueless": true,
+          "description": "Send probes from the configured management service VRF"
+        },
         "adaptive": {
           "kind": "leaf_node",
           "description": "Adapt the probe interval to round-trip time",
@@ -13776,6 +13994,37 @@
           "hints": {
             "name": "VRF name"
           }
+        },
+        "service-vrf": {
+          "kind": "leaf_node",
+          "description": "Send probes from this service namespace",
+          "validators": {
+            "mode": "AND",
+            "checks": {
+              "regex": {
+                "name": "regex",
+                "args": {
+                  "pattern": "(?!default$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}"
+                }
+              }
+            }
+          },
+          "suggestors": [
+            {
+              "name": "config-path",
+              "args": {
+                "path": "service-vrf name"
+              }
+            }
+          ],
+          "hints": {
+            "name": "Configured service VRF"
+          }
+        },
+        "mgmt-vrf": {
+          "kind": "leaf_node",
+          "valueless": true,
+          "description": "Send probes from the configured management service VRF"
         },
         "ipv4": {
           "kind": "leaf_node",
@@ -17411,6 +17660,76 @@
                   "logs",
                   "@4"
                 ]
+              }
+            },
+            "service-vrf": {
+              "kind": "tag_node",
+              "description": "Read logs collected in a service VRF",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "(?!default$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}"
+                    }
+                  }
+                }
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "service-vrf name"
+                  }
+                }
+              ],
+              "hints": {
+                "name": "Service VRF name"
+              },
+              "children": {
+                "conntrack": {
+                  "kind": "node",
+                  "description": "Connection creation and removal events",
+                  "command": {
+                    "argv": [
+                      "logs.nvyr.op",
+                      "show",
+                      "conntrack",
+                      "--namespace",
+                      "@4"
+                    ]
+                  }
+                },
+                "log-group": {
+                  "kind": "tag_node",
+                  "description": "Packets logged to the named firewall group",
+                  "hints": {
+                    "name": "Log group name"
+                  },
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z_][A-Za-z0-9_-]{0,62}"
+                        }
+                      }
+                    }
+                  },
+                  "command": {
+                    "argv": [
+                      "logs.nvyr.op",
+                      "show",
+                      "firewall",
+                      "--group",
+                      "@6",
+                      "--namespace",
+                      "@4"
+                    ]
+                  }
+                }
               }
             },
             "system": {
@@ -22134,6 +22453,123 @@
                           "show",
                           "cache",
                           "--vrf",
+                          "@5"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "service-vrf": {
+                  "kind": "tag_node",
+                  "description": "Service namespace",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[a-zA-Z][a-zA-Z0-9_.-]{0,14}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "service-vrf": "Service namespace"
+                  },
+                  "suggestors": [
+                    {
+                      "name": "config-path",
+                      "args": {
+                        "path": "service-vrf name"
+                      }
+                    }
+                  ],
+                  "command": {
+                    "argv": [
+                      "dns_forwarding.nvyr.op",
+                      "show",
+                      "status",
+                      "--service_vrf",
+                      "@5"
+                    ]
+                  },
+                  "children": {
+                    "statistics": {
+                      "kind": "node",
+                      "description": "Resolver counters and cache usage",
+                      "command": {
+                        "argv": [
+                          "dns_forwarding.nvyr.op",
+                          "show",
+                          "statistics",
+                          "--service_vrf",
+                          "@5"
+                        ]
+                      }
+                    },
+                    "upstreams": {
+                      "kind": "node",
+                      "description": "Configured and learned upstream DNS servers",
+                      "command": {
+                        "argv": [
+                          "dns_forwarding.nvyr.op",
+                          "show",
+                          "upstreams",
+                          "--service_vrf",
+                          "@5"
+                        ]
+                      }
+                    },
+                    "local-data": {
+                      "kind": "node",
+                      "description": "Published local A, AAAA and PTR records",
+                      "command": {
+                        "argv": [
+                          "dns_forwarding.nvyr.op",
+                          "show",
+                          "local-data",
+                          "--service_vrf",
+                          "@5"
+                        ]
+                      }
+                    },
+                    "cache": {
+                      "kind": "node",
+                      "description": "Cached DNS resource records",
+                      "children": {
+                        "name": {
+                          "kind": "leaf_node",
+                          "description": "DNS name whose cached records should be displayed",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "dns-name": {
+                                "name": "dns-name"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "domain": "DNS name whose cached records should be displayed"
+                          },
+                          "command": {
+                            "argv": [
+                              "dns_forwarding.nvyr.op",
+                              "show",
+                              "cache",
+                              "--service_vrf",
+                              "@5",
+                              "--name",
+                              "@8"
+                            ]
+                          }
+                        }
+                      },
+                      "command": {
+                        "argv": [
+                          "dns_forwarding.nvyr.op",
+                          "show",
+                          "cache",
+                          "--service_vrf",
                           "@5"
                         ]
                       }
@@ -27119,6 +27555,106 @@
             }
           ]
         },
+        "service-vrf": {
+          "kind": "tag_node",
+          "optional_value": true,
+          "description": "Service namespaces and their interfaces",
+          "command": {
+            "argv": [
+              "service_vrf.nvyr.op",
+              "show",
+              "--name",
+              "@3"
+            ]
+          },
+          "validators": {
+            "mode": "AND",
+            "checks": {
+              "regex": {
+                "name": "regex",
+                "args": {
+                  "pattern": "(?!default$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}"
+                }
+              }
+            }
+          },
+          "hints": {
+            "name": "Service VRF name"
+          },
+          "suggestors": [
+            {
+              "name": "config-path",
+              "args": {
+                "path": "service-vrf name"
+              }
+            }
+          ],
+          "children": {
+            "interfaces": {
+              "kind": "tag_node",
+              "description": "Interfaces and addresses in this service namespace",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[a-zA-Z][a-zA-Z0-9_.:-]{0,14}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "interface": "Interface name in this namespace"
+              },
+              "command": {
+                "argv": [
+                  "interfaces.nvyr.op",
+                  "show",
+                  "--namespace",
+                  "@3",
+                  "--intf_name",
+                  "@5"
+                ],
+                "strip_private": true
+              },
+              "children": {
+                "detail": {
+                  "kind": "node",
+                  "description": "Detailed interface information",
+                  "command": {
+                    "argv": [
+                      "interfaces.nvyr.op",
+                      "show",
+                      "--namespace",
+                      "@3",
+                      "--intf_name",
+                      "@5",
+                      "--detail"
+                    ],
+                    "strip_private": true
+                  }
+                },
+                "statistics": {
+                  "kind": "node",
+                  "description": "Interface packet and byte counters",
+                  "command": {
+                    "argv": [
+                      "interfaces.nvyr.op",
+                      "show",
+                      "--namespace",
+                      "@3",
+                      "--intf_name",
+                      "@5",
+                      "--statistics"
+                    ],
+                    "strip_private": true
+                  }
+                }
+              }
+            }
+          }
+        },
         "firewall": {
           "kind": "node",
           "description": "Installed firewall rules, groups, and flowtables",
@@ -27130,6 +27666,41 @@
             "strip_private": true
           },
           "children": {
+            "service-vrf": {
+              "kind": "tag_node",
+              "description": "Installed firewall policy and counters in a service namespace",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "(?!default$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}"
+                    }
+                  }
+                }
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "service-vrf name"
+                  }
+                }
+              ],
+              "hints": {
+                "name": "Service VRF name"
+              },
+              "command": {
+                "argv": [
+                  "firewall.nvyr.op",
+                  "show",
+                  "--namespace",
+                  "@4"
+                ],
+                "strip_private": true
+              }
+            },
             "domain-group": {
               "kind": "node",
               "description": "DNS-backed firewall group lookups",
@@ -64731,6 +65302,40 @@
                     }
                   }
                 },
+                "service-vrf": {
+                  "kind": "tag_node",
+                  "description": "Kernel routing table in a service namespace",
+                  "command": {
+                    "argv": [
+                      "service_vrf.nvyr.op",
+                      "routes",
+                      "@2",
+                      "@5"
+                    ]
+                  },
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "(?!default$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}"
+                        }
+                      }
+                    }
+                  },
+                  "suggestors": [
+                    {
+                      "name": "config-path",
+                      "args": {
+                        "path": "service-vrf name"
+                      }
+                    }
+                  ],
+                  "hints": {
+                    "name": "Service VRF name"
+                  }
+                },
                 "table": {
                   "kind": "tag_node",
                   "description": "Routes in a routing table",
@@ -68709,6 +69314,40 @@
                         }
                       }
                     }
+                  }
+                },
+                "service-vrf": {
+                  "kind": "tag_node",
+                  "description": "Kernel routing table in a service namespace",
+                  "command": {
+                    "argv": [
+                      "service_vrf.nvyr.op",
+                      "routes",
+                      "@2",
+                      "@5"
+                    ]
+                  },
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "(?!default$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}"
+                        }
+                      }
+                    }
+                  },
+                  "suggestors": [
+                    {
+                      "name": "config-path",
+                      "args": {
+                        "path": "service-vrf name"
+                      }
+                    }
+                  ],
+                  "hints": {
+                    "name": "Service VRF name"
                   }
                 },
                 "table": {

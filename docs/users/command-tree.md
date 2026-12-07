@@ -8263,6 +8263,7 @@ set
 │   │   ├── link-group <0-4294967295>
 │   │   ├── mac <xx:xx:xx:xx:xx:xx>
 │   │   ├── mtu <1280-65535>
+│   │   ├── service-vrf <name>
 │   │   └── vrf <name>
 │   ├── ethernet <ethN>
 │   │   ├── address <dhcpv6|dhcp|x.x.x.x/x|x:x:x:x:x:x/x>
@@ -8342,6 +8343,7 @@ set
 │   │   ├── link-group <0-4294967295>
 │   │   ├── mac <xx:xx:xx:xx:xx:xx>
 │   │   ├── mtu <1280-65535>
+│   │   ├── service-vrf <name>
 │   │   ├── vif <1-4094>
 │   │   │   ├── address <dhcpv6|dhcp|x.x.x.x/x|x:x:x:x:x:x/x>
 │   │   │   ├── description <text>
@@ -8420,6 +8422,7 @@ set
 │   │   │   ├── link-group <0-4294967295>
 │   │   │   ├── mac <xx:xx:xx:xx:xx:xx>
 │   │   │   ├── mtu <1280-65535>
+│   │   │   ├── service-vrf <name>
 │   │   │   └── vrf <name>
 │   │   └── vrf <name>
 │   ├── geneve <geneveN>
@@ -8842,6 +8845,7 @@ set
 │   │   ├── mac <xx:xx:xx:xx:xx:xx>
 │   │   ├── mtu <1280-65535>
 │   │   ├── peer-name <vethN>
+│   │   ├── service-vrf <name>
 │   │   ├── vif <1-4094>
 │   │   │   ├── address <dhcpv6|dhcp|x.x.x.x/x|x:x:x:x:x:x/x>
 │   │   │   ├── description <text>
@@ -8920,6 +8924,7 @@ set
 │   │   │   ├── link-group <0-4294967295>
 │   │   │   ├── mac <xx:xx:xx:xx:xx:xx>
 │   │   │   ├── mtu <1280-65535>
+│   │   │   ├── service-vrf <name>
 │   │   │   └── vrf <name>
 │   │   └── vrf <name>
 │   ├── vti <vtiN>
@@ -11795,6 +11800,8039 @@ set
 │   │   └── transmit-interval <1-3600>
 │   └── ssh
 │       └── listen-address <x.x.x.x|x:x:x:x:x:x>
+├── service-vrf
+│   └── name <name>
+│       ├── description <text>
+│       ├── firewall
+│       │   ├── bridge
+│       │   │   ├── forward
+│       │   │   │   └── filter
+│       │   │   │       ├── default-action <accept|drop>
+│       │   │   │       ├── default-log
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address
+│       │   │   │           │   │   ├── ipv4 <name>
+│       │   │   │           │   │   └── ipv6 <name>
+│       │   │   │           │   ├── match-group
+│       │   │   │           │   │   ├── bridge <name>
+│       │   │   │           │   │   ├── inet <name>
+│       │   │   │           │   │   ├── ipv4 <name>
+│       │   │   │           │   │   └── ipv6 <name>
+│       │   │   │           │   ├── source-address
+│       │   │   │           │   │   ├── ipv4 <name>
+│       │   │   │           │   │   └── ipv6 <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── arp
+│       │   │   │           │   ├── operation [not] <operation>
+│       │   │   │           │   ├── sender-address [not] <ipv4-address>
+│       │   │   │           │   ├── sender-mac [not] <mac-address>
+│       │   │   │           │   ├── target-address [not] <ipv4-address>
+│       │   │   │           │   └── target-mac [not] <mac-address>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-port|destination-port|protocol|
+│       │   │   │           │   │   │        inbound-interface|outbound-interface|
+│       │   │   │           │   │   │        inbound-link-group|outbound-link-group|source-mac|
+│       │   │   │           │   │   │        destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │   │        [and <value> ...]
+│       │   │   │           │   │   └── size <1-4294967295>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── ether-type [not] <ether-type>
+│       │   │   │           ├── inbound-bridge [not] <name>
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── inbound-port-pvid [not] <0-4094>
+│       │   │   │           ├── ipv4
+│       │   │   │           │   ├── destination-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── destination-address-group [not] <name>
+│       │   │   │           │   ├── destination-domain-group [not] <name>
+│       │   │   │           │   ├── dscp [not] <0-63>
+│       │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           │   ├── icmp-code [not] <0-255>
+│       │   │   │           │   ├── icmp-group [not] <name>
+│       │   │   │           │   ├── icmp-type [not] <echo-reply|destination-unreachable|
+│       │   │   │           │   │                    source-quench|redirect|echo-request|
+│       │   │   │           │   │                    router-advertisement|router-solicitation|
+│       │   │   │           │   │                    time-exceeded|parameter-problem|
+│       │   │   │           │   │                    timestamp-request|timestamp-reply|info-request|
+│       │   │   │           │   │                    info-reply|address-mask-request|
+│       │   │   │           │   │                    address-mask-reply>
+│       │   │   │           │   ├── ip-option
+│       │   │   │           │   │   ├── loose-source-route <exists|missing>
+│       │   │   │           │   │   ├── record-route <exists|missing>
+│       │   │   │           │   │   ├── router-alert <exists|missing>
+│       │   │   │           │   │   └── strict-source-route <exists|missing>
+│       │   │   │           │   ├── source-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── source-address-group [not] <name>
+│       │   │   │           │   ├── source-domain-group [not] <name>
+│       │   │   │           │   └── ttl
+│       │   │   │           │       ├── eq [not] <0-255>
+│       │   │   │           │       ├── gt <0-255>
+│       │   │   │           │       └── lt <0-255>
+│       │   │   │           ├── ipv6
+│       │   │   │           │   ├── destination-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── destination-address-group [not] <name>
+│       │   │   │           │   ├── destination-domain-group [not] <name>
+│       │   │   │           │   ├── dscp [not] <0-63>
+│       │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           │   ├── extension-header
+│       │   │   │           │   │   ├── destination-options <exists|missing>
+│       │   │   │           │   │   ├── hop-by-hop <exists|missing>
+│       │   │   │           │   │   ├── mobility <exists|missing>
+│       │   │   │           │   │   └── routing <exists|missing>
+│       │   │   │           │   ├── hop-limit
+│       │   │   │           │   │   ├── eq [not] <0-255>
+│       │   │   │           │   │   ├── gt <0-255>
+│       │   │   │           │   │   └── lt <0-255>
+│       │   │   │           │   ├── icmp-code [not] <0-255>
+│       │   │   │           │   ├── icmp-group [not] <name>
+│       │   │   │           │   ├── icmp-type [not] <destination-unreachable|packet-too-big|
+│       │   │   │           │   │                    time-exceeded|parameter-problem|echo-request|
+│       │   │   │           │   │                    echo-reply|mld-listener-query|
+│       │   │   │           │   │                    mld-listener-report|mld-listener-done|
+│       │   │   │           │   │                    mld-listener-reduction|nd-router-solicit|
+│       │   │   │           │   │                    nd-router-advert|nd-neighbor-solicit|
+│       │   │   │           │   │                    nd-neighbor-advert|nd-redirect|
+│       │   │   │           │   │                    router-renumbering|ind-neighbor-solicit|
+│       │   │   │           │   │                    ind-neighbor-advert|mld2-listener-report>
+│       │   │   │           │   ├── nd-target-address [not] <ipv6-address/prefix>
+│       │   │   │           │   ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|
+│       │   │   │           │   │                      udp|hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|
+│       │   │   │           │   │                      idpr-cmtp|ipv6|ipv6-route|ipv6-frag|idrp|
+│       │   │   │           │   │                      rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|
+│       │   │   │           │   │                      ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │   │           │   │                      etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|
+│       │   │   │           │   │                      fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │   │                      hip|shim6|wesp|rohc|ethernet|0-255>
+│       │   │   │           │   ├── routing-header-type [not] <0-255>
+│       │   │   │           │   ├── source-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── source-address-group [not] <name>
+│       │   │   │           │   └── source-domain-group [not] <name>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map
+│       │   │   │           │   ├── bridge <name>
+│       │   │   │           │   ├── inet <name>
+│       │   │   │           │   ├── ipv4 <name>
+│       │   │   │           │   └── ipv6 <name>
+│       │   │   │           ├── match-group
+│       │   │   │           │   ├── bridge [not] <name>
+│       │   │   │           │   ├── inet [not] <name>
+│       │   │   │           │   ├── ipv4 [not] <name>
+│       │   │   │           │   └── ipv6 [not] <name>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── outbound-bridge [not] <name>
+│       │   │   │           ├── outbound-interface [not] <name|prefix*>
+│       │   │   │           ├── outbound-interface-group [not] <name>
+│       │   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                  geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                  ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                  ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                  macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                  vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           └── vlan
+│       │   │   │               ├── ether-type [not] <ether-type>
+│       │   │   │               ├── id <0-4095>
+│       │   │   │               └── priority <0-7>
+│       │   │   ├── input
+│       │   │   │   └── filter
+│       │   │   │       ├── default-action <accept|drop|reject>
+│       │   │   │       ├── default-log
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address
+│       │   │   │           │   │   ├── ipv4 <name>
+│       │   │   │           │   │   └── ipv6 <name>
+│       │   │   │           │   ├── match-group
+│       │   │   │           │   │   ├── bridge <name>
+│       │   │   │           │   │   ├── inet <name>
+│       │   │   │           │   │   ├── ipv4 <name>
+│       │   │   │           │   │   └── ipv6 <name>
+│       │   │   │           │   ├── source-address
+│       │   │   │           │   │   ├── ipv4 <name>
+│       │   │   │           │   │   └── ipv6 <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── arp
+│       │   │   │           │   ├── operation [not] <operation>
+│       │   │   │           │   ├── sender-address [not] <ipv4-address>
+│       │   │   │           │   ├── sender-mac [not] <mac-address>
+│       │   │   │           │   ├── target-address [not] <ipv4-address>
+│       │   │   │           │   └── target-mac [not] <mac-address>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-port|destination-port|protocol|
+│       │   │   │           │   │   │        inbound-interface|outbound-interface|
+│       │   │   │           │   │   │        inbound-link-group|outbound-link-group|source-mac|
+│       │   │   │           │   │   │        destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │   │        [and <value> ...]
+│       │   │   │           │   │   └── size <1-4294967295>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── ether-type [not] <ether-type>
+│       │   │   │           ├── inbound-bridge [not] <name>
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── inbound-port-pvid [not] <0-4094>
+│       │   │   │           ├── ipv4
+│       │   │   │           │   ├── destination-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── destination-address-group [not] <name>
+│       │   │   │           │   ├── destination-domain-group [not] <name>
+│       │   │   │           │   ├── dscp [not] <0-63>
+│       │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           │   ├── icmp-code [not] <0-255>
+│       │   │   │           │   ├── icmp-group [not] <name>
+│       │   │   │           │   ├── icmp-type [not] <echo-reply|destination-unreachable|
+│       │   │   │           │   │                    source-quench|redirect|echo-request|
+│       │   │   │           │   │                    router-advertisement|router-solicitation|
+│       │   │   │           │   │                    time-exceeded|parameter-problem|
+│       │   │   │           │   │                    timestamp-request|timestamp-reply|info-request|
+│       │   │   │           │   │                    info-reply|address-mask-request|
+│       │   │   │           │   │                    address-mask-reply>
+│       │   │   │           │   ├── ip-option
+│       │   │   │           │   │   ├── loose-source-route <exists|missing>
+│       │   │   │           │   │   ├── record-route <exists|missing>
+│       │   │   │           │   │   ├── router-alert <exists|missing>
+│       │   │   │           │   │   └── strict-source-route <exists|missing>
+│       │   │   │           │   ├── source-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── source-address-group [not] <name>
+│       │   │   │           │   ├── source-domain-group [not] <name>
+│       │   │   │           │   └── ttl
+│       │   │   │           │       ├── eq [not] <0-255>
+│       │   │   │           │       ├── gt <0-255>
+│       │   │   │           │       └── lt <0-255>
+│       │   │   │           ├── ipv6
+│       │   │   │           │   ├── destination-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── destination-address-group [not] <name>
+│       │   │   │           │   ├── destination-domain-group [not] <name>
+│       │   │   │           │   ├── dscp [not] <0-63>
+│       │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           │   ├── extension-header
+│       │   │   │           │   │   ├── destination-options <exists|missing>
+│       │   │   │           │   │   ├── hop-by-hop <exists|missing>
+│       │   │   │           │   │   ├── mobility <exists|missing>
+│       │   │   │           │   │   └── routing <exists|missing>
+│       │   │   │           │   ├── hop-limit
+│       │   │   │           │   │   ├── eq [not] <0-255>
+│       │   │   │           │   │   ├── gt <0-255>
+│       │   │   │           │   │   └── lt <0-255>
+│       │   │   │           │   ├── icmp-code [not] <0-255>
+│       │   │   │           │   ├── icmp-group [not] <name>
+│       │   │   │           │   ├── icmp-type [not] <destination-unreachable|packet-too-big|
+│       │   │   │           │   │                    time-exceeded|parameter-problem|echo-request|
+│       │   │   │           │   │                    echo-reply|mld-listener-query|
+│       │   │   │           │   │                    mld-listener-report|mld-listener-done|
+│       │   │   │           │   │                    mld-listener-reduction|nd-router-solicit|
+│       │   │   │           │   │                    nd-router-advert|nd-neighbor-solicit|
+│       │   │   │           │   │                    nd-neighbor-advert|nd-redirect|
+│       │   │   │           │   │                    router-renumbering|ind-neighbor-solicit|
+│       │   │   │           │   │                    ind-neighbor-advert|mld2-listener-report>
+│       │   │   │           │   ├── nd-target-address [not] <ipv6-address/prefix>
+│       │   │   │           │   ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|
+│       │   │   │           │   │                      udp|hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|
+│       │   │   │           │   │                      idpr-cmtp|ipv6|ipv6-route|ipv6-frag|idrp|
+│       │   │   │           │   │                      rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|
+│       │   │   │           │   │                      ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │   │           │   │                      etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|
+│       │   │   │           │   │                      fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │   │                      hip|shim6|wesp|rohc|ethernet|0-255>
+│       │   │   │           │   ├── routing-header-type [not] <0-255>
+│       │   │   │           │   ├── source-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── source-address-group [not] <name>
+│       │   │   │           │   └── source-domain-group [not] <name>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map
+│       │   │   │           │   ├── bridge <name>
+│       │   │   │           │   ├── inet <name>
+│       │   │   │           │   ├── ipv4 <name>
+│       │   │   │           │   └── ipv6 <name>
+│       │   │   │           ├── match-group
+│       │   │   │           │   ├── bridge [not] <name>
+│       │   │   │           │   ├── inet [not] <name>
+│       │   │   │           │   ├── ipv4 [not] <name>
+│       │   │   │           │   └── ipv6 [not] <name>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           └── vlan
+│       │   │   │               ├── ether-type [not] <ether-type>
+│       │   │   │               ├── id <0-4095>
+│       │   │   │               └── priority <0-7>
+│       │   │   ├── name <name>
+│       │   │   │   ├── default-action <accept|drop|reject>
+│       │   │   │   ├── default-log
+│       │   │   │   └── rule <1-999999>
+│       │   │   │       ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │       ├── add-to-group
+│       │   │   │       │   ├── destination-address
+│       │   │   │       │   │   ├── ipv4 <name>
+│       │   │   │       │   │   └── ipv6 <name>
+│       │   │   │       │   ├── match-group
+│       │   │   │       │   │   ├── bridge <name>
+│       │   │   │       │   │   ├── inet <name>
+│       │   │   │       │   │   ├── ipv4 <name>
+│       │   │   │       │   │   └── ipv6 <name>
+│       │   │   │       │   ├── source-address
+│       │   │   │       │   │   ├── ipv4 <name>
+│       │   │   │       │   │   └── ipv6 <name>
+│       │   │   │       │   └── timeout <duration>
+│       │   │   │       ├── arp
+│       │   │   │       │   ├── operation [not] <operation>
+│       │   │   │       │   ├── sender-address [not] <ipv4-address>
+│       │   │   │       │   ├── sender-mac [not] <mac-address>
+│       │   │   │       │   ├── target-address [not] <ipv4-address>
+│       │   │   │       │   └── target-mac [not] <mac-address>
+│       │   │   │       ├── connection
+│       │   │   │       │   ├── direction [not] <original|reply|direction>
+│       │   │   │       │   ├── expiration
+│       │   │   │       │   │   ├── eq [not] <duration>
+│       │   │   │       │   │   ├── gt <duration>
+│       │   │   │       │   │   └── lt <duration>
+│       │   │   │       │   ├── helper [not] <name>
+│       │   │   │       │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │       │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │       │   ├── limit
+│       │   │   │       │   │   ├── over <0-4294967295>
+│       │   │   │       │   │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │       │   │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │       │   │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │       │   │   │        [and <value> ...]
+│       │   │   │       │   │   └── size <1-4294967295>
+│       │   │   │       │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │       │   ├── original
+│       │   │   │       │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── bytes
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │       │   │   ├── packets
+│       │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │       │   │   │   └── lt <packets>
+│       │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │       │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │   │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │   │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │       │   │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │       │   │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │       │   │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │       │   │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │       │   ├── reply
+│       │   │   │       │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── bytes
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │       │   │   ├── packets
+│       │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │       │   │   │   └── lt <packets>
+│       │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │       │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │       │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │       │   │                 seq-adjust|snat-done|dnat-done|dying|fixed-timeout|
+│       │   │   │       │   │                 helper|offload|flag> [and <value> ...]
+│       │   │   │       │   ├── total
+│       │   │   │       │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── bytes
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   └── packets
+│       │   │   │       │   │       ├── eq [not] <packets>
+│       │   │   │       │   │       ├── gt <packets>
+│       │   │   │       │   │       └── lt <packets>
+│       │   │   │       │   └── zone [not] <0-65535|start-end>
+│       │   │   │       ├── counter
+│       │   │   │       │   └── group <name>
+│       │   │   │       ├── description <text>
+│       │   │   │       ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │       ├── destination-mac-group [not] <name>
+│       │   │   │       ├── destination-port [not] <1-65535|start-end>
+│       │   │   │       ├── destination-port-group [not] <name>
+│       │   │   │       ├── disable
+│       │   │   │       ├── ether-type [not] <ether-type>
+│       │   │   │       ├── inbound-bridge [not] <name>
+│       │   │   │       ├── inbound-interface [not] <name|prefix*>
+│       │   │   │       ├── inbound-interface-group [not] <name>
+│       │   │   │       ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │       │                                 geneve|gre|gretap|gtp|hsr|ifb|ip6erspan|
+│       │   │   │       │                                 ip6gre|ip6gretap|ip6tnl|ipip|ipoib|ipvlan|
+│       │   │   │       │                                 ipvtap|lowpan|macsec|macvlan|macvtap|
+│       │   │   │       │                                 nlmon|ppp|sit|team|tun|vcan|veth|vlan|vrf|
+│       │   │   │       │                                 vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│       │   │   │       │                                 xfrm>
+│       │   │   │       ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │       ├── inbound-port-pvid [not] <0-4094>
+│       │   │   │       ├── ipv4
+│       │   │   │       │   ├── destination-address [not] <address>
+│       │   │   │       │   │   └── mask <mask>
+│       │   │   │       │   ├── destination-address-group [not] <name>
+│       │   │   │       │   ├── destination-domain-group [not] <name>
+│       │   │   │       │   ├── dscp [not] <0-63>
+│       │   │   │       │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │       │   ├── icmp-code [not] <0-255>
+│       │   │   │       │   ├── icmp-group [not] <name>
+│       │   │   │       │   ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|
+│       │   │   │       │   │                    redirect|echo-request|router-advertisement|
+│       │   │   │       │   │                    router-solicitation|time-exceeded|
+│       │   │   │       │   │                    parameter-problem|timestamp-request|
+│       │   │   │       │   │                    timestamp-reply|info-request|info-reply|
+│       │   │   │       │   │                    address-mask-request|address-mask-reply>
+│       │   │   │       │   ├── ip-option
+│       │   │   │       │   │   ├── loose-source-route <exists|missing>
+│       │   │   │       │   │   ├── record-route <exists|missing>
+│       │   │   │       │   │   ├── router-alert <exists|missing>
+│       │   │   │       │   │   └── strict-source-route <exists|missing>
+│       │   │   │       │   ├── source-address [not] <address>
+│       │   │   │       │   │   └── mask <mask>
+│       │   │   │       │   ├── source-address-group [not] <name>
+│       │   │   │       │   ├── source-domain-group [not] <name>
+│       │   │   │       │   └── ttl
+│       │   │   │       │       ├── eq [not] <0-255>
+│       │   │   │       │       ├── gt <0-255>
+│       │   │   │       │       └── lt <0-255>
+│       │   │   │       ├── ipv6
+│       │   │   │       │   ├── destination-address [not] <address>
+│       │   │   │       │   │   └── mask <mask>
+│       │   │   │       │   ├── destination-address-group [not] <name>
+│       │   │   │       │   ├── destination-domain-group [not] <name>
+│       │   │   │       │   ├── dscp [not] <0-63>
+│       │   │   │       │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │       │   ├── extension-header
+│       │   │   │       │   │   ├── destination-options <exists|missing>
+│       │   │   │       │   │   ├── hop-by-hop <exists|missing>
+│       │   │   │       │   │   ├── mobility <exists|missing>
+│       │   │   │       │   │   └── routing <exists|missing>
+│       │   │   │       │   ├── hop-limit
+│       │   │   │       │   │   ├── eq [not] <0-255>
+│       │   │   │       │   │   ├── gt <0-255>
+│       │   │   │       │   │   └── lt <0-255>
+│       │   │   │       │   ├── icmp-code [not] <0-255>
+│       │   │   │       │   ├── icmp-group [not] <name>
+│       │   │   │       │   ├── icmp-type [not] <destination-unreachable|packet-too-big|
+│       │   │   │       │   │                    time-exceeded|parameter-problem|echo-request|
+│       │   │   │       │   │                    echo-reply|mld-listener-query|mld-listener-report|
+│       │   │   │       │   │                    mld-listener-done|mld-listener-reduction|
+│       │   │   │       │   │                    nd-router-solicit|nd-router-advert|
+│       │   │   │       │   │                    nd-neighbor-solicit|nd-neighbor-advert|nd-redirect|
+│       │   │   │       │   │                    router-renumbering|ind-neighbor-solicit|
+│       │   │   │       │   │                    ind-neighbor-advert|mld2-listener-report>
+│       │   │   │       │   ├── nd-target-address [not] <ipv6-address/prefix>
+│       │   │   │       │   ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │       │   │                      hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │       │   │                      ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │       │   │                      skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │       │   │                      eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │       │   │                      vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │       │   │                      mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet|
+│       │   │   │       │   │                      0-255>
+│       │   │   │       │   ├── routing-header-type [not] <0-255>
+│       │   │   │       │   ├── source-address [not] <address>
+│       │   │   │       │   │   └── mask <mask>
+│       │   │   │       │   ├── source-address-group [not] <name>
+│       │   │   │       │   └── source-domain-group [not] <name>
+│       │   │   │       ├── jump-target <name>
+│       │   │   │       ├── last-used
+│       │   │   │       ├── limit
+│       │   │   │       │   ├── burst
+│       │   │   │       │   │   ├── bytes <bytes>
+│       │   │   │       │   │   └── packets <packets>
+│       │   │   │       │   ├── group <name>
+│       │   │   │       │   ├── over
+│       │   │   │       │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │       │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │       │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │       │   │        [and <value> ...]
+│       │   │   │       │   ├── rate
+│       │   │   │       │   │   ├── bytes <rate>
+│       │   │   │       │   │   └── packets <rate>
+│       │   │   │       │   ├── size <1-4294967295>
+│       │   │   │       │   └── timeout <duration>
+│       │   │   │       ├── log
+│       │   │   │       │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │       │   │          [and <value> ...]
+│       │   │   │       │   ├── group <name>
+│       │   │   │       │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │       ├── map
+│       │   │   │       │   ├── bridge <name>
+│       │   │   │       │   ├── inet <name>
+│       │   │   │       │   ├── ipv4 <name>
+│       │   │   │       │   └── ipv6 <name>
+│       │   │   │       ├── match-group
+│       │   │   │       │   ├── bridge [not] <name>
+│       │   │   │       │   ├── inet [not] <name>
+│       │   │   │       │   ├── ipv4 [not] <name>
+│       │   │   │       │   └── ipv6 [not] <name>
+│       │   │   │       ├── nftrace
+│       │   │   │       ├── outbound-bridge [not] <name>
+│       │   │   │       ├── outbound-interface [not] <name|prefix*>
+│       │   │   │       ├── outbound-interface-group [not] <name>
+│       │   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │       │                                  geneve|gre|gretap|gtp|hsr|ifb|ip6erspan|
+│       │   │   │       │                                  ip6gre|ip6gretap|ip6tnl|ipip|ipoib|
+│       │   │   │       │                                  ipvlan|ipvtap|lowpan|macsec|macvlan|
+│       │   │   │       │                                  macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│       │   │   │       │                                  vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|
+│       │   │   │       │                                  wireguard|xfrm>
+│       │   │   │       ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │       ├── packet-length [not] <bytes|start-end>
+│       │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │       ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │       ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │       │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │       │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|
+│       │   │   │       │                   fc|mobility-header|udplite|mpls-in-ip|manet|hip|shim6|
+│       │   │   │       │                   wesp|rohc|ethernet>
+│       │   │   │       ├── quota
+│       │   │   │       │   ├── bytes <bytes>
+│       │   │   │       │   ├── group <name>
+│       │   │   │       │   ├── over
+│       │   │   │       │   └── until
+│       │   │   │       ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │       │                    host-unreachable|tcp-reset>
+│       │   │   │       ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │       ├── source-mac-group [not] <name>
+│       │   │   │       ├── source-port [not] <1-65535|start-end>
+│       │   │   │       ├── source-port-group [not] <name>
+│       │   │   │       ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │       │                    [and [not] <value> ...]
+│       │   │   │       ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │       └── vlan
+│       │   │   │           ├── ether-type [not] <ether-type>
+│       │   │   │           ├── id <0-4095>
+│       │   │   │           └── priority <0-7>
+│       │   │   ├── output
+│       │   │   │   └── filter
+│       │   │   │       ├── default-action <accept|drop>
+│       │   │   │       ├── default-log
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address
+│       │   │   │           │   │   ├── ipv4 <name>
+│       │   │   │           │   │   └── ipv6 <name>
+│       │   │   │           │   ├── match-group
+│       │   │   │           │   │   ├── bridge <name>
+│       │   │   │           │   │   ├── inet <name>
+│       │   │   │           │   │   ├── ipv4 <name>
+│       │   │   │           │   │   └── ipv6 <name>
+│       │   │   │           │   ├── source-address
+│       │   │   │           │   │   ├── ipv4 <name>
+│       │   │   │           │   │   └── ipv6 <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── arp
+│       │   │   │           │   ├── operation [not] <operation>
+│       │   │   │           │   ├── sender-address [not] <ipv4-address>
+│       │   │   │           │   ├── sender-mac [not] <mac-address>
+│       │   │   │           │   ├── target-address [not] <ipv4-address>
+│       │   │   │           │   └── target-mac [not] <mac-address>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-port|destination-port|protocol|
+│       │   │   │           │   │   │        inbound-interface|outbound-interface|
+│       │   │   │           │   │   │        inbound-link-group|outbound-link-group|source-mac|
+│       │   │   │           │   │   │        destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │   │        [and <value> ...]
+│       │   │   │           │   │   └── size <1-4294967295>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── ether-type [not] <ether-type>
+│       │   │   │           ├── ipv4
+│       │   │   │           │   ├── destination-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── destination-address-group [not] <name>
+│       │   │   │           │   ├── destination-domain-group [not] <name>
+│       │   │   │           │   ├── dscp [not] <0-63>
+│       │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           │   ├── icmp-code [not] <0-255>
+│       │   │   │           │   ├── icmp-group [not] <name>
+│       │   │   │           │   ├── icmp-type [not] <echo-reply|destination-unreachable|
+│       │   │   │           │   │                    source-quench|redirect|echo-request|
+│       │   │   │           │   │                    router-advertisement|router-solicitation|
+│       │   │   │           │   │                    time-exceeded|parameter-problem|
+│       │   │   │           │   │                    timestamp-request|timestamp-reply|info-request|
+│       │   │   │           │   │                    info-reply|address-mask-request|
+│       │   │   │           │   │                    address-mask-reply>
+│       │   │   │           │   ├── ip-option
+│       │   │   │           │   │   ├── loose-source-route <exists|missing>
+│       │   │   │           │   │   ├── record-route <exists|missing>
+│       │   │   │           │   │   ├── router-alert <exists|missing>
+│       │   │   │           │   │   └── strict-source-route <exists|missing>
+│       │   │   │           │   ├── source-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── source-address-group [not] <name>
+│       │   │   │           │   ├── source-domain-group [not] <name>
+│       │   │   │           │   └── ttl
+│       │   │   │           │       ├── eq [not] <0-255>
+│       │   │   │           │       ├── gt <0-255>
+│       │   │   │           │       └── lt <0-255>
+│       │   │   │           ├── ipv6
+│       │   │   │           │   ├── destination-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── destination-address-group [not] <name>
+│       │   │   │           │   ├── destination-domain-group [not] <name>
+│       │   │   │           │   ├── dscp [not] <0-63>
+│       │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           │   ├── extension-header
+│       │   │   │           │   │   ├── destination-options <exists|missing>
+│       │   │   │           │   │   ├── hop-by-hop <exists|missing>
+│       │   │   │           │   │   ├── mobility <exists|missing>
+│       │   │   │           │   │   └── routing <exists|missing>
+│       │   │   │           │   ├── hop-limit
+│       │   │   │           │   │   ├── eq [not] <0-255>
+│       │   │   │           │   │   ├── gt <0-255>
+│       │   │   │           │   │   └── lt <0-255>
+│       │   │   │           │   ├── icmp-code [not] <0-255>
+│       │   │   │           │   ├── icmp-group [not] <name>
+│       │   │   │           │   ├── icmp-type [not] <destination-unreachable|packet-too-big|
+│       │   │   │           │   │                    time-exceeded|parameter-problem|echo-request|
+│       │   │   │           │   │                    echo-reply|mld-listener-query|
+│       │   │   │           │   │                    mld-listener-report|mld-listener-done|
+│       │   │   │           │   │                    mld-listener-reduction|nd-router-solicit|
+│       │   │   │           │   │                    nd-router-advert|nd-neighbor-solicit|
+│       │   │   │           │   │                    nd-neighbor-advert|nd-redirect|
+│       │   │   │           │   │                    router-renumbering|ind-neighbor-solicit|
+│       │   │   │           │   │                    ind-neighbor-advert|mld2-listener-report>
+│       │   │   │           │   ├── nd-target-address [not] <ipv6-address/prefix>
+│       │   │   │           │   ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|
+│       │   │   │           │   │                      udp|hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|
+│       │   │   │           │   │                      idpr-cmtp|ipv6|ipv6-route|ipv6-frag|idrp|
+│       │   │   │           │   │                      rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|
+│       │   │   │           │   │                      ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │   │           │   │                      etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|
+│       │   │   │           │   │                      fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │   │                      hip|shim6|wesp|rohc|ethernet|0-255>
+│       │   │   │           │   ├── routing-header-type [not] <0-255>
+│       │   │   │           │   ├── source-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── source-address-group [not] <name>
+│       │   │   │           │   └── source-domain-group [not] <name>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map
+│       │   │   │           │   ├── bridge <name>
+│       │   │   │           │   ├── inet <name>
+│       │   │   │           │   ├── ipv4 <name>
+│       │   │   │           │   └── ipv6 <name>
+│       │   │   │           ├── match-group
+│       │   │   │           │   ├── bridge [not] <name>
+│       │   │   │           │   ├── inet [not] <name>
+│       │   │   │           │   ├── ipv4 [not] <name>
+│       │   │   │           │   └── ipv6 [not] <name>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── outbound-bridge [not] <name>
+│       │   │   │           ├── outbound-interface [not] <name|prefix*>
+│       │   │   │           ├── outbound-interface-group [not] <name>
+│       │   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                  geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                  ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                  ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                  macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                  vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           └── vlan
+│       │   │   │               ├── ether-type [not] <ether-type>
+│       │   │   │               ├── id <0-4095>
+│       │   │   │               └── priority <0-7>
+│       │   │   ├── postrouting
+│       │   │   │   └── filter
+│       │   │   │       ├── default-action <accept|drop>
+│       │   │   │       ├── default-log
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address
+│       │   │   │           │   │   ├── ipv4 <name>
+│       │   │   │           │   │   └── ipv6 <name>
+│       │   │   │           │   ├── match-group
+│       │   │   │           │   │   ├── bridge <name>
+│       │   │   │           │   │   ├── inet <name>
+│       │   │   │           │   │   ├── ipv4 <name>
+│       │   │   │           │   │   └── ipv6 <name>
+│       │   │   │           │   ├── source-address
+│       │   │   │           │   │   ├── ipv4 <name>
+│       │   │   │           │   │   └── ipv6 <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── arp
+│       │   │   │           │   ├── operation [not] <operation>
+│       │   │   │           │   ├── sender-address [not] <ipv4-address>
+│       │   │   │           │   ├── sender-mac [not] <mac-address>
+│       │   │   │           │   ├── target-address [not] <ipv4-address>
+│       │   │   │           │   └── target-mac [not] <mac-address>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-port|destination-port|protocol|
+│       │   │   │           │   │   │        inbound-interface|outbound-interface|
+│       │   │   │           │   │   │        inbound-link-group|outbound-link-group|source-mac|
+│       │   │   │           │   │   │        destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │   │        [and <value> ...]
+│       │   │   │           │   │   └── size <1-4294967295>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── ether-type [not] <ether-type>
+│       │   │   │           ├── ipv4
+│       │   │   │           │   ├── destination-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── destination-address-group [not] <name>
+│       │   │   │           │   ├── destination-domain-group [not] <name>
+│       │   │   │           │   ├── dscp [not] <0-63>
+│       │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           │   ├── icmp-code [not] <0-255>
+│       │   │   │           │   ├── icmp-group [not] <name>
+│       │   │   │           │   ├── icmp-type [not] <echo-reply|destination-unreachable|
+│       │   │   │           │   │                    source-quench|redirect|echo-request|
+│       │   │   │           │   │                    router-advertisement|router-solicitation|
+│       │   │   │           │   │                    time-exceeded|parameter-problem|
+│       │   │   │           │   │                    timestamp-request|timestamp-reply|info-request|
+│       │   │   │           │   │                    info-reply|address-mask-request|
+│       │   │   │           │   │                    address-mask-reply>
+│       │   │   │           │   ├── ip-option
+│       │   │   │           │   │   ├── loose-source-route <exists|missing>
+│       │   │   │           │   │   ├── record-route <exists|missing>
+│       │   │   │           │   │   ├── router-alert <exists|missing>
+│       │   │   │           │   │   └── strict-source-route <exists|missing>
+│       │   │   │           │   ├── source-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── source-address-group [not] <name>
+│       │   │   │           │   ├── source-domain-group [not] <name>
+│       │   │   │           │   └── ttl
+│       │   │   │           │       ├── eq [not] <0-255>
+│       │   │   │           │       ├── gt <0-255>
+│       │   │   │           │       └── lt <0-255>
+│       │   │   │           ├── ipv6
+│       │   │   │           │   ├── destination-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── destination-address-group [not] <name>
+│       │   │   │           │   ├── destination-domain-group [not] <name>
+│       │   │   │           │   ├── dscp [not] <0-63>
+│       │   │   │           │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           │   ├── extension-header
+│       │   │   │           │   │   ├── destination-options <exists|missing>
+│       │   │   │           │   │   ├── hop-by-hop <exists|missing>
+│       │   │   │           │   │   ├── mobility <exists|missing>
+│       │   │   │           │   │   └── routing <exists|missing>
+│       │   │   │           │   ├── hop-limit
+│       │   │   │           │   │   ├── eq [not] <0-255>
+│       │   │   │           │   │   ├── gt <0-255>
+│       │   │   │           │   │   └── lt <0-255>
+│       │   │   │           │   ├── icmp-code [not] <0-255>
+│       │   │   │           │   ├── icmp-group [not] <name>
+│       │   │   │           │   ├── icmp-type [not] <destination-unreachable|packet-too-big|
+│       │   │   │           │   │                    time-exceeded|parameter-problem|echo-request|
+│       │   │   │           │   │                    echo-reply|mld-listener-query|
+│       │   │   │           │   │                    mld-listener-report|mld-listener-done|
+│       │   │   │           │   │                    mld-listener-reduction|nd-router-solicit|
+│       │   │   │           │   │                    nd-router-advert|nd-neighbor-solicit|
+│       │   │   │           │   │                    nd-neighbor-advert|nd-redirect|
+│       │   │   │           │   │                    router-renumbering|ind-neighbor-solicit|
+│       │   │   │           │   │                    ind-neighbor-advert|mld2-listener-report>
+│       │   │   │           │   ├── nd-target-address [not] <ipv6-address/prefix>
+│       │   │   │           │   ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|
+│       │   │   │           │   │                      udp|hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|
+│       │   │   │           │   │                      idpr-cmtp|ipv6|ipv6-route|ipv6-frag|idrp|
+│       │   │   │           │   │                      rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|
+│       │   │   │           │   │                      ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │   │           │   │                      etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|
+│       │   │   │           │   │                      fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │   │                      hip|shim6|wesp|rohc|ethernet|0-255>
+│       │   │   │           │   ├── routing-header-type [not] <0-255>
+│       │   │   │           │   ├── source-address [not] <address>
+│       │   │   │           │   │   └── mask <mask>
+│       │   │   │           │   ├── source-address-group [not] <name>
+│       │   │   │           │   └── source-domain-group [not] <name>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map
+│       │   │   │           │   ├── bridge <name>
+│       │   │   │           │   ├── inet <name>
+│       │   │   │           │   ├── ipv4 <name>
+│       │   │   │           │   └── ipv6 <name>
+│       │   │   │           ├── match-group
+│       │   │   │           │   ├── bridge [not] <name>
+│       │   │   │           │   ├── inet [not] <name>
+│       │   │   │           │   ├── ipv4 [not] <name>
+│       │   │   │           │   └── ipv6 [not] <name>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── outbound-bridge [not] <name>
+│       │   │   │           ├── outbound-interface [not] <name|prefix*>
+│       │   │   │           ├── outbound-interface-group [not] <name>
+│       │   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                  geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                  ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                  ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                  macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                  vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           └── vlan
+│       │   │   │               ├── ether-type [not] <ether-type>
+│       │   │   │               ├── id <0-4095>
+│       │   │   │               └── priority <0-7>
+│       │   │   └── prerouting
+│       │   │       └── filter
+│       │   │           ├── default-action <accept|drop|reject>
+│       │   │           ├── default-log
+│       │   │           └── rule <1-999999>
+│       │   │               ├── action <jump|accept|drop|reject|continue|return>
+│       │   │               ├── add-to-group
+│       │   │               │   ├── destination-address
+│       │   │               │   │   ├── ipv4 <name>
+│       │   │               │   │   └── ipv6 <name>
+│       │   │               │   ├── match-group
+│       │   │               │   │   ├── bridge <name>
+│       │   │               │   │   ├── inet <name>
+│       │   │               │   │   ├── ipv4 <name>
+│       │   │               │   │   └── ipv6 <name>
+│       │   │               │   ├── source-address
+│       │   │               │   │   ├── ipv4 <name>
+│       │   │               │   │   └── ipv6 <name>
+│       │   │               │   └── timeout <duration>
+│       │   │               ├── arp
+│       │   │               │   ├── operation [not] <operation>
+│       │   │               │   ├── sender-address [not] <ipv4-address>
+│       │   │               │   ├── sender-mac [not] <mac-address>
+│       │   │               │   ├── target-address [not] <ipv4-address>
+│       │   │               │   └── target-mac [not] <mac-address>
+│       │   │               ├── connection
+│       │   │               │   ├── direction [not] <original|reply|direction>
+│       │   │               │   ├── expiration
+│       │   │               │   │   ├── eq [not] <duration>
+│       │   │               │   │   ├── gt <duration>
+│       │   │               │   │   └── lt <duration>
+│       │   │               │   ├── helper [not] <name>
+│       │   │               │   ├── id [not] <0-4294967295|start-end>
+│       │   │               │   ├── label [not] <0-127> [and <value> ...]
+│       │   │               │   ├── limit
+│       │   │               │   │   ├── over <0-4294967295>
+│       │   │               │   │   ├── per <source-port|destination-port|protocol|
+│       │   │               │   │   │        inbound-interface|outbound-interface|
+│       │   │               │   │   │        inbound-link-group|outbound-link-group|source-mac|
+│       │   │               │   │   │        destination-mac|packet-mark|connection-mark>
+│       │   │               │   │   │        [and <value> ...]
+│       │   │               │   │   └── size <1-4294967295>
+│       │   │               │   ├── mark [not] <0-4294967295|start-end>
+│       │   │               │   ├── original
+│       │   │               │   │   ├── average-packet-size
+│       │   │               │   │   │   ├── eq [not] <bytes>
+│       │   │               │   │   │   ├── gt <bytes>
+│       │   │               │   │   │   └── lt <bytes>
+│       │   │               │   │   ├── bytes
+│       │   │               │   │   │   ├── eq [not] <bytes>
+│       │   │               │   │   │   ├── gt <bytes>
+│       │   │               │   │   │   └── lt <bytes>
+│       │   │               │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │               │   │   ├── packets
+│       │   │               │   │   │   ├── eq [not] <packets>
+│       │   │               │   │   │   ├── gt <packets>
+│       │   │               │   │   │   └── lt <packets>
+│       │   │               │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │               │   │   └── zone [not] <0-65535|start-end>
+│       │   │               │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │               │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │               │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │               │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │               │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │               │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │               │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │               │   ├── reply
+│       │   │               │   │   ├── average-packet-size
+│       │   │               │   │   │   ├── eq [not] <bytes>
+│       │   │               │   │   │   ├── gt <bytes>
+│       │   │               │   │   │   └── lt <bytes>
+│       │   │               │   │   ├── bytes
+│       │   │               │   │   │   ├── eq [not] <bytes>
+│       │   │               │   │   │   ├── gt <bytes>
+│       │   │               │   │   │   └── lt <bytes>
+│       │   │               │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │               │   │   ├── packets
+│       │   │               │   │   │   ├── eq [not] <packets>
+│       │   │               │   │   │   ├── gt <packets>
+│       │   │               │   │   │   └── lt <packets>
+│       │   │               │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │               │   │   └── zone [not] <0-65535|start-end>
+│       │   │               │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │               │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │               │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │               │   │                 fixed-timeout|helper|offload|flag>
+│       │   │               │   │                 [and <value> ...]
+│       │   │               │   ├── total
+│       │   │               │   │   ├── average-packet-size
+│       │   │               │   │   │   ├── eq [not] <bytes>
+│       │   │               │   │   │   ├── gt <bytes>
+│       │   │               │   │   │   └── lt <bytes>
+│       │   │               │   │   ├── bytes
+│       │   │               │   │   │   ├── eq [not] <bytes>
+│       │   │               │   │   │   ├── gt <bytes>
+│       │   │               │   │   │   └── lt <bytes>
+│       │   │               │   │   └── packets
+│       │   │               │   │       ├── eq [not] <packets>
+│       │   │               │   │       ├── gt <packets>
+│       │   │               │   │       └── lt <packets>
+│       │   │               │   └── zone [not] <0-65535|start-end>
+│       │   │               ├── counter
+│       │   │               │   └── group <name>
+│       │   │               ├── description <text>
+│       │   │               ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │               │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │               ├── destination-mac-group [not] <name>
+│       │   │               ├── destination-port [not] <1-65535|start-end>
+│       │   │               ├── destination-port-group [not] <name>
+│       │   │               ├── disable
+│       │   │               ├── ether-type [not] <ether-type>
+│       │   │               ├── inbound-bridge [not] <name>
+│       │   │               ├── inbound-interface [not] <name|prefix*>
+│       │   │               ├── inbound-interface-group [not] <name>
+│       │   │               ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │               │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │               │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │               │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │               │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │               │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │               │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │               ├── inbound-link-group [not] <0-4294967295>
+│       │   │               ├── inbound-port-pvid [not] <0-4094>
+│       │   │               ├── ipv4
+│       │   │               │   ├── destination-address [not] <address>
+│       │   │               │   │   └── mask <mask>
+│       │   │               │   ├── destination-address-group [not] <name>
+│       │   │               │   ├── destination-domain-group [not] <name>
+│       │   │               │   ├── dscp [not] <0-63>
+│       │   │               │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │               │   ├── icmp-code [not] <0-255>
+│       │   │               │   ├── icmp-group [not] <name>
+│       │   │               │   ├── icmp-type [not] <echo-reply|destination-unreachable|
+│       │   │               │   │                    source-quench|redirect|echo-request|
+│       │   │               │   │                    router-advertisement|router-solicitation|
+│       │   │               │   │                    time-exceeded|parameter-problem|
+│       │   │               │   │                    timestamp-request|timestamp-reply|info-request|
+│       │   │               │   │                    info-reply|address-mask-request|
+│       │   │               │   │                    address-mask-reply>
+│       │   │               │   ├── ip-option
+│       │   │               │   │   ├── loose-source-route <exists|missing>
+│       │   │               │   │   ├── record-route <exists|missing>
+│       │   │               │   │   ├── router-alert <exists|missing>
+│       │   │               │   │   └── strict-source-route <exists|missing>
+│       │   │               │   ├── source-address [not] <address>
+│       │   │               │   │   └── mask <mask>
+│       │   │               │   ├── source-address-group [not] <name>
+│       │   │               │   ├── source-domain-group [not] <name>
+│       │   │               │   └── ttl
+│       │   │               │       ├── eq [not] <0-255>
+│       │   │               │       ├── gt <0-255>
+│       │   │               │       └── lt <0-255>
+│       │   │               ├── ipv6
+│       │   │               │   ├── destination-address [not] <address>
+│       │   │               │   │   └── mask <mask>
+│       │   │               │   ├── destination-address-group [not] <name>
+│       │   │               │   ├── destination-domain-group [not] <name>
+│       │   │               │   ├── dscp [not] <0-63>
+│       │   │               │   ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │               │   ├── extension-header
+│       │   │               │   │   ├── destination-options <exists|missing>
+│       │   │               │   │   ├── hop-by-hop <exists|missing>
+│       │   │               │   │   ├── mobility <exists|missing>
+│       │   │               │   │   └── routing <exists|missing>
+│       │   │               │   ├── hop-limit
+│       │   │               │   │   ├── eq [not] <0-255>
+│       │   │               │   │   ├── gt <0-255>
+│       │   │               │   │   └── lt <0-255>
+│       │   │               │   ├── icmp-code [not] <0-255>
+│       │   │               │   ├── icmp-group [not] <name>
+│       │   │               │   ├── icmp-type [not] <destination-unreachable|packet-too-big|
+│       │   │               │   │                    time-exceeded|parameter-problem|echo-request|
+│       │   │               │   │                    echo-reply|mld-listener-query|
+│       │   │               │   │                    mld-listener-report|mld-listener-done|
+│       │   │               │   │                    mld-listener-reduction|nd-router-solicit|
+│       │   │               │   │                    nd-router-advert|nd-neighbor-solicit|
+│       │   │               │   │                    nd-neighbor-advert|nd-redirect|
+│       │   │               │   │                    router-renumbering|ind-neighbor-solicit|
+│       │   │               │   │                    ind-neighbor-advert|mld2-listener-report>
+│       │   │               │   ├── nd-target-address [not] <ipv6-address/prefix>
+│       │   │               │   ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|
+│       │   │               │   │                      udp|hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|
+│       │   │               │   │                      idpr-cmtp|ipv6|ipv6-route|ipv6-frag|idrp|
+│       │   │               │   │                      rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|
+│       │   │               │   │                      ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │               │   │                      etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|
+│       │   │               │   │                      fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │               │   │                      hip|shim6|wesp|rohc|ethernet|0-255>
+│       │   │               │   ├── routing-header-type [not] <0-255>
+│       │   │               │   ├── source-address [not] <address>
+│       │   │               │   │   └── mask <mask>
+│       │   │               │   ├── source-address-group [not] <name>
+│       │   │               │   └── source-domain-group [not] <name>
+│       │   │               ├── jump-target <name>
+│       │   │               ├── last-used
+│       │   │               ├── limit
+│       │   │               │   ├── burst
+│       │   │               │   │   ├── bytes <bytes>
+│       │   │               │   │   └── packets <packets>
+│       │   │               │   ├── group <name>
+│       │   │               │   ├── over
+│       │   │               │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │               │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │               │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │               │   │        [and <value> ...]
+│       │   │               │   ├── rate
+│       │   │               │   │   ├── bytes <rate>
+│       │   │               │   │   └── packets <rate>
+│       │   │               │   ├── size <1-4294967295>
+│       │   │               │   └── timeout <duration>
+│       │   │               ├── log
+│       │   │               │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │               │   │          [and <value> ...]
+│       │   │               │   ├── group <name>
+│       │   │               │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │               ├── map
+│       │   │               │   ├── bridge <name>
+│       │   │               │   ├── inet <name>
+│       │   │               │   ├── ipv4 <name>
+│       │   │               │   └── ipv6 <name>
+│       │   │               ├── match-group
+│       │   │               │   ├── bridge [not] <name>
+│       │   │               │   ├── inet [not] <name>
+│       │   │               │   ├── ipv4 [not] <name>
+│       │   │               │   └── ipv6 [not] <name>
+│       │   │               ├── nftrace
+│       │   │               ├── packet-length [not] <bytes|start-end>
+│       │   │               ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │               ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │               ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │               │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │               │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │               │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │               │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │               │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │               │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │               ├── quota
+│       │   │               │   ├── bytes <bytes>
+│       │   │               │   ├── group <name>
+│       │   │               │   ├── over
+│       │   │               │   └── until
+│       │   │               ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │               │                    host-unreachable|tcp-reset>
+│       │   │               ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │               │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │               ├── source-mac-group [not] <name>
+│       │   │               ├── source-port [not] <1-65535|start-end>
+│       │   │               ├── source-port-group [not] <name>
+│       │   │               ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │               │                    [and [not] <value> ...]
+│       │   │               ├── tcp-mss [not] <0-65535|start-end>
+│       │   │               └── vlan
+│       │   │                   ├── ether-type [not] <ether-type>
+│       │   │                   ├── id <0-4095>
+│       │   │                   └── priority <0-7>
+│       │   ├── description <text>
+│       │   ├── flowtable <name>
+│       │   │   ├── counter
+│       │   │   ├── interface <name>
+│       │   │   └── offload
+│       │   │       └── software
+│       │   ├── global-options
+│       │   │   ├── connection-accounting
+│       │   │   ├── connection-tracking
+│       │   │   │   ├── checksum-validation <enable|disable>
+│       │   │   │   ├── events <auto|enable|disable>
+│       │   │   │   ├── helper
+│       │   │   │   │   ├── ftp
+│       │   │   │   │   ├── sip
+│       │   │   │   │   └── tftp
+│       │   │   │   ├── log-invalid <none|all|icmp|icmpv6|tcp|udp|udplite>
+│       │   │   │   ├── logging
+│       │   │   │   │   ├── event <new|destroy>
+│       │   │   │   │   └── filter
+│       │   │   │   │       └── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │                     xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │                     ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│       │   │   │   │                     ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │   │   │                     etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│       │   │   │   │                     mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│       │   │   │   │                     rohc|ethernet>
+│       │   │   │   ├── tcp
+│       │   │   │   │   ├── ignore-invalid-rst
+│       │   │   │   │   ├── liberal
+│       │   │   │   │   ├── loose <enable|disable>
+│       │   │   │   │   └── maximum-retransmissions <number>
+│       │   │   │   ├── timeout
+│       │   │   │   │   ├── generic <duration>
+│       │   │   │   │   ├── gre
+│       │   │   │   │   │   ├── stream <duration>
+│       │   │   │   │   │   └── unreplied <duration>
+│       │   │   │   │   ├── icmp <duration>
+│       │   │   │   │   ├── icmpv6 <duration>
+│       │   │   │   │   ├── sctp
+│       │   │   │   │   │   ├── closed <duration>
+│       │   │   │   │   │   ├── cookie-echoed <duration>
+│       │   │   │   │   │   ├── cookie-wait <duration>
+│       │   │   │   │   │   ├── established <duration>
+│       │   │   │   │   │   ├── heartbeat-sent <duration>
+│       │   │   │   │   │   ├── shutdown-ack-sent <duration>
+│       │   │   │   │   │   ├── shutdown-received <duration>
+│       │   │   │   │   │   └── shutdown-sent <duration>
+│       │   │   │   │   ├── tcp
+│       │   │   │   │   │   ├── close <duration>
+│       │   │   │   │   │   ├── close-wait <duration>
+│       │   │   │   │   │   ├── established <duration>
+│       │   │   │   │   │   ├── fin-wait <duration>
+│       │   │   │   │   │   ├── last-ack <duration>
+│       │   │   │   │   │   ├── max-retransmissions <duration>
+│       │   │   │   │   │   ├── syn-received <duration>
+│       │   │   │   │   │   ├── syn-sent <duration>
+│       │   │   │   │   │   ├── time-wait <duration>
+│       │   │   │   │   │   └── unacknowledged <duration>
+│       │   │   │   │   └── udp
+│       │   │   │   │       ├── stream <duration>
+│       │   │   │   │       └── unreplied <duration>
+│       │   │   │   └── timestamp
+│       │   │   ├── counter
+│       │   │   ├── flowtable <name>
+│       │   │   ├── flowtable-timeout
+│       │   │   │   ├── tcp <duration>
+│       │   │   │   └── udp <duration>
+│       │   │   ├── ipv4
+│       │   │   │   ├── arp
+│       │   │   │   │   ├── accept <disable|enable|same-subnet>
+│       │   │   │   │   ├── announce <any|subnet|best-local>
+│       │   │   │   │   ├── cache-timeout <duration>
+│       │   │   │   │   ├── filter <enable|disable>
+│       │   │   │   │   ├── ignore <0|1|2|3|8>
+│       │   │   │   │   ├── notify <enable|disable>
+│       │   │   │   │   ├── proxy <enable|disable>
+│       │   │   │   │   └── proxy-pvlan <enable|disable>
+│       │   │   │   ├── broadcast-ping <enable|disable>
+│       │   │   │   ├── directed-broadcast <enable|disable>
+│       │   │   │   ├── echo-request <enable|disable>
+│       │   │   │   ├── icmp-rate-limit
+│       │   │   │   │   ├── burst <number>
+│       │   │   │   │   ├── interval <duration>
+│       │   │   │   │   └── rate <number>
+│       │   │   │   ├── log-martians <enable|disable>
+│       │   │   │   ├── receive-redirects <enable|disable>
+│       │   │   │   ├── send-redirects <enable|disable>
+│       │   │   │   └── source-route <enable|disable>
+│       │   │   ├── ipv6
+│       │   │   │   ├── anycast-ping <enable|disable>
+│       │   │   │   ├── echo-request <enable|disable>
+│       │   │   │   ├── icmp-rate-limit
+│       │   │   │   │   └── interval <duration>
+│       │   │   │   ├── multicast-ping <enable|disable>
+│       │   │   │   ├── receive-redirects <enable|disable>
+│       │   │   │   └── source-route <disable|routing-header-2>
+│       │   │   ├── last-used
+│       │   │   ├── reject-response <port-unreachable|admin-prohibited|no-route|host-unreachable>
+│       │   │   ├── state-policy
+│       │   │   │   ├── established
+│       │   │   │   │   └── action <accept|drop|reject>
+│       │   │   │   ├── invalid
+│       │   │   │   │   └── action <accept|drop|reject>
+│       │   │   │   └── related
+│       │   │   │       └── action <accept|drop|reject>
+│       │   │   └── syn-cookies <enable|disable>
+│       │   ├── group
+│       │   │   ├── address-group
+│       │   │   │   ├── ipv4 <name>
+│       │   │   │   │   ├── address <x.x.x.x[/x]|start-end>
+│       │   │   │   │   ├── counter
+│       │   │   │   │   ├── description <text>
+│       │   │   │   │   ├── dynamic
+│       │   │   │   │   │   ├── gc-interval <duration>
+│       │   │   │   │   │   ├── size <1-4294967295>
+│       │   │   │   │   │   └── timeout <duration>
+│       │   │   │   │   ├── from-list <name>
+│       │   │   │   │   │   ├── calendar
+│       │   │   │   │   │   │   ├── at <HH:MM>
+│       │   │   │   │   │   │   ├── day-of-month <last|1-31>
+│       │   │   │   │   │   │   └── day-of-week <monday|tuesday|wednesday|thursday|friday|saturday|
+│       │   │   │   │   │   │                    sunday|weekdays|weekends>
+│       │   │   │   │   │   ├── interval <duration>
+│       │   │   │   │   │   └── source <path-or-url>
+│       │   │   │   │   ├── geoip
+│       │   │   │   │   │   ├── asn <asn>
+│       │   │   │   │   │   ├── country <country>
+│       │   │   │   │   │   └── region <region>
+│       │   │   │   │   ├── include-group <name>
+│       │   │   │   │   └── last-used
+│       │   │   │   └── ipv6 <name>
+│       │   │   │       ├── address <x:x:x:x:x:x[/x]|start-end>
+│       │   │   │       ├── counter
+│       │   │   │       ├── description <text>
+│       │   │   │       ├── dynamic
+│       │   │   │       │   ├── gc-interval <duration>
+│       │   │   │       │   ├── size <1-4294967295>
+│       │   │   │       │   └── timeout <duration>
+│       │   │   │       ├── from-list <name>
+│       │   │   │       │   ├── calendar
+│       │   │   │       │   │   ├── at <HH:MM>
+│       │   │   │       │   │   ├── day-of-month <last|1-31>
+│       │   │   │       │   │   └── day-of-week <monday|tuesday|wednesday|thursday|friday|saturday|
+│       │   │   │       │   │                    sunday|weekdays|weekends>
+│       │   │   │       │   ├── interval <duration>
+│       │   │   │       │   └── source <path-or-url>
+│       │   │   │       ├── geoip
+│       │   │   │       │   ├── asn <asn>
+│       │   │   │       │   ├── country <country>
+│       │   │   │       │   └── region <region>
+│       │   │   │       ├── include-group <name>
+│       │   │   │       └── last-used
+│       │   │   ├── counter-group <name>
+│       │   │   │   └── description <text>
+│       │   │   ├── domain-group
+│       │   │   │   ├── ipv4 <name>
+│       │   │   │   │   ├── counter
+│       │   │   │   │   ├── description <text>
+│       │   │   │   │   ├── domain <hostname>
+│       │   │   │   │   ├── include-group <name>
+│       │   │   │   │   ├── last-used
+│       │   │   │   │   └── lookup
+│       │   │   │   │       └── rounds <1-100>
+│       │   │   │   └── ipv6 <name>
+│       │   │   │       ├── counter
+│       │   │   │       ├── description <text>
+│       │   │   │       ├── domain <hostname>
+│       │   │   │       ├── include-group <name>
+│       │   │   │       ├── last-used
+│       │   │   │       └── lookup
+│       │   │   │           └── rounds <1-100>
+│       │   │   ├── icmp-group
+│       │   │   │   ├── ipv4 <name>
+│       │   │   │   │   ├── counter
+│       │   │   │   │   ├── description <text>
+│       │   │   │   │   ├── last-used
+│       │   │   │   │   ├── match <type|type-code>
+│       │   │   │   │   └── type <echo-reply|destination-unreachable|source-quench|redirect|
+│       │   │   │   │             echo-request|router-advertisement|router-solicitation|
+│       │   │   │   │             time-exceeded|parameter-problem|timestamp-request|timestamp-reply|
+│       │   │   │   │             info-request|info-reply|address-mask-request|address-mask-reply>
+│       │   │   │   │       └── code <number|start-end>
+│       │   │   │   └── ipv6 <name>
+│       │   │   │       ├── counter
+│       │   │   │       ├── description <text>
+│       │   │   │       ├── last-used
+│       │   │   │       ├── match <type|type-code>
+│       │   │   │       └── type <destination-unreachable|packet-too-big|time-exceeded|
+│       │   │   │                 parameter-problem|echo-request|echo-reply|mld-listener-query|
+│       │   │   │                 mld-listener-report|mld-listener-done|mld-listener-reduction|
+│       │   │   │                 nd-router-solicit|nd-router-advert|nd-neighbor-solicit|
+│       │   │   │                 nd-neighbor-advert|nd-redirect|router-renumbering|
+│       │   │   │                 ind-neighbor-solicit|ind-neighbor-advert|mld2-listener-report>
+│       │   │   │           └── code <number|start-end>
+│       │   │   ├── interface-group <name>
+│       │   │   │   ├── counter
+│       │   │   │   ├── description <text>
+│       │   │   │   ├── from-list <name>
+│       │   │   │   │   ├── calendar
+│       │   │   │   │   │   ├── at <HH:MM>
+│       │   │   │   │   │   ├── day-of-month <last|1-31>
+│       │   │   │   │   │   └── day-of-week <monday|tuesday|wednesday|thursday|friday|saturday|
+│       │   │   │   │   │                    sunday|weekdays|weekends>
+│       │   │   │   │   ├── interval <duration>
+│       │   │   │   │   └── source <path-or-url>
+│       │   │   │   ├── include-group <name>
+│       │   │   │   ├── interface <name|prefix*>
+│       │   │   │   ├── last-used
+│       │   │   │   └── vrf
+│       │   │   ├── limit-group
+│       │   │   │   ├── inet <name>
+│       │   │   │   │   ├── burst
+│       │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   └── packets <packets>
+│       │   │   │   │   ├── description <text>
+│       │   │   │   │   ├── over
+│       │   │   │   │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │   │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │   │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │   │   │        [and <value> ...]
+│       │   │   │   │   ├── rate
+│       │   │   │   │   │   ├── bytes <rate>
+│       │   │   │   │   │   └── packets <rate>
+│       │   │   │   │   ├── size <1-4294967295>
+│       │   │   │   │   └── timeout <duration>
+│       │   │   │   ├── ipv4 <name>
+│       │   │   │   │   ├── burst
+│       │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   └── packets <packets>
+│       │   │   │   │   ├── description <text>
+│       │   │   │   │   ├── destination-prefix-length <length>
+│       │   │   │   │   ├── over
+│       │   │   │   │   ├── per <source-address|destination-address|source-port|destination-port|
+│       │   │   │   │   │        protocol|inbound-interface|outbound-interface|inbound-link-group|
+│       │   │   │   │   │        outbound-link-group|source-mac|destination-mac|packet-mark|
+│       │   │   │   │   │        connection-mark> [and <value> ...]
+│       │   │   │   │   ├── rate
+│       │   │   │   │   │   ├── bytes <rate>
+│       │   │   │   │   │   └── packets <rate>
+│       │   │   │   │   ├── size <1-4294967295>
+│       │   │   │   │   ├── source-prefix-length <length>
+│       │   │   │   │   └── timeout <duration>
+│       │   │   │   └── ipv6 <name>
+│       │   │   │       ├── burst
+│       │   │   │       │   ├── bytes <bytes>
+│       │   │   │       │   └── packets <packets>
+│       │   │   │       ├── description <text>
+│       │   │   │       ├── destination-prefix-length <length>
+│       │   │   │       ├── over
+│       │   │   │       ├── per <source-address|destination-address|source-port|destination-port|
+│       │   │   │       │        protocol|inbound-interface|outbound-interface|inbound-link-group|
+│       │   │   │       │        outbound-link-group|source-mac|destination-mac|packet-mark|
+│       │   │   │       │        connection-mark> [and <value> ...]
+│       │   │   │       ├── rate
+│       │   │   │       │   ├── bytes <rate>
+│       │   │   │       │   └── packets <rate>
+│       │   │   │       ├── size <1-4294967295>
+│       │   │   │       ├── source-prefix-length <length>
+│       │   │   │       └── timeout <duration>
+│       │   │   ├── log-group <name>
+│       │   │   │   ├── description <text>
+│       │   │   │   ├── queue-threshold <1-65535>
+│       │   │   │   └── snaplen <1-65535>
+│       │   │   ├── mac-group <name>
+│       │   │   │   ├── address <xx:xx:xx:xx:xx:xx>
+│       │   │   │   ├── counter
+│       │   │   │   ├── description <text>
+│       │   │   │   ├── from-list <name>
+│       │   │   │   │   ├── calendar
+│       │   │   │   │   │   ├── at <HH:MM>
+│       │   │   │   │   │   ├── day-of-month <last|1-31>
+│       │   │   │   │   │   └── day-of-week <monday|tuesday|wednesday|thursday|friday|saturday|
+│       │   │   │   │   │                    sunday|weekdays|weekends>
+│       │   │   │   │   ├── interval <duration>
+│       │   │   │   │   └── source <path-or-url>
+│       │   │   │   ├── include-group <name>
+│       │   │   │   └── last-used
+│       │   │   ├── map
+│       │   │   │   ├── bridge <name>
+│       │   │   │   │   ├── counter
+│       │   │   │   │   ├── default-result
+│       │   │   │   │   │   ├── action <accept|drop|continue|return|jump>
+│       │   │   │   │   │   └── jump-target <name>
+│       │   │   │   │   ├── description <text>
+│       │   │   │   │   ├── entry <name>
+│       │   │   │   │   │   ├── arp
+│       │   │   │   │   │   │   ├── operation <operation>
+│       │   │   │   │   │   │   ├── sender-address <ipv4-address>
+│       │   │   │   │   │   │   ├── sender-mac <mac-address>
+│       │   │   │   │   │   │   ├── target-address <ipv4-address>
+│       │   │   │   │   │   │   └── target-mac <mac-address>
+│       │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   ├── direction <original|reply|direction>
+│       │   │   │   │   │   │   ├── expiration <duration>
+│       │   │   │   │   │   │   ├── helper <name>
+│       │   │   │   │   │   │   ├── id <0-4294967295|start-end>
+│       │   │   │   │   │   │   ├── mark <0-4294967295|start-end>
+│       │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   ├── packets <packets>
+│       │   │   │   │   │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │   │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │   │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │   │   │   │   │             ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │   │   │   │   │             ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │   │   │   │   │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│       │   │   │   │   │   │   │             shim6|wesp|rohc|ethernet>
+│       │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   ├── packets <packets>
+│       │   │   │   │   │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   │   ├── state <new|established|related|invalid|untracked>
+│       │   │   │   │   │   │   ├── status <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │   │   │   │   │           seq-adjust|snat-done|dnat-done|dying|fixed-timeout|
+│       │   │   │   │   │   │   │           helper|offload|flag> [and <value> ...]
+│       │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   └── packets <packets>
+│       │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   ├── description <text>
+│       │   │   │   │   │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │   │   ├── destination-port <1-65535|start-end>
+│       │   │   │   │   │   ├── ether-type <ether-type>
+│       │   │   │   │   │   ├── inbound-bridge <name>
+│       │   │   │   │   │   ├── inbound-interface <name>
+│       │   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │   │   │   │                           gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │   │   │   │                           ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │   │   │   │                           lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │   │   │   │                           team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│       │   │   │   │   │   │                           vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │   │   ├── inbound-link-group <0-4294967295>
+│       │   │   │   │   │   ├── inbound-port-pvid <0-4094>
+│       │   │   │   │   │   ├── ipv4
+│       │   │   │   │   │   │   └── ecn <not-ect|ect0|ect1|ce>
+│       │   │   │   │   │   ├── ipv6
+│       │   │   │   │   │   │   ├── ecn <not-ect|ect0|ect1|ce>
+│       │   │   │   │   │   │   ├── nd-target-address <ipv6-address/prefix>
+│       │   │   │   │   │   │   ├── next-header <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │   │   │   │   │                hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │   │   │   │   │                ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │   │   │   │   │                skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │   │   │   │   │                eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │   │   │   │   │                vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │   │   │   │   │                mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet|
+│       │   │   │   │   │   │   │                0-255>
+│       │   │   │   │   │   │   └── routing-header-type <0-255>
+│       │   │   │   │   │   ├── outbound-bridge <name>
+│       │   │   │   │   │   ├── outbound-interface <name>
+│       │   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │   │   │   │                            gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │   │   │   │                            ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │   │   │   │                            lowpan|macsec|macvlan|macvtap|nlmon|ppp|
+│       │   │   │   │   │   │                            sit|team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │   │   │   │                            vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │   │   ├── outbound-link-group <0-4294967295>
+│       │   │   │   │   │   ├── packet-mark <0-4294967295|start-end>
+│       │   │   │   │   │   ├── packet-type <broadcast|host|multicast|other>
+│       │   │   │   │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│       │   │   │   │   │   │             ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │   │   │   │   │             etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│       │   │   │   │   │   │             mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│       │   │   │   │   │   │             rohc|ethernet>
+│       │   │   │   │   │   ├── result
+│       │   │   │   │   │   │   ├── action <accept|drop|continue|return|jump>
+│       │   │   │   │   │   │   └── jump-target <name>
+│       │   │   │   │   │   ├── source-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │   │   ├── source-port <1-65535|start-end>
+│       │   │   │   │   │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │   │   │   │                    [and [not] <value> ...]
+│       │   │   │   │   │   └── vlan
+│       │   │   │   │   │       ├── ether-type <ether-type>
+│       │   │   │   │   │       ├── id <0-4095>
+│       │   │   │   │   │       └── priority <0-7>
+│       │   │   │   │   ├── from-csv <name>
+│       │   │   │   │   │   ├── calendar
+│       │   │   │   │   │   │   ├── at <HH:MM>
+│       │   │   │   │   │   │   ├── day-of-month <last|1-31>
+│       │   │   │   │   │   │   └── day-of-week <monday|tuesday|wednesday|thursday|friday|saturday|
+│       │   │   │   │   │   │                    sunday|weekdays|weekends>
+│       │   │   │   │   │   ├── column
+│       │   │   │   │   │   │   ├── arp
+│       │   │   │   │   │   │   │   ├── operation <column>
+│       │   │   │   │   │   │   │   ├── sender-address <column>
+│       │   │   │   │   │   │   │   ├── sender-mac <column>
+│       │   │   │   │   │   │   │   ├── target-address <column>
+│       │   │   │   │   │   │   │   └── target-mac <column>
+│       │   │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   │   ├── direction <column>
+│       │   │   │   │   │   │   │   ├── expiration <column>
+│       │   │   │   │   │   │   │   ├── helper <column>
+│       │   │   │   │   │   │   │   ├── id <column>
+│       │   │   │   │   │   │   │   ├── mark <column>
+│       │   │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   │   │   ├── packets <column>
+│       │   │   │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   │   ├── protocol <column>
+│       │   │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   │   │   ├── packets <column>
+│       │   │   │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   │   ├── state <column>
+│       │   │   │   │   │   │   │   ├── status <column>
+│       │   │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   └── packets <column>
+│       │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   ├── destination-mac <column>
+│       │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   ├── ether-type <column>
+│       │   │   │   │   │   │   ├── inbound-bridge <column>
+│       │   │   │   │   │   │   ├── inbound-interface <column>
+│       │   │   │   │   │   │   ├── inbound-interface-kind <column>
+│       │   │   │   │   │   │   ├── inbound-link-group <column>
+│       │   │   │   │   │   │   ├── inbound-port-pvid <column>
+│       │   │   │   │   │   │   ├── ipv4
+│       │   │   │   │   │   │   │   └── ecn <column>
+│       │   │   │   │   │   │   ├── ipv6
+│       │   │   │   │   │   │   │   ├── ecn <column>
+│       │   │   │   │   │   │   │   ├── nd-target-address <column>
+│       │   │   │   │   │   │   │   ├── next-header <column>
+│       │   │   │   │   │   │   │   └── routing-header-type <column>
+│       │   │   │   │   │   │   ├── outbound-bridge <column>
+│       │   │   │   │   │   │   ├── outbound-interface <column>
+│       │   │   │   │   │   │   ├── outbound-interface-kind <column>
+│       │   │   │   │   │   │   ├── outbound-link-group <column>
+│       │   │   │   │   │   │   ├── packet-mark <column>
+│       │   │   │   │   │   │   ├── packet-type <column>
+│       │   │   │   │   │   │   ├── protocol <column>
+│       │   │   │   │   │   │   ├── result
+│       │   │   │   │   │   │   │   ├── action <column>
+│       │   │   │   │   │   │   │   └── jump-target <column>
+│       │   │   │   │   │   │   ├── source-mac <column>
+│       │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   ├── tcp-flags <column>
+│       │   │   │   │   │   │   └── vlan
+│       │   │   │   │   │   │       ├── ether-type <column>
+│       │   │   │   │   │   │       ├── id <column>
+│       │   │   │   │   │   │       └── priority <column>
+│       │   │   │   │   │   ├── interval <duration>
+│       │   │   │   │   │   └── source <path-or-url>
+│       │   │   │   │   ├── last-used
+│       │   │   │   │   ├── match
+│       │   │   │   │   │   ├── arp
+│       │   │   │   │   │   │   ├── operation
+│       │   │   │   │   │   │   ├── sender-address
+│       │   │   │   │   │   │   ├── sender-mac
+│       │   │   │   │   │   │   ├── target-address
+│       │   │   │   │   │   │   └── target-mac
+│       │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   ├── direction
+│       │   │   │   │   │   │   ├── expiration
+│       │   │   │   │   │   │   ├── helper
+│       │   │   │   │   │   │   ├── id
+│       │   │   │   │   │   │   ├── mark
+│       │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   ├── average-packet-size
+│       │   │   │   │   │   │   │   ├── bytes
+│       │   │   │   │   │   │   │   ├── destination-port
+│       │   │   │   │   │   │   │   ├── packets
+│       │   │   │   │   │   │   │   ├── source-port
+│       │   │   │   │   │   │   │   └── zone
+│       │   │   │   │   │   │   ├── protocol
+│       │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   ├── average-packet-size
+│       │   │   │   │   │   │   │   ├── bytes
+│       │   │   │   │   │   │   │   ├── destination-port
+│       │   │   │   │   │   │   │   ├── packets
+│       │   │   │   │   │   │   │   ├── source-port
+│       │   │   │   │   │   │   │   └── zone
+│       │   │   │   │   │   │   ├── state
+│       │   │   │   │   │   │   ├── status
+│       │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   ├── average-packet-size
+│       │   │   │   │   │   │   │   ├── bytes
+│       │   │   │   │   │   │   │   └── packets
+│       │   │   │   │   │   │   └── zone
+│       │   │   │   │   │   ├── destination-mac
+│       │   │   │   │   │   ├── destination-port
+│       │   │   │   │   │   ├── ether-type
+│       │   │   │   │   │   ├── inbound-bridge
+│       │   │   │   │   │   ├── inbound-interface
+│       │   │   │   │   │   ├── inbound-interface-kind
+│       │   │   │   │   │   ├── inbound-link-group
+│       │   │   │   │   │   ├── inbound-port-pvid
+│       │   │   │   │   │   ├── ipv4
+│       │   │   │   │   │   │   └── ecn
+│       │   │   │   │   │   ├── ipv6
+│       │   │   │   │   │   │   ├── ecn
+│       │   │   │   │   │   │   ├── nd-target-address
+│       │   │   │   │   │   │   ├── next-header
+│       │   │   │   │   │   │   └── routing-header-type
+│       │   │   │   │   │   ├── outbound-bridge
+│       │   │   │   │   │   ├── outbound-interface
+│       │   │   │   │   │   ├── outbound-interface-kind
+│       │   │   │   │   │   ├── outbound-link-group
+│       │   │   │   │   │   ├── packet-mark
+│       │   │   │   │   │   ├── packet-type
+│       │   │   │   │   │   ├── protocol
+│       │   │   │   │   │   ├── source-mac
+│       │   │   │   │   │   ├── source-port
+│       │   │   │   │   │   ├── tcp-flags
+│       │   │   │   │   │   └── vlan
+│       │   │   │   │   │       ├── ether-type
+│       │   │   │   │   │       ├── id
+│       │   │   │   │   │       └── priority
+│       │   │   │   │   └── result-type <verdict>
+│       │   │   │   ├── inet <name>
+│       │   │   │   │   ├── counter
+│       │   │   │   │   ├── default-result
+│       │   │   │   │   │   ├── action <accept|drop|continue|return|jump>
+│       │   │   │   │   │   └── jump-target <name>
+│       │   │   │   │   ├── description <text>
+│       │   │   │   │   ├── entry <name>
+│       │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   ├── direction <original|reply|direction>
+│       │   │   │   │   │   │   ├── expiration <duration>
+│       │   │   │   │   │   │   ├── helper <name>
+│       │   │   │   │   │   │   ├── id <0-4294967295|start-end>
+│       │   │   │   │   │   │   ├── mark <0-4294967295|start-end>
+│       │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   ├── packets <packets>
+│       │   │   │   │   │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │   │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │   │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │   │   │   │   │             ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │   │   │   │   │             ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │   │   │   │   │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│       │   │   │   │   │   │   │             shim6|wesp|rohc|ethernet>
+│       │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   ├── packets <packets>
+│       │   │   │   │   │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   │   ├── state <new|established|related|invalid|untracked>
+│       │   │   │   │   │   │   ├── status <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │   │   │   │   │           seq-adjust|snat-done|dnat-done|dying|fixed-timeout|
+│       │   │   │   │   │   │   │           helper|offload|flag> [and <value> ...]
+│       │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   └── packets <packets>
+│       │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   ├── description <text>
+│       │   │   │   │   │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │   │   ├── destination-port <1-65535|start-end>
+│       │   │   │   │   │   ├── inbound-interface <name>
+│       │   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │   │   │   │                           gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │   │   │   │                           ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │   │   │   │                           lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │   │   │   │                           team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│       │   │   │   │   │   │                           vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │   │   ├── inbound-link-group <0-4294967295>
+│       │   │   │   │   │   ├── outbound-interface <name>
+│       │   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │   │   │   │                            gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │   │   │   │                            ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │   │   │   │                            lowpan|macsec|macvlan|macvtap|nlmon|ppp|
+│       │   │   │   │   │   │                            sit|team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │   │   │   │                            vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │   │   ├── outbound-link-group <0-4294967295>
+│       │   │   │   │   │   ├── packet-mark <0-4294967295|start-end>
+│       │   │   │   │   │   ├── packet-type <broadcast|host|multicast|other>
+│       │   │   │   │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│       │   │   │   │   │   │             ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │   │   │   │   │             etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│       │   │   │   │   │   │             mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│       │   │   │   │   │   │             rohc|ethernet>
+│       │   │   │   │   │   ├── result
+│       │   │   │   │   │   │   ├── action <accept|drop|continue|return|jump>
+│       │   │   │   │   │   │   └── jump-target <name>
+│       │   │   │   │   │   ├── source-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │   │   ├── source-port <1-65535|start-end>
+│       │   │   │   │   │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │   │   │   │                    [and [not] <value> ...]
+│       │   │   │   │   │   └── vlan
+│       │   │   │   │   │       ├── ether-type <ether-type>
+│       │   │   │   │   │       ├── id <0-4095>
+│       │   │   │   │   │       └── priority <0-7>
+│       │   │   │   │   ├── from-csv <name>
+│       │   │   │   │   │   ├── calendar
+│       │   │   │   │   │   │   ├── at <HH:MM>
+│       │   │   │   │   │   │   ├── day-of-month <last|1-31>
+│       │   │   │   │   │   │   └── day-of-week <monday|tuesday|wednesday|thursday|friday|saturday|
+│       │   │   │   │   │   │                    sunday|weekdays|weekends>
+│       │   │   │   │   │   ├── column
+│       │   │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   │   ├── direction <column>
+│       │   │   │   │   │   │   │   ├── expiration <column>
+│       │   │   │   │   │   │   │   ├── helper <column>
+│       │   │   │   │   │   │   │   ├── id <column>
+│       │   │   │   │   │   │   │   ├── mark <column>
+│       │   │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   │   │   ├── packets <column>
+│       │   │   │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   │   ├── protocol <column>
+│       │   │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   │   │   ├── packets <column>
+│       │   │   │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   │   ├── state <column>
+│       │   │   │   │   │   │   │   ├── status <column>
+│       │   │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   └── packets <column>
+│       │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   ├── destination-mac <column>
+│       │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   ├── inbound-interface <column>
+│       │   │   │   │   │   │   ├── inbound-interface-kind <column>
+│       │   │   │   │   │   │   ├── inbound-link-group <column>
+│       │   │   │   │   │   │   ├── outbound-interface <column>
+│       │   │   │   │   │   │   ├── outbound-interface-kind <column>
+│       │   │   │   │   │   │   ├── outbound-link-group <column>
+│       │   │   │   │   │   │   ├── packet-mark <column>
+│       │   │   │   │   │   │   ├── packet-type <column>
+│       │   │   │   │   │   │   ├── protocol <column>
+│       │   │   │   │   │   │   ├── result
+│       │   │   │   │   │   │   │   ├── action <column>
+│       │   │   │   │   │   │   │   └── jump-target <column>
+│       │   │   │   │   │   │   ├── source-mac <column>
+│       │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   ├── tcp-flags <column>
+│       │   │   │   │   │   │   └── vlan
+│       │   │   │   │   │   │       ├── ether-type <column>
+│       │   │   │   │   │   │       ├── id <column>
+│       │   │   │   │   │   │       └── priority <column>
+│       │   │   │   │   │   ├── interval <duration>
+│       │   │   │   │   │   └── source <path-or-url>
+│       │   │   │   │   ├── last-used
+│       │   │   │   │   ├── match
+│       │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   ├── direction
+│       │   │   │   │   │   │   ├── expiration
+│       │   │   │   │   │   │   ├── helper
+│       │   │   │   │   │   │   ├── id
+│       │   │   │   │   │   │   ├── mark
+│       │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   ├── average-packet-size
+│       │   │   │   │   │   │   │   ├── bytes
+│       │   │   │   │   │   │   │   ├── destination-port
+│       │   │   │   │   │   │   │   ├── packets
+│       │   │   │   │   │   │   │   ├── source-port
+│       │   │   │   │   │   │   │   └── zone
+│       │   │   │   │   │   │   ├── protocol
+│       │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   ├── average-packet-size
+│       │   │   │   │   │   │   │   ├── bytes
+│       │   │   │   │   │   │   │   ├── destination-port
+│       │   │   │   │   │   │   │   ├── packets
+│       │   │   │   │   │   │   │   ├── source-port
+│       │   │   │   │   │   │   │   └── zone
+│       │   │   │   │   │   │   ├── state
+│       │   │   │   │   │   │   ├── status
+│       │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   ├── average-packet-size
+│       │   │   │   │   │   │   │   ├── bytes
+│       │   │   │   │   │   │   │   └── packets
+│       │   │   │   │   │   │   └── zone
+│       │   │   │   │   │   ├── destination-mac
+│       │   │   │   │   │   ├── destination-port
+│       │   │   │   │   │   ├── inbound-interface
+│       │   │   │   │   │   ├── inbound-interface-kind
+│       │   │   │   │   │   ├── inbound-link-group
+│       │   │   │   │   │   ├── outbound-interface
+│       │   │   │   │   │   ├── outbound-interface-kind
+│       │   │   │   │   │   ├── outbound-link-group
+│       │   │   │   │   │   ├── packet-mark
+│       │   │   │   │   │   ├── packet-type
+│       │   │   │   │   │   ├── protocol
+│       │   │   │   │   │   ├── source-mac
+│       │   │   │   │   │   ├── source-port
+│       │   │   │   │   │   ├── tcp-flags
+│       │   │   │   │   │   └── vlan
+│       │   │   │   │   │       ├── ether-type
+│       │   │   │   │   │       ├── id
+│       │   │   │   │   │       └── priority
+│       │   │   │   │   └── result-type <verdict>
+│       │   │   │   ├── ipv4 <name>
+│       │   │   │   │   ├── counter
+│       │   │   │   │   ├── default-result
+│       │   │   │   │   │   ├── action <accept|drop|continue|return|jump>
+│       │   │   │   │   │   ├── address <x.x.x.x>
+│       │   │   │   │   │   ├── jump-target <name>
+│       │   │   │   │   │   └── port <1-65535>
+│       │   │   │   │   ├── description <text>
+│       │   │   │   │   ├── entry <name>
+│       │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   ├── direction <original|reply|direction>
+│       │   │   │   │   │   │   ├── expiration <duration>
+│       │   │   │   │   │   │   ├── family <ipv4|ipv6|family>
+│       │   │   │   │   │   │   ├── helper <name>
+│       │   │   │   │   │   │   ├── id <0-4294967295|start-end>
+│       │   │   │   │   │   │   ├── mark <0-4294967295|start-end>
+│       │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   ├── destination-address <address>
+│       │   │   │   │   │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   ├── packets <packets>
+│       │   │   │   │   │   │   │   ├── source-address <address>
+│       │   │   │   │   │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │   │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │   │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │   │   │   │   │             ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │   │   │   │   │             ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │   │   │   │   │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│       │   │   │   │   │   │   │             shim6|wesp|rohc|ethernet>
+│       │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   ├── destination-address <address>
+│       │   │   │   │   │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   ├── packets <packets>
+│       │   │   │   │   │   │   │   ├── source-address <address>
+│       │   │   │   │   │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   │   ├── state <new|established|related|invalid|untracked>
+│       │   │   │   │   │   │   ├── status <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │   │   │   │   │           seq-adjust|snat-done|dnat-done|dying|fixed-timeout|
+│       │   │   │   │   │   │   │           helper|offload|flag> [and <value> ...]
+│       │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   └── packets <packets>
+│       │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   ├── description <text>
+│       │   │   │   │   │   ├── destination-address <x.x.x.x[/x]|start-end>
+│       │   │   │   │   │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │   │   ├── destination-port <1-65535|start-end>
+│       │   │   │   │   │   ├── dscp <0-63|start-end>
+│       │   │   │   │   │   ├── ecn <not-ect|ect0|ect1|ce>
+│       │   │   │   │   │   ├── icmp-code <0-255>
+│       │   │   │   │   │   ├── icmp-type <echo-reply|destination-unreachable|source-quench|
+│       │   │   │   │   │   │              redirect|echo-request|router-advertisement|
+│       │   │   │   │   │   │              router-solicitation|time-exceeded|parameter-problem|
+│       │   │   │   │   │   │              timestamp-request|timestamp-reply|info-request|
+│       │   │   │   │   │   │              info-reply|address-mask-request|address-mask-reply>
+│       │   │   │   │   │   ├── inbound-interface <name>
+│       │   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │   │   │   │                           gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │   │   │   │                           ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │   │   │   │                           lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │   │   │   │                           team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│       │   │   │   │   │   │                           vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │   │   ├── inbound-link-group <0-4294967295>
+│       │   │   │   │   │   ├── outbound-interface <name>
+│       │   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │   │   │   │                            gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │   │   │   │                            ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │   │   │   │                            lowpan|macsec|macvlan|macvtap|nlmon|ppp|
+│       │   │   │   │   │   │                            sit|team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │   │   │   │                            vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │   │   ├── outbound-link-group <0-4294967295>
+│       │   │   │   │   │   ├── packet-mark <0-4294967295|start-end>
+│       │   │   │   │   │   ├── packet-type <broadcast|host|multicast|other>
+│       │   │   │   │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│       │   │   │   │   │   │             ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │   │   │   │   │             etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│       │   │   │   │   │   │             mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│       │   │   │   │   │   │             rohc|ethernet>
+│       │   │   │   │   │   ├── result
+│       │   │   │   │   │   │   ├── action <accept|drop|continue|return|jump>
+│       │   │   │   │   │   │   ├── address <x.x.x.x>
+│       │   │   │   │   │   │   ├── jump-target <name>
+│       │   │   │   │   │   │   └── port <1-65535>
+│       │   │   │   │   │   ├── source-address <x.x.x.x[/x]|start-end>
+│       │   │   │   │   │   ├── source-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │   │   ├── source-port <1-65535|start-end>
+│       │   │   │   │   │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │   │   │   │                    [and [not] <value> ...]
+│       │   │   │   │   │   └── vlan
+│       │   │   │   │   │       ├── ether-type <ether-type>
+│       │   │   │   │   │       ├── id <0-4095>
+│       │   │   │   │   │       └── priority <0-7>
+│       │   │   │   │   ├── from-csv <name>
+│       │   │   │   │   │   ├── calendar
+│       │   │   │   │   │   │   ├── at <HH:MM>
+│       │   │   │   │   │   │   ├── day-of-month <last|1-31>
+│       │   │   │   │   │   │   └── day-of-week <monday|tuesday|wednesday|thursday|friday|saturday|
+│       │   │   │   │   │   │                    sunday|weekdays|weekends>
+│       │   │   │   │   │   ├── column
+│       │   │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   │   ├── direction <column>
+│       │   │   │   │   │   │   │   ├── expiration <column>
+│       │   │   │   │   │   │   │   ├── family <column>
+│       │   │   │   │   │   │   │   ├── helper <column>
+│       │   │   │   │   │   │   │   ├── id <column>
+│       │   │   │   │   │   │   │   ├── mark <column>
+│       │   │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   ├── destination-address <column>
+│       │   │   │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   │   │   ├── packets <column>
+│       │   │   │   │   │   │   │   │   ├── source-address <column>
+│       │   │   │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   │   ├── protocol <column>
+│       │   │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   ├── destination-address <column>
+│       │   │   │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   │   │   ├── packets <column>
+│       │   │   │   │   │   │   │   │   ├── source-address <column>
+│       │   │   │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   │   ├── state <column>
+│       │   │   │   │   │   │   │   ├── status <column>
+│       │   │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   └── packets <column>
+│       │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   ├── destination-address <column>
+│       │   │   │   │   │   │   ├── destination-mac <column>
+│       │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   ├── dscp <column>
+│       │   │   │   │   │   │   ├── ecn <column>
+│       │   │   │   │   │   │   ├── icmp-code <column>
+│       │   │   │   │   │   │   ├── icmp-type <column>
+│       │   │   │   │   │   │   ├── inbound-interface <column>
+│       │   │   │   │   │   │   ├── inbound-interface-kind <column>
+│       │   │   │   │   │   │   ├── inbound-link-group <column>
+│       │   │   │   │   │   │   ├── outbound-interface <column>
+│       │   │   │   │   │   │   ├── outbound-interface-kind <column>
+│       │   │   │   │   │   │   ├── outbound-link-group <column>
+│       │   │   │   │   │   │   ├── packet-mark <column>
+│       │   │   │   │   │   │   ├── packet-type <column>
+│       │   │   │   │   │   │   ├── protocol <column>
+│       │   │   │   │   │   │   ├── result
+│       │   │   │   │   │   │   │   ├── action <column>
+│       │   │   │   │   │   │   │   ├── address <column>
+│       │   │   │   │   │   │   │   ├── jump-target <column>
+│       │   │   │   │   │   │   │   └── port <column>
+│       │   │   │   │   │   │   ├── source-address <column>
+│       │   │   │   │   │   │   ├── source-mac <column>
+│       │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   ├── tcp-flags <column>
+│       │   │   │   │   │   │   └── vlan
+│       │   │   │   │   │   │       ├── ether-type <column>
+│       │   │   │   │   │   │       ├── id <column>
+│       │   │   │   │   │   │       └── priority <column>
+│       │   │   │   │   │   ├── interval <duration>
+│       │   │   │   │   │   └── source <path-or-url>
+│       │   │   │   │   ├── last-used
+│       │   │   │   │   ├── match
+│       │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   ├── direction
+│       │   │   │   │   │   │   ├── expiration
+│       │   │   │   │   │   │   ├── family
+│       │   │   │   │   │   │   ├── helper
+│       │   │   │   │   │   │   ├── id
+│       │   │   │   │   │   │   ├── mark
+│       │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   ├── average-packet-size
+│       │   │   │   │   │   │   │   ├── bytes
+│       │   │   │   │   │   │   │   ├── destination-address
+│       │   │   │   │   │   │   │   ├── destination-port
+│       │   │   │   │   │   │   │   ├── packets
+│       │   │   │   │   │   │   │   ├── source-address
+│       │   │   │   │   │   │   │   ├── source-port
+│       │   │   │   │   │   │   │   └── zone
+│       │   │   │   │   │   │   ├── protocol
+│       │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   ├── average-packet-size
+│       │   │   │   │   │   │   │   ├── bytes
+│       │   │   │   │   │   │   │   ├── destination-address
+│       │   │   │   │   │   │   │   ├── destination-port
+│       │   │   │   │   │   │   │   ├── packets
+│       │   │   │   │   │   │   │   ├── source-address
+│       │   │   │   │   │   │   │   ├── source-port
+│       │   │   │   │   │   │   │   └── zone
+│       │   │   │   │   │   │   ├── state
+│       │   │   │   │   │   │   ├── status
+│       │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   ├── average-packet-size
+│       │   │   │   │   │   │   │   ├── bytes
+│       │   │   │   │   │   │   │   └── packets
+│       │   │   │   │   │   │   └── zone
+│       │   │   │   │   │   ├── destination-address
+│       │   │   │   │   │   ├── destination-mac
+│       │   │   │   │   │   ├── destination-port
+│       │   │   │   │   │   ├── dscp
+│       │   │   │   │   │   ├── ecn
+│       │   │   │   │   │   ├── icmp-code
+│       │   │   │   │   │   ├── icmp-type
+│       │   │   │   │   │   ├── inbound-interface
+│       │   │   │   │   │   ├── inbound-interface-kind
+│       │   │   │   │   │   ├── inbound-link-group
+│       │   │   │   │   │   ├── outbound-interface
+│       │   │   │   │   │   ├── outbound-interface-kind
+│       │   │   │   │   │   ├── outbound-link-group
+│       │   │   │   │   │   ├── packet-mark
+│       │   │   │   │   │   ├── packet-type
+│       │   │   │   │   │   ├── protocol
+│       │   │   │   │   │   ├── source-address
+│       │   │   │   │   │   ├── source-mac
+│       │   │   │   │   │   ├── source-port
+│       │   │   │   │   │   ├── tcp-flags
+│       │   │   │   │   │   └── vlan
+│       │   │   │   │   │       ├── ether-type
+│       │   │   │   │   │       ├── id
+│       │   │   │   │   │       └── priority
+│       │   │   │   │   └── result-type <verdict|address|port|address-port>
+│       │   │   │   └── ipv6 <name>
+│       │   │   │       ├── counter
+│       │   │   │       ├── default-result
+│       │   │   │       │   ├── action <accept|drop|continue|return|jump>
+│       │   │   │       │   ├── address <x:x:x:x:x:x>
+│       │   │   │       │   ├── jump-target <name>
+│       │   │   │       │   └── port <1-65535>
+│       │   │   │       ├── description <text>
+│       │   │   │       ├── entry <name>
+│       │   │   │       │   ├── connection
+│       │   │   │       │   │   ├── direction <original|reply|direction>
+│       │   │   │       │   │   ├── expiration <duration>
+│       │   │   │       │   │   ├── family <ipv4|ipv6|family>
+│       │   │   │       │   │   ├── helper <name>
+│       │   │   │       │   │   ├── id <0-4294967295|start-end>
+│       │   │   │       │   │   ├── mark <0-4294967295|start-end>
+│       │   │   │       │   │   ├── original
+│       │   │   │       │   │   │   ├── average-packet-size <bytes>
+│       │   │   │       │   │   │   ├── bytes <bytes>
+│       │   │   │       │   │   │   ├── destination-address <address>
+│       │   │   │       │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │       │   │   │   ├── packets <packets>
+│       │   │   │       │   │   │   ├── source-address <address>
+│       │   │   │       │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │       │   │   │   └── zone <0-65535|start-end>
+│       │   │   │       │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │       │   │   │             ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │       │   │   │             ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │       │   │   │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│       │   │   │       │   │   │             shim6|wesp|rohc|ethernet>
+│       │   │   │       │   │   ├── reply
+│       │   │   │       │   │   │   ├── average-packet-size <bytes>
+│       │   │   │       │   │   │   ├── bytes <bytes>
+│       │   │   │       │   │   │   ├── destination-address <address>
+│       │   │   │       │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │       │   │   │   ├── packets <packets>
+│       │   │   │       │   │   │   ├── source-address <address>
+│       │   │   │       │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │       │   │   │   └── zone <0-65535|start-end>
+│       │   │   │       │   │   ├── state <new|established|related|invalid|untracked>
+│       │   │   │       │   │   ├── status <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │       │   │   │           seq-adjust|snat-done|dnat-done|dying|fixed-timeout|
+│       │   │   │       │   │   │           helper|offload|flag> [and <value> ...]
+│       │   │   │       │   │   ├── total
+│       │   │   │       │   │   │   ├── average-packet-size <bytes>
+│       │   │   │       │   │   │   ├── bytes <bytes>
+│       │   │   │       │   │   │   └── packets <packets>
+│       │   │   │       │   │   └── zone <0-65535|start-end>
+│       │   │   │       │   ├── description <text>
+│       │   │   │       │   ├── destination-address <x:x:x:x:x:x[/x]|start-end>
+│       │   │   │       │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │       │   ├── destination-port <1-65535|start-end>
+│       │   │   │       │   ├── dscp <0-63|start-end>
+│       │   │   │       │   ├── ecn <not-ect|ect0|ect1|ce>
+│       │   │   │       │   ├── icmp-code <0-255>
+│       │   │   │       │   ├── icmp-type <destination-unreachable|packet-too-big|time-exceeded|
+│       │   │   │       │   │              parameter-problem|echo-request|echo-reply|
+│       │   │   │       │   │              mld-listener-query|mld-listener-report|mld-listener-done|
+│       │   │   │       │   │              mld-listener-reduction|nd-router-solicit|
+│       │   │   │       │   │              nd-router-advert|nd-neighbor-solicit|nd-neighbor-advert|
+│       │   │   │       │   │              nd-redirect|router-renumbering|ind-neighbor-solicit|
+│       │   │   │       │   │              ind-neighbor-advert|mld2-listener-report>
+│       │   │   │       │   ├── inbound-interface <name>
+│       │   │   │       │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │       │   │                           gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │       │   │                           ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │       │   │                           lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │       │   │                           team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│       │   │   │       │   │                           vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │       │   ├── inbound-link-group <0-4294967295>
+│       │   │   │       │   ├── nd-target-address <ipv6-address/prefix>
+│       │   │   │       │   ├── next-header <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │   │                xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │   │                ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │       │   │                ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │       │   │                ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │       │   │                sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│       │   │   │       │   │                shim6|wesp|rohc|ethernet|0-255>
+│       │   │   │       │   ├── outbound-interface <name>
+│       │   │   │       │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │       │   │                            gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │       │   │                            ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │       │   │                            lowpan|macsec|macvlan|macvtap|nlmon|ppp|
+│       │   │   │       │   │                            sit|team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │       │   │                            vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │       │   ├── outbound-link-group <0-4294967295>
+│       │   │   │       │   ├── packet-mark <0-4294967295|start-end>
+│       │   │   │       │   ├── packet-type <broadcast|host|multicast|other>
+│       │   │   │       │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│       │   │   │       │   │             ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │   │       │   │             etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│       │   │   │       │   │             mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│       │   │   │       │   │             rohc|ethernet>
+│       │   │   │       │   ├── result
+│       │   │   │       │   │   ├── action <accept|drop|continue|return|jump>
+│       │   │   │       │   │   ├── address <x:x:x:x:x:x>
+│       │   │   │       │   │   ├── jump-target <name>
+│       │   │   │       │   │   └── port <1-65535>
+│       │   │   │       │   ├── routing-header-type <0-255>
+│       │   │   │       │   ├── source-address <x:x:x:x:x:x[/x]|start-end>
+│       │   │   │       │   ├── source-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │       │   ├── source-port <1-65535|start-end>
+│       │   │   │       │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │       │   │                    [and [not] <value> ...]
+│       │   │   │       │   └── vlan
+│       │   │   │       │       ├── ether-type <ether-type>
+│       │   │   │       │       ├── id <0-4095>
+│       │   │   │       │       └── priority <0-7>
+│       │   │   │       ├── from-csv <name>
+│       │   │   │       │   ├── calendar
+│       │   │   │       │   │   ├── at <HH:MM>
+│       │   │   │       │   │   ├── day-of-month <last|1-31>
+│       │   │   │       │   │   └── day-of-week <monday|tuesday|wednesday|thursday|friday|saturday|
+│       │   │   │       │   │                    sunday|weekdays|weekends>
+│       │   │   │       │   ├── column
+│       │   │   │       │   │   ├── connection
+│       │   │   │       │   │   │   ├── direction <column>
+│       │   │   │       │   │   │   ├── expiration <column>
+│       │   │   │       │   │   │   ├── family <column>
+│       │   │   │       │   │   │   ├── helper <column>
+│       │   │   │       │   │   │   ├── id <column>
+│       │   │   │       │   │   │   ├── mark <column>
+│       │   │   │       │   │   │   ├── original
+│       │   │   │       │   │   │   │   ├── average-packet-size <column>
+│       │   │   │       │   │   │   │   ├── bytes <column>
+│       │   │   │       │   │   │   │   ├── destination-address <column>
+│       │   │   │       │   │   │   │   ├── destination-port <column>
+│       │   │   │       │   │   │   │   ├── packets <column>
+│       │   │   │       │   │   │   │   ├── source-address <column>
+│       │   │   │       │   │   │   │   ├── source-port <column>
+│       │   │   │       │   │   │   │   └── zone <column>
+│       │   │   │       │   │   │   ├── protocol <column>
+│       │   │   │       │   │   │   ├── reply
+│       │   │   │       │   │   │   │   ├── average-packet-size <column>
+│       │   │   │       │   │   │   │   ├── bytes <column>
+│       │   │   │       │   │   │   │   ├── destination-address <column>
+│       │   │   │       │   │   │   │   ├── destination-port <column>
+│       │   │   │       │   │   │   │   ├── packets <column>
+│       │   │   │       │   │   │   │   ├── source-address <column>
+│       │   │   │       │   │   │   │   ├── source-port <column>
+│       │   │   │       │   │   │   │   └── zone <column>
+│       │   │   │       │   │   │   ├── state <column>
+│       │   │   │       │   │   │   ├── status <column>
+│       │   │   │       │   │   │   ├── total
+│       │   │   │       │   │   │   │   ├── average-packet-size <column>
+│       │   │   │       │   │   │   │   ├── bytes <column>
+│       │   │   │       │   │   │   │   └── packets <column>
+│       │   │   │       │   │   │   └── zone <column>
+│       │   │   │       │   │   ├── destination-address <column>
+│       │   │   │       │   │   ├── destination-mac <column>
+│       │   │   │       │   │   ├── destination-port <column>
+│       │   │   │       │   │   ├── dscp <column>
+│       │   │   │       │   │   ├── ecn <column>
+│       │   │   │       │   │   ├── icmp-code <column>
+│       │   │   │       │   │   ├── icmp-type <column>
+│       │   │   │       │   │   ├── inbound-interface <column>
+│       │   │   │       │   │   ├── inbound-interface-kind <column>
+│       │   │   │       │   │   ├── inbound-link-group <column>
+│       │   │   │       │   │   ├── nd-target-address <column>
+│       │   │   │       │   │   ├── next-header <column>
+│       │   │   │       │   │   ├── outbound-interface <column>
+│       │   │   │       │   │   ├── outbound-interface-kind <column>
+│       │   │   │       │   │   ├── outbound-link-group <column>
+│       │   │   │       │   │   ├── packet-mark <column>
+│       │   │   │       │   │   ├── packet-type <column>
+│       │   │   │       │   │   ├── protocol <column>
+│       │   │   │       │   │   ├── result
+│       │   │   │       │   │   │   ├── action <column>
+│       │   │   │       │   │   │   ├── address <column>
+│       │   │   │       │   │   │   ├── jump-target <column>
+│       │   │   │       │   │   │   └── port <column>
+│       │   │   │       │   │   ├── routing-header-type <column>
+│       │   │   │       │   │   ├── source-address <column>
+│       │   │   │       │   │   ├── source-mac <column>
+│       │   │   │       │   │   ├── source-port <column>
+│       │   │   │       │   │   ├── tcp-flags <column>
+│       │   │   │       │   │   └── vlan
+│       │   │   │       │   │       ├── ether-type <column>
+│       │   │   │       │   │       ├── id <column>
+│       │   │   │       │   │       └── priority <column>
+│       │   │   │       │   ├── interval <duration>
+│       │   │   │       │   └── source <path-or-url>
+│       │   │   │       ├── last-used
+│       │   │   │       ├── match
+│       │   │   │       │   ├── connection
+│       │   │   │       │   │   ├── direction
+│       │   │   │       │   │   ├── expiration
+│       │   │   │       │   │   ├── family
+│       │   │   │       │   │   ├── helper
+│       │   │   │       │   │   ├── id
+│       │   │   │       │   │   ├── mark
+│       │   │   │       │   │   ├── original
+│       │   │   │       │   │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── bytes
+│       │   │   │       │   │   │   ├── destination-address
+│       │   │   │       │   │   │   ├── destination-port
+│       │   │   │       │   │   │   ├── packets
+│       │   │   │       │   │   │   ├── source-address
+│       │   │   │       │   │   │   ├── source-port
+│       │   │   │       │   │   │   └── zone
+│       │   │   │       │   │   ├── protocol
+│       │   │   │       │   │   ├── reply
+│       │   │   │       │   │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── bytes
+│       │   │   │       │   │   │   ├── destination-address
+│       │   │   │       │   │   │   ├── destination-port
+│       │   │   │       │   │   │   ├── packets
+│       │   │   │       │   │   │   ├── source-address
+│       │   │   │       │   │   │   ├── source-port
+│       │   │   │       │   │   │   └── zone
+│       │   │   │       │   │   ├── state
+│       │   │   │       │   │   ├── status
+│       │   │   │       │   │   ├── total
+│       │   │   │       │   │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── bytes
+│       │   │   │       │   │   │   └── packets
+│       │   │   │       │   │   └── zone
+│       │   │   │       │   ├── destination-address
+│       │   │   │       │   ├── destination-mac
+│       │   │   │       │   ├── destination-port
+│       │   │   │       │   ├── dscp
+│       │   │   │       │   ├── ecn
+│       │   │   │       │   ├── icmp-code
+│       │   │   │       │   ├── icmp-type
+│       │   │   │       │   ├── inbound-interface
+│       │   │   │       │   ├── inbound-interface-kind
+│       │   │   │       │   ├── inbound-link-group
+│       │   │   │       │   ├── nd-target-address
+│       │   │   │       │   ├── next-header
+│       │   │   │       │   ├── outbound-interface
+│       │   │   │       │   ├── outbound-interface-kind
+│       │   │   │       │   ├── outbound-link-group
+│       │   │   │       │   ├── packet-mark
+│       │   │   │       │   ├── packet-type
+│       │   │   │       │   ├── protocol
+│       │   │   │       │   ├── routing-header-type
+│       │   │   │       │   ├── source-address
+│       │   │   │       │   ├── source-mac
+│       │   │   │       │   ├── source-port
+│       │   │   │       │   ├── tcp-flags
+│       │   │   │       │   └── vlan
+│       │   │   │       │       ├── ether-type
+│       │   │   │       │       ├── id
+│       │   │   │       │       └── priority
+│       │   │   │       └── result-type <verdict|address|port|address-port>
+│       │   │   ├── match-group
+│       │   │   │   ├── bridge <name>
+│       │   │   │   │   ├── counter
+│       │   │   │   │   ├── description <text>
+│       │   │   │   │   ├── dynamic
+│       │   │   │   │   │   ├── gc-interval <duration>
+│       │   │   │   │   │   ├── size <1-4294967295>
+│       │   │   │   │   │   └── timeout <duration>
+│       │   │   │   │   ├── entry <name>
+│       │   │   │   │   │   ├── arp
+│       │   │   │   │   │   │   ├── operation <operation>
+│       │   │   │   │   │   │   ├── sender-address <ipv4-address>
+│       │   │   │   │   │   │   ├── sender-mac <mac-address>
+│       │   │   │   │   │   │   ├── target-address <ipv4-address>
+│       │   │   │   │   │   │   └── target-mac <mac-address>
+│       │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   ├── direction <original|reply|direction>
+│       │   │   │   │   │   │   ├── expiration <duration>
+│       │   │   │   │   │   │   ├── helper <name>
+│       │   │   │   │   │   │   ├── id <0-4294967295|start-end>
+│       │   │   │   │   │   │   ├── mark <0-4294967295|start-end>
+│       │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   ├── packets <packets>
+│       │   │   │   │   │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │   │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │   │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │   │   │   │   │             ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │   │   │   │   │             ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │   │   │   │   │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│       │   │   │   │   │   │   │             shim6|wesp|rohc|ethernet>
+│       │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   ├── packets <packets>
+│       │   │   │   │   │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   │   ├── state <new|established|related|invalid|untracked>
+│       │   │   │   │   │   │   ├── status <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │   │   │   │   │           seq-adjust|snat-done|dnat-done|dying|fixed-timeout|
+│       │   │   │   │   │   │   │           helper|offload|flag> [and <value> ...]
+│       │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   └── packets <packets>
+│       │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   ├── description <text>
+│       │   │   │   │   │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │   │   ├── destination-port <1-65535|start-end>
+│       │   │   │   │   │   ├── ether-type <ether-type>
+│       │   │   │   │   │   ├── inbound-bridge <name>
+│       │   │   │   │   │   ├── inbound-interface <name>
+│       │   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │   │   │   │                           gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │   │   │   │                           ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │   │   │   │                           lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │   │   │   │                           team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│       │   │   │   │   │   │                           vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │   │   ├── inbound-link-group <0-4294967295>
+│       │   │   │   │   │   ├── inbound-port-pvid <0-4094>
+│       │   │   │   │   │   ├── ipv4
+│       │   │   │   │   │   │   └── ecn <not-ect|ect0|ect1|ce>
+│       │   │   │   │   │   ├── ipv6
+│       │   │   │   │   │   │   ├── ecn <not-ect|ect0|ect1|ce>
+│       │   │   │   │   │   │   ├── nd-target-address <ipv6-address/prefix>
+│       │   │   │   │   │   │   ├── next-header <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │   │   │   │   │                hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │   │   │   │   │                ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │   │   │   │   │                skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │   │   │   │   │                eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │   │   │   │   │                vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │   │   │   │   │                mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet|
+│       │   │   │   │   │   │   │                0-255>
+│       │   │   │   │   │   │   └── routing-header-type <0-255>
+│       │   │   │   │   │   ├── outbound-bridge <name>
+│       │   │   │   │   │   ├── outbound-interface <name>
+│       │   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │   │   │   │                            gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │   │   │   │                            ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │   │   │   │                            lowpan|macsec|macvlan|macvtap|nlmon|ppp|
+│       │   │   │   │   │   │                            sit|team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │   │   │   │                            vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │   │   ├── outbound-link-group <0-4294967295>
+│       │   │   │   │   │   ├── packet-mark <0-4294967295|start-end>
+│       │   │   │   │   │   ├── packet-type <broadcast|host|multicast|other>
+│       │   │   │   │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│       │   │   │   │   │   │             ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │   │   │   │   │             etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│       │   │   │   │   │   │             mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│       │   │   │   │   │   │             rohc|ethernet>
+│       │   │   │   │   │   ├── source-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │   │   ├── source-port <1-65535|start-end>
+│       │   │   │   │   │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │   │   │   │                    [and [not] <value> ...]
+│       │   │   │   │   │   └── vlan
+│       │   │   │   │   │       ├── ether-type <ether-type>
+│       │   │   │   │   │       ├── id <0-4095>
+│       │   │   │   │   │       └── priority <0-7>
+│       │   │   │   │   ├── from-csv <name>
+│       │   │   │   │   │   ├── calendar
+│       │   │   │   │   │   │   ├── at <HH:MM>
+│       │   │   │   │   │   │   ├── day-of-month <last|1-31>
+│       │   │   │   │   │   │   └── day-of-week <monday|tuesday|wednesday|thursday|friday|saturday|
+│       │   │   │   │   │   │                    sunday|weekdays|weekends>
+│       │   │   │   │   │   ├── column
+│       │   │   │   │   │   │   ├── arp
+│       │   │   │   │   │   │   │   ├── operation <column>
+│       │   │   │   │   │   │   │   ├── sender-address <column>
+│       │   │   │   │   │   │   │   ├── sender-mac <column>
+│       │   │   │   │   │   │   │   ├── target-address <column>
+│       │   │   │   │   │   │   │   └── target-mac <column>
+│       │   │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   │   ├── direction <column>
+│       │   │   │   │   │   │   │   ├── expiration <column>
+│       │   │   │   │   │   │   │   ├── helper <column>
+│       │   │   │   │   │   │   │   ├── id <column>
+│       │   │   │   │   │   │   │   ├── mark <column>
+│       │   │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   │   │   ├── packets <column>
+│       │   │   │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   │   ├── protocol <column>
+│       │   │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   │   │   ├── packets <column>
+│       │   │   │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   │   ├── state <column>
+│       │   │   │   │   │   │   │   ├── status <column>
+│       │   │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   └── packets <column>
+│       │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   ├── destination-mac <column>
+│       │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   ├── ether-type <column>
+│       │   │   │   │   │   │   ├── inbound-bridge <column>
+│       │   │   │   │   │   │   ├── inbound-interface <column>
+│       │   │   │   │   │   │   ├── inbound-interface-kind <column>
+│       │   │   │   │   │   │   ├── inbound-link-group <column>
+│       │   │   │   │   │   │   ├── inbound-port-pvid <column>
+│       │   │   │   │   │   │   ├── ipv4
+│       │   │   │   │   │   │   │   └── ecn <column>
+│       │   │   │   │   │   │   ├── ipv6
+│       │   │   │   │   │   │   │   ├── ecn <column>
+│       │   │   │   │   │   │   │   ├── nd-target-address <column>
+│       │   │   │   │   │   │   │   ├── next-header <column>
+│       │   │   │   │   │   │   │   └── routing-header-type <column>
+│       │   │   │   │   │   │   ├── outbound-bridge <column>
+│       │   │   │   │   │   │   ├── outbound-interface <column>
+│       │   │   │   │   │   │   ├── outbound-interface-kind <column>
+│       │   │   │   │   │   │   ├── outbound-link-group <column>
+│       │   │   │   │   │   │   ├── packet-mark <column>
+│       │   │   │   │   │   │   ├── packet-type <column>
+│       │   │   │   │   │   │   ├── protocol <column>
+│       │   │   │   │   │   │   ├── source-mac <column>
+│       │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   ├── tcp-flags <column>
+│       │   │   │   │   │   │   └── vlan
+│       │   │   │   │   │   │       ├── ether-type <column>
+│       │   │   │   │   │   │       ├── id <column>
+│       │   │   │   │   │   │       └── priority <column>
+│       │   │   │   │   │   ├── interval <duration>
+│       │   │   │   │   │   └── source <path-or-url>
+│       │   │   │   │   ├── last-used
+│       │   │   │   │   └── match
+│       │   │   │   │       ├── arp
+│       │   │   │   │       │   ├── operation
+│       │   │   │   │       │   ├── sender-address
+│       │   │   │   │       │   ├── sender-mac
+│       │   │   │   │       │   ├── target-address
+│       │   │   │   │       │   └── target-mac
+│       │   │   │   │       ├── connection
+│       │   │   │   │       │   ├── direction
+│       │   │   │   │       │   ├── expiration
+│       │   │   │   │       │   ├── helper
+│       │   │   │   │       │   ├── id
+│       │   │   │   │       │   ├── mark
+│       │   │   │   │       │   ├── original
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   ├── destination-port
+│       │   │   │   │       │   │   ├── packets
+│       │   │   │   │       │   │   ├── source-port
+│       │   │   │   │       │   │   └── zone
+│       │   │   │   │       │   ├── protocol
+│       │   │   │   │       │   ├── reply
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   ├── destination-port
+│       │   │   │   │       │   │   ├── packets
+│       │   │   │   │       │   │   ├── source-port
+│       │   │   │   │       │   │   └── zone
+│       │   │   │   │       │   ├── state
+│       │   │   │   │       │   ├── status
+│       │   │   │   │       │   ├── total
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   └── packets
+│       │   │   │   │       │   └── zone
+│       │   │   │   │       ├── destination-mac
+│       │   │   │   │       ├── destination-port
+│       │   │   │   │       ├── ether-type
+│       │   │   │   │       ├── inbound-bridge
+│       │   │   │   │       ├── inbound-interface
+│       │   │   │   │       ├── inbound-interface-kind
+│       │   │   │   │       ├── inbound-link-group
+│       │   │   │   │       ├── inbound-port-pvid
+│       │   │   │   │       ├── ipv4
+│       │   │   │   │       │   └── ecn
+│       │   │   │   │       ├── ipv6
+│       │   │   │   │       │   ├── ecn
+│       │   │   │   │       │   ├── nd-target-address
+│       │   │   │   │       │   ├── next-header
+│       │   │   │   │       │   └── routing-header-type
+│       │   │   │   │       ├── outbound-bridge
+│       │   │   │   │       ├── outbound-interface
+│       │   │   │   │       ├── outbound-interface-kind
+│       │   │   │   │       ├── outbound-link-group
+│       │   │   │   │       ├── packet-mark
+│       │   │   │   │       ├── packet-type
+│       │   │   │   │       ├── protocol
+│       │   │   │   │       ├── source-mac
+│       │   │   │   │       ├── source-port
+│       │   │   │   │       ├── tcp-flags
+│       │   │   │   │       └── vlan
+│       │   │   │   │           ├── ether-type
+│       │   │   │   │           ├── id
+│       │   │   │   │           └── priority
+│       │   │   │   ├── inet <name>
+│       │   │   │   │   ├── counter
+│       │   │   │   │   ├── description <text>
+│       │   │   │   │   ├── dynamic
+│       │   │   │   │   │   ├── gc-interval <duration>
+│       │   │   │   │   │   ├── size <1-4294967295>
+│       │   │   │   │   │   └── timeout <duration>
+│       │   │   │   │   ├── entry <name>
+│       │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   ├── direction <original|reply|direction>
+│       │   │   │   │   │   │   ├── expiration <duration>
+│       │   │   │   │   │   │   ├── helper <name>
+│       │   │   │   │   │   │   ├── id <0-4294967295|start-end>
+│       │   │   │   │   │   │   ├── mark <0-4294967295|start-end>
+│       │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   ├── packets <packets>
+│       │   │   │   │   │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │   │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │   │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │   │   │   │   │             ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │   │   │   │   │             ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │   │   │   │   │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│       │   │   │   │   │   │   │             shim6|wesp|rohc|ethernet>
+│       │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   ├── packets <packets>
+│       │   │   │   │   │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   │   ├── state <new|established|related|invalid|untracked>
+│       │   │   │   │   │   │   ├── status <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │   │   │   │   │           seq-adjust|snat-done|dnat-done|dying|fixed-timeout|
+│       │   │   │   │   │   │   │           helper|offload|flag> [and <value> ...]
+│       │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   └── packets <packets>
+│       │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   ├── description <text>
+│       │   │   │   │   │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │   │   ├── destination-port <1-65535|start-end>
+│       │   │   │   │   │   ├── inbound-interface <name>
+│       │   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │   │   │   │                           gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │   │   │   │                           ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │   │   │   │                           lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │   │   │   │                           team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│       │   │   │   │   │   │                           vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │   │   ├── inbound-link-group <0-4294967295>
+│       │   │   │   │   │   ├── outbound-interface <name>
+│       │   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │   │   │   │                            gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │   │   │   │                            ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │   │   │   │                            lowpan|macsec|macvlan|macvtap|nlmon|ppp|
+│       │   │   │   │   │   │                            sit|team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │   │   │   │                            vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │   │   ├── outbound-link-group <0-4294967295>
+│       │   │   │   │   │   ├── packet-mark <0-4294967295|start-end>
+│       │   │   │   │   │   ├── packet-type <broadcast|host|multicast|other>
+│       │   │   │   │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│       │   │   │   │   │   │             ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │   │   │   │   │             etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│       │   │   │   │   │   │             mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│       │   │   │   │   │   │             rohc|ethernet>
+│       │   │   │   │   │   ├── source-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │   │   ├── source-port <1-65535|start-end>
+│       │   │   │   │   │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │   │   │   │                    [and [not] <value> ...]
+│       │   │   │   │   │   └── vlan
+│       │   │   │   │   │       ├── ether-type <ether-type>
+│       │   │   │   │   │       ├── id <0-4095>
+│       │   │   │   │   │       └── priority <0-7>
+│       │   │   │   │   ├── from-csv <name>
+│       │   │   │   │   │   ├── calendar
+│       │   │   │   │   │   │   ├── at <HH:MM>
+│       │   │   │   │   │   │   ├── day-of-month <last|1-31>
+│       │   │   │   │   │   │   └── day-of-week <monday|tuesday|wednesday|thursday|friday|saturday|
+│       │   │   │   │   │   │                    sunday|weekdays|weekends>
+│       │   │   │   │   │   ├── column
+│       │   │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   │   ├── direction <column>
+│       │   │   │   │   │   │   │   ├── expiration <column>
+│       │   │   │   │   │   │   │   ├── helper <column>
+│       │   │   │   │   │   │   │   ├── id <column>
+│       │   │   │   │   │   │   │   ├── mark <column>
+│       │   │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   │   │   ├── packets <column>
+│       │   │   │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   │   ├── protocol <column>
+│       │   │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   │   │   ├── packets <column>
+│       │   │   │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   │   ├── state <column>
+│       │   │   │   │   │   │   │   ├── status <column>
+│       │   │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   └── packets <column>
+│       │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   ├── destination-mac <column>
+│       │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   ├── inbound-interface <column>
+│       │   │   │   │   │   │   ├── inbound-interface-kind <column>
+│       │   │   │   │   │   │   ├── inbound-link-group <column>
+│       │   │   │   │   │   │   ├── outbound-interface <column>
+│       │   │   │   │   │   │   ├── outbound-interface-kind <column>
+│       │   │   │   │   │   │   ├── outbound-link-group <column>
+│       │   │   │   │   │   │   ├── packet-mark <column>
+│       │   │   │   │   │   │   ├── packet-type <column>
+│       │   │   │   │   │   │   ├── protocol <column>
+│       │   │   │   │   │   │   ├── source-mac <column>
+│       │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   ├── tcp-flags <column>
+│       │   │   │   │   │   │   └── vlan
+│       │   │   │   │   │   │       ├── ether-type <column>
+│       │   │   │   │   │   │       ├── id <column>
+│       │   │   │   │   │   │       └── priority <column>
+│       │   │   │   │   │   ├── interval <duration>
+│       │   │   │   │   │   └── source <path-or-url>
+│       │   │   │   │   ├── last-used
+│       │   │   │   │   └── match
+│       │   │   │   │       ├── connection
+│       │   │   │   │       │   ├── direction
+│       │   │   │   │       │   ├── expiration
+│       │   │   │   │       │   ├── helper
+│       │   │   │   │       │   ├── id
+│       │   │   │   │       │   ├── mark
+│       │   │   │   │       │   ├── original
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   ├── destination-port
+│       │   │   │   │       │   │   ├── packets
+│       │   │   │   │       │   │   ├── source-port
+│       │   │   │   │       │   │   └── zone
+│       │   │   │   │       │   ├── protocol
+│       │   │   │   │       │   ├── reply
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   ├── destination-port
+│       │   │   │   │       │   │   ├── packets
+│       │   │   │   │       │   │   ├── source-port
+│       │   │   │   │       │   │   └── zone
+│       │   │   │   │       │   ├── state
+│       │   │   │   │       │   ├── status
+│       │   │   │   │       │   ├── total
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   └── packets
+│       │   │   │   │       │   └── zone
+│       │   │   │   │       ├── destination-mac
+│       │   │   │   │       ├── destination-port
+│       │   │   │   │       ├── inbound-interface
+│       │   │   │   │       ├── inbound-interface-kind
+│       │   │   │   │       ├── inbound-link-group
+│       │   │   │   │       ├── outbound-interface
+│       │   │   │   │       ├── outbound-interface-kind
+│       │   │   │   │       ├── outbound-link-group
+│       │   │   │   │       ├── packet-mark
+│       │   │   │   │       ├── packet-type
+│       │   │   │   │       ├── protocol
+│       │   │   │   │       ├── source-mac
+│       │   │   │   │       ├── source-port
+│       │   │   │   │       ├── tcp-flags
+│       │   │   │   │       └── vlan
+│       │   │   │   │           ├── ether-type
+│       │   │   │   │           ├── id
+│       │   │   │   │           └── priority
+│       │   │   │   ├── ipv4 <name>
+│       │   │   │   │   ├── counter
+│       │   │   │   │   ├── description <text>
+│       │   │   │   │   ├── dynamic
+│       │   │   │   │   │   ├── gc-interval <duration>
+│       │   │   │   │   │   ├── size <1-4294967295>
+│       │   │   │   │   │   └── timeout <duration>
+│       │   │   │   │   ├── entry <name>
+│       │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   ├── direction <original|reply|direction>
+│       │   │   │   │   │   │   ├── expiration <duration>
+│       │   │   │   │   │   │   ├── family <ipv4|ipv6|family>
+│       │   │   │   │   │   │   ├── helper <name>
+│       │   │   │   │   │   │   ├── id <0-4294967295|start-end>
+│       │   │   │   │   │   │   ├── mark <0-4294967295|start-end>
+│       │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   ├── destination-address <address>
+│       │   │   │   │   │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   ├── packets <packets>
+│       │   │   │   │   │   │   │   ├── source-address <address>
+│       │   │   │   │   │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │   │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │   │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │   │   │   │   │             ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │   │   │   │   │             ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │   │   │   │   │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│       │   │   │   │   │   │   │             shim6|wesp|rohc|ethernet>
+│       │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   ├── destination-address <address>
+│       │   │   │   │   │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   ├── packets <packets>
+│       │   │   │   │   │   │   │   ├── source-address <address>
+│       │   │   │   │   │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   │   ├── state <new|established|related|invalid|untracked>
+│       │   │   │   │   │   │   ├── status <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │   │   │   │   │           seq-adjust|snat-done|dnat-done|dying|fixed-timeout|
+│       │   │   │   │   │   │   │           helper|offload|flag> [and <value> ...]
+│       │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   ├── average-packet-size <bytes>
+│       │   │   │   │   │   │   │   ├── bytes <bytes>
+│       │   │   │   │   │   │   │   └── packets <packets>
+│       │   │   │   │   │   │   └── zone <0-65535|start-end>
+│       │   │   │   │   │   ├── description <text>
+│       │   │   │   │   │   ├── destination-address <x.x.x.x[/x]|start-end>
+│       │   │   │   │   │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │   │   ├── destination-port <1-65535|start-end>
+│       │   │   │   │   │   ├── dscp <0-63|start-end>
+│       │   │   │   │   │   ├── ecn <not-ect|ect0|ect1|ce>
+│       │   │   │   │   │   ├── icmp-code <0-255>
+│       │   │   │   │   │   ├── icmp-type <echo-reply|destination-unreachable|source-quench|
+│       │   │   │   │   │   │              redirect|echo-request|router-advertisement|
+│       │   │   │   │   │   │              router-solicitation|time-exceeded|parameter-problem|
+│       │   │   │   │   │   │              timestamp-request|timestamp-reply|info-request|
+│       │   │   │   │   │   │              info-reply|address-mask-request|address-mask-reply>
+│       │   │   │   │   │   ├── inbound-interface <name>
+│       │   │   │   │   │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │   │   │   │                           gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │   │   │   │                           ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │   │   │   │                           lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │   │   │   │                           team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│       │   │   │   │   │   │                           vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │   │   ├── inbound-link-group <0-4294967295>
+│       │   │   │   │   │   ├── outbound-interface <name>
+│       │   │   │   │   │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │   │   │   │                            gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │   │   │   │                            ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │   │   │   │                            lowpan|macsec|macvlan|macvtap|nlmon|ppp|
+│       │   │   │   │   │   │                            sit|team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │   │   │   │                            vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │   │   ├── outbound-link-group <0-4294967295>
+│       │   │   │   │   │   ├── packet-mark <0-4294967295|start-end>
+│       │   │   │   │   │   ├── packet-type <broadcast|host|multicast|other>
+│       │   │   │   │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│       │   │   │   │   │   │             ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │   │   │   │   │             etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│       │   │   │   │   │   │             mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│       │   │   │   │   │   │             rohc|ethernet>
+│       │   │   │   │   │   ├── source-address <x.x.x.x[/x]|start-end>
+│       │   │   │   │   │   ├── source-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │   │   ├── source-port <1-65535|start-end>
+│       │   │   │   │   │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │   │   │   │                    [and [not] <value> ...]
+│       │   │   │   │   │   └── vlan
+│       │   │   │   │   │       ├── ether-type <ether-type>
+│       │   │   │   │   │       ├── id <0-4095>
+│       │   │   │   │   │       └── priority <0-7>
+│       │   │   │   │   ├── from-csv <name>
+│       │   │   │   │   │   ├── calendar
+│       │   │   │   │   │   │   ├── at <HH:MM>
+│       │   │   │   │   │   │   ├── day-of-month <last|1-31>
+│       │   │   │   │   │   │   └── day-of-week <monday|tuesday|wednesday|thursday|friday|saturday|
+│       │   │   │   │   │   │                    sunday|weekdays|weekends>
+│       │   │   │   │   │   ├── column
+│       │   │   │   │   │   │   ├── connection
+│       │   │   │   │   │   │   │   ├── direction <column>
+│       │   │   │   │   │   │   │   ├── expiration <column>
+│       │   │   │   │   │   │   │   ├── family <column>
+│       │   │   │   │   │   │   │   ├── helper <column>
+│       │   │   │   │   │   │   │   ├── id <column>
+│       │   │   │   │   │   │   │   ├── mark <column>
+│       │   │   │   │   │   │   │   ├── original
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   ├── destination-address <column>
+│       │   │   │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   │   │   ├── packets <column>
+│       │   │   │   │   │   │   │   │   ├── source-address <column>
+│       │   │   │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   │   ├── protocol <column>
+│       │   │   │   │   │   │   │   ├── reply
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   ├── destination-address <column>
+│       │   │   │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   │   │   ├── packets <column>
+│       │   │   │   │   │   │   │   │   ├── source-address <column>
+│       │   │   │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   │   ├── state <column>
+│       │   │   │   │   │   │   │   ├── status <column>
+│       │   │   │   │   │   │   │   ├── total
+│       │   │   │   │   │   │   │   │   ├── average-packet-size <column>
+│       │   │   │   │   │   │   │   │   ├── bytes <column>
+│       │   │   │   │   │   │   │   │   └── packets <column>
+│       │   │   │   │   │   │   │   └── zone <column>
+│       │   │   │   │   │   │   ├── destination-address <column>
+│       │   │   │   │   │   │   ├── destination-mac <column>
+│       │   │   │   │   │   │   ├── destination-port <column>
+│       │   │   │   │   │   │   ├── dscp <column>
+│       │   │   │   │   │   │   ├── ecn <column>
+│       │   │   │   │   │   │   ├── icmp-code <column>
+│       │   │   │   │   │   │   ├── icmp-type <column>
+│       │   │   │   │   │   │   ├── inbound-interface <column>
+│       │   │   │   │   │   │   ├── inbound-interface-kind <column>
+│       │   │   │   │   │   │   ├── inbound-link-group <column>
+│       │   │   │   │   │   │   ├── outbound-interface <column>
+│       │   │   │   │   │   │   ├── outbound-interface-kind <column>
+│       │   │   │   │   │   │   ├── outbound-link-group <column>
+│       │   │   │   │   │   │   ├── packet-mark <column>
+│       │   │   │   │   │   │   ├── packet-type <column>
+│       │   │   │   │   │   │   ├── protocol <column>
+│       │   │   │   │   │   │   ├── source-address <column>
+│       │   │   │   │   │   │   ├── source-mac <column>
+│       │   │   │   │   │   │   ├── source-port <column>
+│       │   │   │   │   │   │   ├── tcp-flags <column>
+│       │   │   │   │   │   │   └── vlan
+│       │   │   │   │   │   │       ├── ether-type <column>
+│       │   │   │   │   │   │       ├── id <column>
+│       │   │   │   │   │   │       └── priority <column>
+│       │   │   │   │   │   ├── interval <duration>
+│       │   │   │   │   │   └── source <path-or-url>
+│       │   │   │   │   ├── last-used
+│       │   │   │   │   └── match
+│       │   │   │   │       ├── connection
+│       │   │   │   │       │   ├── direction
+│       │   │   │   │       │   ├── expiration
+│       │   │   │   │       │   ├── family
+│       │   │   │   │       │   ├── helper
+│       │   │   │   │       │   ├── id
+│       │   │   │   │       │   ├── mark
+│       │   │   │   │       │   ├── original
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   ├── destination-address
+│       │   │   │   │       │   │   ├── destination-port
+│       │   │   │   │       │   │   ├── packets
+│       │   │   │   │       │   │   ├── source-address
+│       │   │   │   │       │   │   ├── source-port
+│       │   │   │   │       │   │   └── zone
+│       │   │   │   │       │   ├── protocol
+│       │   │   │   │       │   ├── reply
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   ├── destination-address
+│       │   │   │   │       │   │   ├── destination-port
+│       │   │   │   │       │   │   ├── packets
+│       │   │   │   │       │   │   ├── source-address
+│       │   │   │   │       │   │   ├── source-port
+│       │   │   │   │       │   │   └── zone
+│       │   │   │   │       │   ├── state
+│       │   │   │   │       │   ├── status
+│       │   │   │   │       │   ├── total
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   └── packets
+│       │   │   │   │       │   └── zone
+│       │   │   │   │       ├── destination-address
+│       │   │   │   │       ├── destination-mac
+│       │   │   │   │       ├── destination-port
+│       │   │   │   │       ├── dscp
+│       │   │   │   │       ├── ecn
+│       │   │   │   │       ├── icmp-code
+│       │   │   │   │       ├── icmp-type
+│       │   │   │   │       ├── inbound-interface
+│       │   │   │   │       ├── inbound-interface-kind
+│       │   │   │   │       ├── inbound-link-group
+│       │   │   │   │       ├── outbound-interface
+│       │   │   │   │       ├── outbound-interface-kind
+│       │   │   │   │       ├── outbound-link-group
+│       │   │   │   │       ├── packet-mark
+│       │   │   │   │       ├── packet-type
+│       │   │   │   │       ├── protocol
+│       │   │   │   │       ├── source-address
+│       │   │   │   │       ├── source-mac
+│       │   │   │   │       ├── source-port
+│       │   │   │   │       ├── tcp-flags
+│       │   │   │   │       └── vlan
+│       │   │   │   │           ├── ether-type
+│       │   │   │   │           ├── id
+│       │   │   │   │           └── priority
+│       │   │   │   └── ipv6 <name>
+│       │   │   │       ├── counter
+│       │   │   │       ├── description <text>
+│       │   │   │       ├── dynamic
+│       │   │   │       │   ├── gc-interval <duration>
+│       │   │   │       │   ├── size <1-4294967295>
+│       │   │   │       │   └── timeout <duration>
+│       │   │   │       ├── entry <name>
+│       │   │   │       │   ├── connection
+│       │   │   │       │   │   ├── direction <original|reply|direction>
+│       │   │   │       │   │   ├── expiration <duration>
+│       │   │   │       │   │   ├── family <ipv4|ipv6|family>
+│       │   │   │       │   │   ├── helper <name>
+│       │   │   │       │   │   ├── id <0-4294967295|start-end>
+│       │   │   │       │   │   ├── mark <0-4294967295|start-end>
+│       │   │   │       │   │   ├── original
+│       │   │   │       │   │   │   ├── average-packet-size <bytes>
+│       │   │   │       │   │   │   ├── bytes <bytes>
+│       │   │   │       │   │   │   ├── destination-address <address>
+│       │   │   │       │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │       │   │   │   ├── packets <packets>
+│       │   │   │       │   │   │   ├── source-address <address>
+│       │   │   │       │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │       │   │   │   └── zone <0-65535|start-end>
+│       │   │   │       │   │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │   │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │   │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │       │   │   │             ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │       │   │   │             ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │       │   │   │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│       │   │   │       │   │   │             shim6|wesp|rohc|ethernet>
+│       │   │   │       │   │   ├── reply
+│       │   │   │       │   │   │   ├── average-packet-size <bytes>
+│       │   │   │       │   │   │   ├── bytes <bytes>
+│       │   │   │       │   │   │   ├── destination-address <address>
+│       │   │   │       │   │   │   ├── destination-port <0-65535|start-end>
+│       │   │   │       │   │   │   ├── packets <packets>
+│       │   │   │       │   │   │   ├── source-address <address>
+│       │   │   │       │   │   │   ├── source-port <0-65535|start-end>
+│       │   │   │       │   │   │   └── zone <0-65535|start-end>
+│       │   │   │       │   │   ├── state <new|established|related|invalid|untracked>
+│       │   │   │       │   │   ├── status <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │       │   │   │           seq-adjust|snat-done|dnat-done|dying|fixed-timeout|
+│       │   │   │       │   │   │           helper|offload|flag> [and <value> ...]
+│       │   │   │       │   │   ├── total
+│       │   │   │       │   │   │   ├── average-packet-size <bytes>
+│       │   │   │       │   │   │   ├── bytes <bytes>
+│       │   │   │       │   │   │   └── packets <packets>
+│       │   │   │       │   │   └── zone <0-65535|start-end>
+│       │   │   │       │   ├── description <text>
+│       │   │   │       │   ├── destination-address <x:x:x:x:x:x[/x]|start-end>
+│       │   │   │       │   ├── destination-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │       │   ├── destination-port <1-65535|start-end>
+│       │   │   │       │   ├── dscp <0-63|start-end>
+│       │   │   │       │   ├── ecn <not-ect|ect0|ect1|ce>
+│       │   │   │       │   ├── icmp-code <0-255>
+│       │   │   │       │   ├── icmp-type <destination-unreachable|packet-too-big|time-exceeded|
+│       │   │   │       │   │              parameter-problem|echo-request|echo-reply|
+│       │   │   │       │   │              mld-listener-query|mld-listener-report|mld-listener-done|
+│       │   │   │       │   │              mld-listener-reduction|nd-router-solicit|
+│       │   │   │       │   │              nd-router-advert|nd-neighbor-solicit|nd-neighbor-advert|
+│       │   │   │       │   │              nd-redirect|router-renumbering|ind-neighbor-solicit|
+│       │   │   │       │   │              ind-neighbor-advert|mld2-listener-report>
+│       │   │   │       │   ├── inbound-interface <name>
+│       │   │   │       │   ├── inbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │       │   │                           gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │       │   │                           ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │       │   │                           lowpan|macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │       │   │                           team|tun|vcan|veth|vlan|vrf|vsockmon|vti|
+│       │   │   │       │   │                           vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │       │   ├── inbound-link-group <0-4294967295>
+│       │   │   │       │   ├── nd-target-address <ipv6-address/prefix>
+│       │   │   │       │   ├── next-header <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │   │                xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │   │                ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │       │   │                ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │       │   │                ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │       │   │                sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│       │   │   │       │   │                shim6|wesp|rohc|ethernet|0-255>
+│       │   │   │       │   ├── outbound-interface <name>
+│       │   │   │       │   ├── outbound-interface-kind <batadv|bond|bridge|can|dummy|erspan|geneve|
+│       │   │   │       │   │                            gre|gretap|gtp|hsr|ifb|ip6erspan|ip6gre|
+│       │   │   │       │   │                            ip6gretap|ip6tnl|ipip|ipoib|ipvlan|ipvtap|
+│       │   │   │       │   │                            lowpan|macsec|macvlan|macvtap|nlmon|ppp|
+│       │   │   │       │   │                            sit|team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │       │   │                            vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │       │   ├── outbound-link-group <0-4294967295>
+│       │   │   │       │   ├── packet-mark <0-4294967295|start-end>
+│       │   │   │       │   ├── packet-type <broadcast|host|multicast|other>
+│       │   │   │       │   ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │   │             xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │   │             ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|ipv6-icmp|
+│       │   │   │       │   │             ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│       │   │   │       │   │             etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|
+│       │   │   │       │   │             mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│       │   │   │       │   │             rohc|ethernet>
+│       │   │   │       │   ├── routing-header-type <0-255>
+│       │   │   │       │   ├── source-address <x:x:x:x:x:x[/x]|start-end>
+│       │   │   │       │   ├── source-mac <xx:xx:xx:xx:xx:xx>
+│       │   │   │       │   ├── source-port <1-65535|start-end>
+│       │   │   │       │   ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │       │   │                    [and [not] <value> ...]
+│       │   │   │       │   └── vlan
+│       │   │   │       │       ├── ether-type <ether-type>
+│       │   │   │       │       ├── id <0-4095>
+│       │   │   │       │       └── priority <0-7>
+│       │   │   │       ├── from-csv <name>
+│       │   │   │       │   ├── calendar
+│       │   │   │       │   │   ├── at <HH:MM>
+│       │   │   │       │   │   ├── day-of-month <last|1-31>
+│       │   │   │       │   │   └── day-of-week <monday|tuesday|wednesday|thursday|friday|saturday|
+│       │   │   │       │   │                    sunday|weekdays|weekends>
+│       │   │   │       │   ├── column
+│       │   │   │       │   │   ├── connection
+│       │   │   │       │   │   │   ├── direction <column>
+│       │   │   │       │   │   │   ├── expiration <column>
+│       │   │   │       │   │   │   ├── family <column>
+│       │   │   │       │   │   │   ├── helper <column>
+│       │   │   │       │   │   │   ├── id <column>
+│       │   │   │       │   │   │   ├── mark <column>
+│       │   │   │       │   │   │   ├── original
+│       │   │   │       │   │   │   │   ├── average-packet-size <column>
+│       │   │   │       │   │   │   │   ├── bytes <column>
+│       │   │   │       │   │   │   │   ├── destination-address <column>
+│       │   │   │       │   │   │   │   ├── destination-port <column>
+│       │   │   │       │   │   │   │   ├── packets <column>
+│       │   │   │       │   │   │   │   ├── source-address <column>
+│       │   │   │       │   │   │   │   ├── source-port <column>
+│       │   │   │       │   │   │   │   └── zone <column>
+│       │   │   │       │   │   │   ├── protocol <column>
+│       │   │   │       │   │   │   ├── reply
+│       │   │   │       │   │   │   │   ├── average-packet-size <column>
+│       │   │   │       │   │   │   │   ├── bytes <column>
+│       │   │   │       │   │   │   │   ├── destination-address <column>
+│       │   │   │       │   │   │   │   ├── destination-port <column>
+│       │   │   │       │   │   │   │   ├── packets <column>
+│       │   │   │       │   │   │   │   ├── source-address <column>
+│       │   │   │       │   │   │   │   ├── source-port <column>
+│       │   │   │       │   │   │   │   └── zone <column>
+│       │   │   │       │   │   │   ├── state <column>
+│       │   │   │       │   │   │   ├── status <column>
+│       │   │   │       │   │   │   ├── total
+│       │   │   │       │   │   │   │   ├── average-packet-size <column>
+│       │   │   │       │   │   │   │   ├── bytes <column>
+│       │   │   │       │   │   │   │   └── packets <column>
+│       │   │   │       │   │   │   └── zone <column>
+│       │   │   │       │   │   ├── destination-address <column>
+│       │   │   │       │   │   ├── destination-mac <column>
+│       │   │   │       │   │   ├── destination-port <column>
+│       │   │   │       │   │   ├── dscp <column>
+│       │   │   │       │   │   ├── ecn <column>
+│       │   │   │       │   │   ├── icmp-code <column>
+│       │   │   │       │   │   ├── icmp-type <column>
+│       │   │   │       │   │   ├── inbound-interface <column>
+│       │   │   │       │   │   ├── inbound-interface-kind <column>
+│       │   │   │       │   │   ├── inbound-link-group <column>
+│       │   │   │       │   │   ├── nd-target-address <column>
+│       │   │   │       │   │   ├── next-header <column>
+│       │   │   │       │   │   ├── outbound-interface <column>
+│       │   │   │       │   │   ├── outbound-interface-kind <column>
+│       │   │   │       │   │   ├── outbound-link-group <column>
+│       │   │   │       │   │   ├── packet-mark <column>
+│       │   │   │       │   │   ├── packet-type <column>
+│       │   │   │       │   │   ├── protocol <column>
+│       │   │   │       │   │   ├── routing-header-type <column>
+│       │   │   │       │   │   ├── source-address <column>
+│       │   │   │       │   │   ├── source-mac <column>
+│       │   │   │       │   │   ├── source-port <column>
+│       │   │   │       │   │   ├── tcp-flags <column>
+│       │   │   │       │   │   └── vlan
+│       │   │   │       │   │       ├── ether-type <column>
+│       │   │   │       │   │       ├── id <column>
+│       │   │   │       │   │       └── priority <column>
+│       │   │   │       │   ├── interval <duration>
+│       │   │   │       │   └── source <path-or-url>
+│       │   │   │       ├── last-used
+│       │   │   │       └── match
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   ├── family
+│       │   │   │           │   ├── helper
+│       │   │   │           │   ├── id
+│       │   │   │           │   ├── mark
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── destination-port
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   ├── source-address
+│       │   │   │           │   │   ├── source-port
+│       │   │   │           │   │   └── zone
+│       │   │   │           │   ├── protocol
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── destination-port
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   ├── source-address
+│       │   │   │           │   │   ├── source-port
+│       │   │   │           │   │   └── zone
+│       │   │   │           │   ├── state
+│       │   │   │           │   ├── status
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   └── zone
+│       │   │   │           ├── destination-address
+│       │   │   │           ├── destination-mac
+│       │   │   │           ├── destination-port
+│       │   │   │           ├── dscp
+│       │   │   │           ├── ecn
+│       │   │   │           ├── icmp-code
+│       │   │   │           ├── icmp-type
+│       │   │   │           ├── inbound-interface
+│       │   │   │           ├── inbound-interface-kind
+│       │   │   │           ├── inbound-link-group
+│       │   │   │           ├── nd-target-address
+│       │   │   │           ├── next-header
+│       │   │   │           ├── outbound-interface
+│       │   │   │           ├── outbound-interface-kind
+│       │   │   │           ├── outbound-link-group
+│       │   │   │           ├── packet-mark
+│       │   │   │           ├── packet-type
+│       │   │   │           ├── protocol
+│       │   │   │           ├── routing-header-type
+│       │   │   │           ├── source-address
+│       │   │   │           ├── source-mac
+│       │   │   │           ├── source-port
+│       │   │   │           ├── tcp-flags
+│       │   │   │           └── vlan
+│       │   │   │               ├── ether-type
+│       │   │   │               ├── id
+│       │   │   │               └── priority
+│       │   │   ├── port-group <name>
+│       │   │   │   ├── counter
+│       │   │   │   ├── description <text>
+│       │   │   │   ├── from-list <name>
+│       │   │   │   │   ├── calendar
+│       │   │   │   │   │   ├── at <HH:MM>
+│       │   │   │   │   │   ├── day-of-month <last|1-31>
+│       │   │   │   │   │   └── day-of-week <monday|tuesday|wednesday|thursday|friday|saturday|
+│       │   │   │   │   │                    sunday|weekdays|weekends>
+│       │   │   │   │   ├── interval <duration>
+│       │   │   │   │   └── source <path-or-url>
+│       │   │   │   ├── include-group <name>
+│       │   │   │   ├── last-used
+│       │   │   │   └── port <1-65535|start-end>
+│       │   │   ├── quota-group <name>
+│       │   │   │   ├── bytes <bytes>
+│       │   │   │   ├── description <text>
+│       │   │   │   ├── over
+│       │   │   │   └── until
+│       │   │   └── timeout-group
+│       │   │       ├── inet <name>
+│       │   │       │   ├── description <text>
+│       │   │       │   ├── protocol <tcp|udp|protocol>
+│       │   │       │   └── timeout
+│       │   │       │       ├── close <duration>
+│       │   │       │       ├── close-wait <duration>
+│       │   │       │       ├── established <duration>
+│       │   │       │       ├── fin-wait <duration>
+│       │   │       │       ├── last-ack <duration>
+│       │   │       │       ├── max-retransmissions <duration>
+│       │   │       │       ├── replied <duration>
+│       │   │       │       ├── syn-received <duration>
+│       │   │       │       ├── syn-sent <duration>
+│       │   │       │       ├── time-wait <duration>
+│       │   │       │       ├── unacknowledged <duration>
+│       │   │       │       └── unreplied <duration>
+│       │   │       ├── ipv4 <name>
+│       │   │       │   ├── description <text>
+│       │   │       │   ├── protocol <tcp|udp|protocol>
+│       │   │       │   └── timeout
+│       │   │       │       ├── close <duration>
+│       │   │       │       ├── close-wait <duration>
+│       │   │       │       ├── established <duration>
+│       │   │       │       ├── fin-wait <duration>
+│       │   │       │       ├── last-ack <duration>
+│       │   │       │       ├── max-retransmissions <duration>
+│       │   │       │       ├── replied <duration>
+│       │   │       │       ├── syn-received <duration>
+│       │   │       │       ├── syn-sent <duration>
+│       │   │       │       ├── time-wait <duration>
+│       │   │       │       ├── unacknowledged <duration>
+│       │   │       │       └── unreplied <duration>
+│       │   │       └── ipv6 <name>
+│       │   │           ├── description <text>
+│       │   │           ├── protocol <tcp|udp|protocol>
+│       │   │           └── timeout
+│       │   │               ├── close <duration>
+│       │   │               ├── close-wait <duration>
+│       │   │               ├── established <duration>
+│       │   │               ├── fin-wait <duration>
+│       │   │               ├── last-ack <duration>
+│       │   │               ├── max-retransmissions <duration>
+│       │   │               ├── replied <duration>
+│       │   │               ├── syn-received <duration>
+│       │   │               ├── syn-sent <duration>
+│       │   │               ├── time-wait <duration>
+│       │   │               ├── unacknowledged <duration>
+│       │   │               └── unreplied <duration>
+│       │   ├── inet
+│       │   │   ├── forward
+│       │   │   │   └── filter
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return|offload>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-port|destination-port|protocol|
+│       │   │   │           │   │   │        inbound-interface|outbound-interface|
+│       │   │   │           │   │   │        inbound-link-group|outbound-link-group|source-mac|
+│       │   │   │           │   │   │        destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │   │        [and <value> ...]
+│       │   │   │           │   │   └── size <1-4294967295>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── timeout-group <name>
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── fib
+│       │   │   │           │   ├── lookup
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── inbound-interface
+│       │   │   │           │   │   ├── outbound-interface
+│       │   │   │           │   │   ├── packet-mark
+│       │   │   │           │   │   └── source-address
+│       │   │   │           │   └── result
+│       │   │   │           │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │           │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │           │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── modify
+│       │   │   │           │   ├── connection-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   └── tcp-mss <clamp-to-pmtu|1-65535>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── offload-target <name>
+│       │   │   │           ├── outbound-interface [not] <name|prefix*>
+│       │   │   │           ├── outbound-interface-group [not] <name>
+│       │   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                  geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                  ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                  ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                  macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                  vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           └── tcp-mss [not] <0-65535|start-end>
+│       │   │   ├── ingress
+│       │   │   │   └── filter
+│       │   │   │       ├── interface <name>
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        inbound-link-group|source-mac|destination-mac|packet-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── notrack
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           └── vlan
+│       │   │   │               ├── ether-type [not] <ether-type>
+│       │   │   │               ├── id <0-4095>
+│       │   │   │               └── priority <0-7>
+│       │   │   ├── input
+│       │   │   │   └── filter
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-port|destination-port|protocol|
+│       │   │   │           │   │   │        inbound-interface|outbound-interface|
+│       │   │   │           │   │   │        inbound-link-group|outbound-link-group|source-mac|
+│       │   │   │           │   │   │        destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │   │        [and <value> ...]
+│       │   │   │           │   │   └── size <1-4294967295>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── timeout-group <name>
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── fib
+│       │   │   │           │   ├── lookup
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── inbound-interface
+│       │   │   │           │   │   ├── outbound-interface
+│       │   │   │           │   │   ├── packet-mark
+│       │   │   │           │   │   └── source-address
+│       │   │   │           │   └── result
+│       │   │   │           │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │           │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │           │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── modify
+│       │   │   │           │   ├── connection-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   └── tcp-mss <1-65535>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── outbound-interface [not] <name|prefix*>
+│       │   │   │           ├── outbound-interface-group [not] <name>
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           └── tcp-mss [not] <0-65535|start-end>
+│       │   │   ├── name <name>
+│       │   │   │   ├── default-action <accept|drop|reject>
+│       │   │   │   ├── default-log
+│       │   │   │   └── rule <1-999999>
+│       │   │   │       ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │       ├── add-to-group
+│       │   │   │       │   ├── match-group <name>
+│       │   │   │       │   └── timeout <duration>
+│       │   │   │       ├── connection
+│       │   │   │       │   ├── direction [not] <original|reply|direction>
+│       │   │   │       │   ├── expiration
+│       │   │   │       │   │   ├── eq [not] <duration>
+│       │   │   │       │   │   ├── gt <duration>
+│       │   │   │       │   │   └── lt <duration>
+│       │   │   │       │   ├── helper [not] <name>
+│       │   │   │       │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │       │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │       │   ├── limit
+│       │   │   │       │   │   ├── over <0-4294967295>
+│       │   │   │       │   │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │       │   │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │       │   │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │       │   │   │        [and <value> ...]
+│       │   │   │       │   │   └── size <1-4294967295>
+│       │   │   │       │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │       │   ├── original
+│       │   │   │       │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── bytes
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │       │   │   ├── packets
+│       │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │       │   │   │   └── lt <packets>
+│       │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │       │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │   │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │   │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │       │   │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │       │   │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │       │   │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │       │   │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │       │   ├── reply
+│       │   │   │       │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── bytes
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │       │   │   ├── packets
+│       │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │       │   │   │   └── lt <packets>
+│       │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │       │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │       │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │       │   │                 seq-adjust|snat-done|dnat-done|dying|fixed-timeout|
+│       │   │   │       │   │                 helper|offload|flag> [and <value> ...]
+│       │   │   │       │   ├── timeout-group <name>
+│       │   │   │       │   ├── total
+│       │   │   │       │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── bytes
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   └── packets
+│       │   │   │       │   │       ├── eq [not] <packets>
+│       │   │   │       │   │       ├── gt <packets>
+│       │   │   │       │   │       └── lt <packets>
+│       │   │   │       │   └── zone [not] <0-65535|start-end>
+│       │   │   │       ├── counter
+│       │   │   │       │   └── group <name>
+│       │   │   │       ├── description <text>
+│       │   │   │       ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │       ├── destination-mac-group [not] <name>
+│       │   │   │       ├── destination-port [not] <1-65535|start-end>
+│       │   │   │       ├── destination-port-group [not] <name>
+│       │   │   │       ├── disable
+│       │   │   │       ├── fib
+│       │   │   │       │   ├── lookup
+│       │   │   │       │   │   ├── destination-address
+│       │   │   │       │   │   ├── inbound-interface
+│       │   │   │       │   │   ├── outbound-interface
+│       │   │   │       │   │   ├── packet-mark
+│       │   │   │       │   │   └── source-address
+│       │   │   │       │   └── result
+│       │   │   │       │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │       │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │       │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │       ├── inbound-interface [not] <name|prefix*>
+│       │   │   │       ├── inbound-interface-group [not] <name>
+│       │   │   │       ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │       │                                 geneve|gre|gretap|gtp|hsr|ifb|ip6erspan|
+│       │   │   │       │                                 ip6gre|ip6gretap|ip6tnl|ipip|ipoib|ipvlan|
+│       │   │   │       │                                 ipvtap|lowpan|macsec|macvlan|macvtap|
+│       │   │   │       │                                 nlmon|ppp|sit|team|tun|vcan|veth|vlan|vrf|
+│       │   │   │       │                                 vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│       │   │   │       │                                 xfrm>
+│       │   │   │       ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │       ├── jump-target <name>
+│       │   │   │       ├── last-used
+│       │   │   │       ├── limit
+│       │   │   │       │   ├── burst
+│       │   │   │       │   │   ├── bytes <bytes>
+│       │   │   │       │   │   └── packets <packets>
+│       │   │   │       │   ├── group <name>
+│       │   │   │       │   ├── over
+│       │   │   │       │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │       │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │       │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │       │   │        [and <value> ...]
+│       │   │   │       │   ├── rate
+│       │   │   │       │   │   ├── bytes <rate>
+│       │   │   │       │   │   └── packets <rate>
+│       │   │   │       │   ├── size <1-4294967295>
+│       │   │   │       │   └── timeout <duration>
+│       │   │   │       ├── log
+│       │   │   │       │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │       │   │          [and <value> ...]
+│       │   │   │       │   ├── group <name>
+│       │   │   │       │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │       ├── map <name>
+│       │   │   │       ├── match-group [not] <name>
+│       │   │   │       ├── modify
+│       │   │   │       │   ├── connection-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │       │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │       │   └── tcp-mss <clamp-to-pmtu|1-65535>
+│       │   │   │       ├── nftrace
+│       │   │   │       ├── outbound-interface [not] <name|prefix*>
+│       │   │   │       ├── outbound-interface-group [not] <name>
+│       │   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │       │                                  geneve|gre|gretap|gtp|hsr|ifb|ip6erspan|
+│       │   │   │       │                                  ip6gre|ip6gretap|ip6tnl|ipip|ipoib|
+│       │   │   │       │                                  ipvlan|ipvtap|lowpan|macsec|macvlan|
+│       │   │   │       │                                  macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│       │   │   │       │                                  vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|
+│       │   │   │       │                                  wireguard|xfrm>
+│       │   │   │       ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │       ├── packet-length [not] <bytes|start-end>
+│       │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │       ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │       ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │       │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │       │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|
+│       │   │   │       │                   fc|mobility-header|udplite|mpls-in-ip|manet|hip|shim6|
+│       │   │   │       │                   wesp|rohc|ethernet>
+│       │   │   │       ├── quota
+│       │   │   │       │   ├── bytes <bytes>
+│       │   │   │       │   ├── group <name>
+│       │   │   │       │   ├── over
+│       │   │   │       │   └── until
+│       │   │   │       ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │       │                    host-unreachable|tcp-reset>
+│       │   │   │       ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │       ├── source-mac-group [not] <name>
+│       │   │   │       ├── source-port [not] <1-65535|start-end>
+│       │   │   │       ├── source-port-group [not] <name>
+│       │   │   │       ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │       │                    [and [not] <value> ...]
+│       │   │   │       ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │       └── vlan
+│       │   │   │           ├── ether-type [not] <ether-type>
+│       │   │   │           ├── id <0-4095>
+│       │   │   │           └── priority <0-7>
+│       │   │   ├── output
+│       │   │   │   ├── filter
+│       │   │   │   │   └── rule <1-999999>
+│       │   │   │   │       ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │   │       ├── add-to-group
+│       │   │   │   │       │   ├── match-group <name>
+│       │   │   │   │       │   └── timeout <duration>
+│       │   │   │   │       ├── connection
+│       │   │   │   │       │   ├── direction [not] <original|reply|direction>
+│       │   │   │   │       │   ├── expiration
+│       │   │   │   │       │   │   ├── eq [not] <duration>
+│       │   │   │   │       │   │   ├── gt <duration>
+│       │   │   │   │       │   │   └── lt <duration>
+│       │   │   │   │       │   ├── helper [not] <name>
+│       │   │   │   │       │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │   │       │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │   │       │   ├── limit
+│       │   │   │   │       │   │   ├── over <0-4294967295>
+│       │   │   │   │       │   │   ├── per <source-port|destination-port|protocol|
+│       │   │   │   │       │   │   │        inbound-interface|outbound-interface|
+│       │   │   │   │       │   │   │        inbound-link-group|outbound-link-group|source-mac|
+│       │   │   │   │       │   │   │        destination-mac|packet-mark|connection-mark>
+│       │   │   │   │       │   │   │        [and <value> ...]
+│       │   │   │   │       │   │   └── size <1-4294967295>
+│       │   │   │   │       │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │   │       │   ├── original
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │   │       │   │   ├── packets
+│       │   │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │   │       │   │   │   └── lt <packets>
+│       │   │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │   │       │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │   │       │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │   │       │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │   │       │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │   │       │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │   │       │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │   │       │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │   │       │   ├── reply
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │   │       │   │   ├── packets
+│       │   │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │   │       │   │   │   └── lt <packets>
+│       │   │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │   │       │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │   │       │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │   │       │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │   │       │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │   │       │   │                 [and <value> ...]
+│       │   │   │   │       │   ├── timeout-group <name>
+│       │   │   │   │       │   ├── total
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   └── packets
+│       │   │   │   │       │   │       ├── eq [not] <packets>
+│       │   │   │   │       │   │       ├── gt <packets>
+│       │   │   │   │       │   │       └── lt <packets>
+│       │   │   │   │       │   └── zone [not] <0-65535|start-end>
+│       │   │   │   │       ├── counter
+│       │   │   │   │       │   └── group <name>
+│       │   │   │   │       ├── description <text>
+│       │   │   │   │       ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │       ├── destination-mac-group [not] <name>
+│       │   │   │   │       ├── destination-port [not] <1-65535|start-end>
+│       │   │   │   │       ├── destination-port-group [not] <name>
+│       │   │   │   │       ├── disable
+│       │   │   │   │       ├── fib
+│       │   │   │   │       │   ├── lookup
+│       │   │   │   │       │   │   ├── destination-address
+│       │   │   │   │       │   │   ├── inbound-interface
+│       │   │   │   │       │   │   ├── outbound-interface
+│       │   │   │   │       │   │   ├── packet-mark
+│       │   │   │   │       │   │   └── source-address
+│       │   │   │   │       │   └── result
+│       │   │   │   │       │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │   │       │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │   │       │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │   │       ├── inbound-interface [not] <name|prefix*>
+│       │   │   │   │       ├── inbound-interface-group [not] <name>
+│       │   │   │   │       ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │   │       ├── jump-target <name>
+│       │   │   │   │       ├── last-used
+│       │   │   │   │       ├── limit
+│       │   │   │   │       │   ├── burst
+│       │   │   │   │       │   │   ├── bytes <bytes>
+│       │   │   │   │       │   │   └── packets <packets>
+│       │   │   │   │       │   ├── group <name>
+│       │   │   │   │       │   ├── over
+│       │   │   │   │       │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │   │       │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │   │       │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │   │       │   │        [and <value> ...]
+│       │   │   │   │       │   ├── rate
+│       │   │   │   │       │   │   ├── bytes <rate>
+│       │   │   │   │       │   │   └── packets <rate>
+│       │   │   │   │       │   ├── size <1-4294967295>
+│       │   │   │   │       │   └── timeout <duration>
+│       │   │   │   │       ├── log
+│       │   │   │   │       │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │   │       │   │          [and <value> ...]
+│       │   │   │   │       │   ├── group <name>
+│       │   │   │   │       │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │   │       ├── map <name>
+│       │   │   │   │       ├── match-group [not] <name>
+│       │   │   │   │       ├── modify
+│       │   │   │   │       │   ├── connection-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │   │       │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │   │       │   └── tcp-mss <clamp-to-pmtu|1-65535>
+│       │   │   │   │       ├── nftrace
+│       │   │   │   │       ├── outbound-interface [not] <name|prefix*>
+│       │   │   │   │       ├── outbound-interface-group [not] <name>
+│       │   │   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │   │       │                                  geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │   │       │                                  ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │   │       │                                  ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │   │       │                                  macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │   │       │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │   │       │                                  vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │       ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │   │       ├── packet-length [not] <bytes|start-end>
+│       │   │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │   │       ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │   │       ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │       │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │       │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │   │       │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │   │       │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │   │       │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │   │       │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │   │       ├── quota
+│       │   │   │   │       │   ├── bytes <bytes>
+│       │   │   │   │       │   ├── group <name>
+│       │   │   │   │       │   ├── over
+│       │   │   │   │       │   └── until
+│       │   │   │   │       ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │   │       │                    host-unreachable|tcp-reset>
+│       │   │   │   │       ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │       ├── source-mac-group [not] <name>
+│       │   │   │   │       ├── source-port [not] <1-65535|start-end>
+│       │   │   │   │       ├── source-port-group [not] <name>
+│       │   │   │   │       ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │   │       │                    [and [not] <value> ...]
+│       │   │   │   │       └── tcp-mss [not] <0-65535|start-end>
+│       │   │   │   └── raw
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-port|destination-port|protocol|
+│       │   │   │           │   │   │        inbound-interface|outbound-interface|
+│       │   │   │           │   │   │        inbound-link-group|outbound-link-group|source-mac|
+│       │   │   │           │   │   │        destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │   │        [and <value> ...]
+│       │   │   │           │   │   └── size <1-4294967295>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── fib
+│       │   │   │           │   ├── lookup
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── inbound-interface
+│       │   │   │           │   │   ├── outbound-interface
+│       │   │   │           │   │   ├── packet-mark
+│       │   │   │           │   │   └── source-address
+│       │   │   │           │   └── result
+│       │   │   │           │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │           │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │           │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── modify
+│       │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   └── tcp-mss <clamp-to-pmtu|1-65535>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── notrack
+│       │   │   │           ├── outbound-interface [not] <name|prefix*>
+│       │   │   │           ├── outbound-interface-group [not] <name>
+│       │   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                  geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                  ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                  ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                  macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                  vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           └── tcp-mss [not] <0-65535|start-end>
+│       │   │   ├── prerouting
+│       │   │   │   └── raw
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-port|destination-port|protocol|
+│       │   │   │           │   │   │        inbound-interface|outbound-interface|
+│       │   │   │           │   │   │        inbound-link-group|outbound-link-group|source-mac|
+│       │   │   │           │   │   │        destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │   │        [and <value> ...]
+│       │   │   │           │   │   └── size <1-4294967295>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── fib
+│       │   │   │           │   ├── lookup
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── inbound-interface
+│       │   │   │           │   │   ├── outbound-interface
+│       │   │   │           │   │   ├── packet-mark
+│       │   │   │           │   │   └── source-address
+│       │   │   │           │   └── result
+│       │   │   │           │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │           │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │           │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-port|destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── modify
+│       │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   └── tcp-mss <1-65535>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── notrack
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           └── tcp-mss [not] <0-65535|start-end>
+│       │   │   └── source-validation
+│       │   │       ├── default <strict|loose|disabled>
+│       │   │       └── interface <name>
+│       │   │           └── mode <strict|loose|disabled>
+│       │   ├── inherit-from-default-namespace
+│       │   ├── ipv4
+│       │   │   ├── forward
+│       │   │   │   └── filter
+│       │   │   │       ├── default-action <accept|drop|reject>
+│       │   │   │       ├── default-log
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return|offload>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address <name>
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   ├── source-address <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── family [not] <ipv4|ipv6|family>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── destination-prefix-length <length>
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │   │        outbound-interface|inbound-link-group|
+│       │   │   │           │   │   │        outbound-link-group|source-mac|destination-mac|
+│       │   │   │           │   │   │        packet-mark|connection-mark> [and <value> ...]
+│       │   │   │           │   │   ├── size <1-4294967295>
+│       │   │   │           │   │   └── source-prefix-length <length>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── timeout-group <name>
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-address [not] <x.x.x.x[/x]>
+│       │   │   │           │   └── mask <x.x.x.x>
+│       │   │   │           ├── destination-address-group [not] <name>
+│       │   │   │           ├── destination-domain-group [not] <name>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── dscp [not] <0-63|start-end>
+│       │   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           ├── fib
+│       │   │   │           │   ├── lookup
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── inbound-interface
+│       │   │   │           │   │   ├── outbound-interface
+│       │   │   │           │   │   ├── packet-mark
+│       │   │   │           │   │   └── source-address
+│       │   │   │           │   └── result
+│       │   │   │           │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │           │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │           │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │           ├── icmp-code [not] <0-255>
+│       │   │   │           ├── icmp-group [not] <name>
+│       │   │   │           ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|
+│       │   │   │           │                    redirect|echo-request|router-advertisement|
+│       │   │   │           │                    router-solicitation|time-exceeded|
+│       │   │   │           │                    parameter-problem|timestamp-request|
+│       │   │   │           │                    timestamp-reply|info-request|info-reply|
+│       │   │   │           │                    address-mask-request|address-mask-reply>
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── ip-option
+│       │   │   │           │   ├── loose-source-route <exists|missing>
+│       │   │   │           │   ├── record-route <exists|missing>
+│       │   │   │           │   ├── router-alert <exists|missing>
+│       │   │   │           │   └── strict-source-route <exists|missing>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── destination-prefix-length <length>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   ├── source-prefix-length <length>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── modify
+│       │   │   │           │   ├── connection-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── dscp <be|le|cs0|cs1|cs2|cs3|cs4|cs5|cs6|cs7|af11|af12|af13|af21|
+│       │   │   │           │   │         af22|af23|af31|af32|af33|af41|af42|af43|va|ef|0-63>
+│       │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── tcp-mss <clamp-to-pmtu|1-65535>
+│       │   │   │           │   └── ttl <0-255>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── offload-target <name>
+│       │   │   │           ├── outbound-interface [not] <name|prefix*>
+│       │   │   │           ├── outbound-interface-group [not] <name>
+│       │   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                  geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                  ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                  ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                  macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                  vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset|net-unreachable|
+│       │   │   │           │                    prot-unreachable|frag-needed|net-prohibited|
+│       │   │   │           │                    host-prohibited>
+│       │   │   │           ├── source-address [not] <x.x.x.x[/x]>
+│       │   │   │           │   └── mask <x.x.x.x>
+│       │   │   │           ├── source-address-group [not] <name>
+│       │   │   │           ├── source-domain-group [not] <name>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           └── ttl
+│       │   │   │               ├── eq [not] <0-255>
+│       │   │   │               ├── gt <0-255>
+│       │   │   │               └── lt <0-255>
+│       │   │   ├── ingress
+│       │   │   │   └── filter
+│       │   │   │       ├── default-action <accept|drop|reject>
+│       │   │   │       ├── default-log
+│       │   │   │       ├── interface <name>
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address <name>
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   ├── source-address <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-address [not] <x.x.x.x[/x]>
+│       │   │   │           │   └── mask <x.x.x.x>
+│       │   │   │           ├── destination-address-group [not] <name>
+│       │   │   │           ├── destination-domain-group [not] <name>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── dscp [not] <0-63|start-end>
+│       │   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           ├── fragment
+│       │   │   │           │   ├── dont-fragment <set|clear>
+│       │   │   │           │   ├── more-fragments <set|clear>
+│       │   │   │           │   └── offset
+│       │   │   │           │       ├── eq [not] <0-8191>
+│       │   │   │           │       ├── gt <0-8191>
+│       │   │   │           │       └── lt <0-8191>
+│       │   │   │           ├── icmp-code [not] <0-255>
+│       │   │   │           ├── icmp-group [not] <name>
+│       │   │   │           ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|
+│       │   │   │           │                    redirect|echo-request|router-advertisement|
+│       │   │   │           │                    router-solicitation|time-exceeded|
+│       │   │   │           │                    parameter-problem|timestamp-request|
+│       │   │   │           │                    timestamp-reply|info-request|info-reply|
+│       │   │   │           │                    address-mask-request|address-mask-reply>
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── ip-option
+│       │   │   │           │   ├── loose-source-route <exists|missing>
+│       │   │   │           │   ├── record-route <exists|missing>
+│       │   │   │           │   ├── router-alert <exists|missing>
+│       │   │   │           │   └── strict-source-route <exists|missing>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── destination-prefix-length <length>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        inbound-link-group|source-mac|destination-mac|packet-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   ├── source-prefix-length <length>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── notrack
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset|net-unreachable|
+│       │   │   │           │                    prot-unreachable|frag-needed|net-prohibited|
+│       │   │   │           │                    host-prohibited>
+│       │   │   │           ├── source-address [not] <x.x.x.x[/x]>
+│       │   │   │           │   └── mask <x.x.x.x>
+│       │   │   │           ├── source-address-group [not] <name>
+│       │   │   │           ├── source-domain-group [not] <name>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           ├── ttl
+│       │   │   │           │   ├── eq [not] <0-255>
+│       │   │   │           │   ├── gt <0-255>
+│       │   │   │           │   └── lt <0-255>
+│       │   │   │           └── vlan
+│       │   │   │               ├── ether-type [not] <ether-type>
+│       │   │   │               ├── id <0-4095>
+│       │   │   │               └── priority <0-7>
+│       │   │   ├── input
+│       │   │   │   └── filter
+│       │   │   │       ├── default-action <accept|drop|reject>
+│       │   │   │       ├── default-log
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address <name>
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   ├── source-address <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── family [not] <ipv4|ipv6|family>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── destination-prefix-length <length>
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │   │        outbound-interface|inbound-link-group|
+│       │   │   │           │   │   │        outbound-link-group|source-mac|destination-mac|
+│       │   │   │           │   │   │        packet-mark|connection-mark> [and <value> ...]
+│       │   │   │           │   │   ├── size <1-4294967295>
+│       │   │   │           │   │   └── source-prefix-length <length>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── timeout-group <name>
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-address [not] <x.x.x.x[/x]>
+│       │   │   │           │   └── mask <x.x.x.x>
+│       │   │   │           ├── destination-address-group [not] <name>
+│       │   │   │           ├── destination-domain-group [not] <name>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── dscp [not] <0-63|start-end>
+│       │   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           ├── fib
+│       │   │   │           │   ├── lookup
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── inbound-interface
+│       │   │   │           │   │   ├── outbound-interface
+│       │   │   │           │   │   ├── packet-mark
+│       │   │   │           │   │   └── source-address
+│       │   │   │           │   └── result
+│       │   │   │           │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │           │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │           │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │           ├── icmp-code [not] <0-255>
+│       │   │   │           ├── icmp-group [not] <name>
+│       │   │   │           ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|
+│       │   │   │           │                    redirect|echo-request|router-advertisement|
+│       │   │   │           │                    router-solicitation|time-exceeded|
+│       │   │   │           │                    parameter-problem|timestamp-request|
+│       │   │   │           │                    timestamp-reply|info-request|info-reply|
+│       │   │   │           │                    address-mask-request|address-mask-reply>
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── ip-option
+│       │   │   │           │   ├── loose-source-route <exists|missing>
+│       │   │   │           │   ├── record-route <exists|missing>
+│       │   │   │           │   ├── router-alert <exists|missing>
+│       │   │   │           │   └── strict-source-route <exists|missing>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── destination-prefix-length <length>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   ├── source-prefix-length <length>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── modify
+│       │   │   │           │   ├── connection-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── dscp <be|le|cs0|cs1|cs2|cs3|cs4|cs5|cs6|cs7|af11|af12|af13|af21|
+│       │   │   │           │   │         af22|af23|af31|af32|af33|af41|af42|af43|va|ef|0-63>
+│       │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── tcp-mss <1-65535>
+│       │   │   │           │   └── ttl <0-255>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── outbound-interface [not] <name|prefix*>
+│       │   │   │           ├── outbound-interface-group [not] <name>
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset|net-unreachable|
+│       │   │   │           │                    prot-unreachable|frag-needed|net-prohibited|
+│       │   │   │           │                    host-prohibited>
+│       │   │   │           ├── source-address [not] <x.x.x.x[/x]>
+│       │   │   │           │   └── mask <x.x.x.x>
+│       │   │   │           ├── source-address-group [not] <name>
+│       │   │   │           ├── source-domain-group [not] <name>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           └── ttl
+│       │   │   │               ├── eq [not] <0-255>
+│       │   │   │               ├── gt <0-255>
+│       │   │   │               └── lt <0-255>
+│       │   │   ├── name <name>
+│       │   │   │   ├── default-action <accept|drop|reject>
+│       │   │   │   ├── default-log
+│       │   │   │   └── rule <1-999999>
+│       │   │   │       ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │       ├── add-to-group
+│       │   │   │       │   ├── destination-address <name>
+│       │   │   │       │   ├── match-group <name>
+│       │   │   │       │   ├── source-address <name>
+│       │   │   │       │   └── timeout <duration>
+│       │   │   │       ├── connection
+│       │   │   │       │   ├── direction [not] <original|reply|direction>
+│       │   │   │       │   ├── expiration
+│       │   │   │       │   │   ├── eq [not] <duration>
+│       │   │   │       │   │   ├── gt <duration>
+│       │   │   │       │   │   └── lt <duration>
+│       │   │   │       │   ├── family [not] <ipv4|ipv6|family>
+│       │   │   │       │   ├── helper [not] <name>
+│       │   │   │       │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │       │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │       │   ├── limit
+│       │   │   │       │   │   ├── destination-prefix-length <length>
+│       │   │   │       │   │   ├── over <0-4294967295>
+│       │   │   │       │   │   ├── per <source-address|destination-address|source-port|
+│       │   │   │       │   │   │        destination-port|protocol|inbound-interface|
+│       │   │   │       │   │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │       │   │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │       │   │   │        [and <value> ...]
+│       │   │   │       │   │   ├── size <1-4294967295>
+│       │   │   │       │   │   └── source-prefix-length <length>
+│       │   │   │       │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │       │   ├── original
+│       │   │   │       │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── bytes
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── destination-address [not] <address>
+│       │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │       │   │   ├── packets
+│       │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │       │   │   │   └── lt <packets>
+│       │   │   │       │   │   ├── source-address [not] <address>
+│       │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │       │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │   │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │   │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │       │   │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │       │   │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │       │   │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │       │   │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │       │   ├── reply
+│       │   │   │       │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── bytes
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── destination-address [not] <address>
+│       │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │       │   │   ├── packets
+│       │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │       │   │   │   └── lt <packets>
+│       │   │   │       │   │   ├── source-address [not] <address>
+│       │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │       │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │       │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │       │   │                 seq-adjust|snat-done|dnat-done|dying|fixed-timeout|
+│       │   │   │       │   │                 helper|offload|flag> [and <value> ...]
+│       │   │   │       │   ├── timeout-group <name>
+│       │   │   │       │   ├── total
+│       │   │   │       │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── bytes
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   └── packets
+│       │   │   │       │   │       ├── eq [not] <packets>
+│       │   │   │       │   │       ├── gt <packets>
+│       │   │   │       │   │       └── lt <packets>
+│       │   │   │       │   └── zone [not] <0-65535|start-end>
+│       │   │   │       ├── counter
+│       │   │   │       │   └── group <name>
+│       │   │   │       ├── description <text>
+│       │   │   │       ├── destination-address [not] <x.x.x.x[/x]>
+│       │   │   │       │   └── mask <x.x.x.x>
+│       │   │   │       ├── destination-address-group [not] <name>
+│       │   │   │       ├── destination-domain-group [not] <name>
+│       │   │   │       ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │       ├── destination-mac-group [not] <name>
+│       │   │   │       ├── destination-port [not] <1-65535|start-end>
+│       │   │   │       ├── destination-port-group [not] <name>
+│       │   │   │       ├── disable
+│       │   │   │       ├── dscp [not] <0-63|start-end>
+│       │   │   │       ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │       ├── fib
+│       │   │   │       │   ├── lookup
+│       │   │   │       │   │   ├── destination-address
+│       │   │   │       │   │   ├── inbound-interface
+│       │   │   │       │   │   ├── outbound-interface
+│       │   │   │       │   │   ├── packet-mark
+│       │   │   │       │   │   └── source-address
+│       │   │   │       │   └── result
+│       │   │   │       │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │       │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │       │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │       ├── fragment
+│       │   │   │       │   ├── dont-fragment <set|clear>
+│       │   │   │       │   ├── more-fragments <set|clear>
+│       │   │   │       │   └── offset
+│       │   │   │       │       ├── eq [not] <0-8191>
+│       │   │   │       │       ├── gt <0-8191>
+│       │   │   │       │       └── lt <0-8191>
+│       │   │   │       ├── icmp-code [not] <0-255>
+│       │   │   │       ├── icmp-group [not] <name>
+│       │   │   │       ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|
+│       │   │   │       │                    redirect|echo-request|router-advertisement|
+│       │   │   │       │                    router-solicitation|time-exceeded|parameter-problem|
+│       │   │   │       │                    timestamp-request|timestamp-reply|info-request|
+│       │   │   │       │                    info-reply|address-mask-request|address-mask-reply>
+│       │   │   │       ├── inbound-interface [not] <name|prefix*>
+│       │   │   │       ├── inbound-interface-group [not] <name>
+│       │   │   │       ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │       │                                 geneve|gre|gretap|gtp|hsr|ifb|ip6erspan|
+│       │   │   │       │                                 ip6gre|ip6gretap|ip6tnl|ipip|ipoib|ipvlan|
+│       │   │   │       │                                 ipvtap|lowpan|macsec|macvlan|macvtap|
+│       │   │   │       │                                 nlmon|ppp|sit|team|tun|vcan|veth|vlan|vrf|
+│       │   │   │       │                                 vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│       │   │   │       │                                 xfrm>
+│       │   │   │       ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │       ├── ip-option
+│       │   │   │       │   ├── loose-source-route <exists|missing>
+│       │   │   │       │   ├── record-route <exists|missing>
+│       │   │   │       │   ├── router-alert <exists|missing>
+│       │   │   │       │   └── strict-source-route <exists|missing>
+│       │   │   │       ├── jump-target <name>
+│       │   │   │       ├── last-used
+│       │   │   │       ├── limit
+│       │   │   │       │   ├── burst
+│       │   │   │       │   │   ├── bytes <bytes>
+│       │   │   │       │   │   └── packets <packets>
+│       │   │   │       │   ├── destination-prefix-length <length>
+│       │   │   │       │   ├── group <name>
+│       │   │   │       │   ├── over
+│       │   │   │       │   ├── per <source-address|destination-address|source-port|
+│       │   │   │       │   │        destination-port|protocol|inbound-interface|outbound-interface|
+│       │   │   │       │   │        inbound-link-group|outbound-link-group|source-mac|
+│       │   │   │       │   │        destination-mac|packet-mark|connection-mark> [and <value> ...]
+│       │   │   │       │   ├── rate
+│       │   │   │       │   │   ├── bytes <rate>
+│       │   │   │       │   │   └── packets <rate>
+│       │   │   │       │   ├── size <1-4294967295>
+│       │   │   │       │   ├── source-prefix-length <length>
+│       │   │   │       │   └── timeout <duration>
+│       │   │   │       ├── log
+│       │   │   │       │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │       │   │          [and <value> ...]
+│       │   │   │       │   ├── group <name>
+│       │   │   │       │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │       ├── map <name>
+│       │   │   │       ├── match-group [not] <name>
+│       │   │   │       ├── modify
+│       │   │   │       │   ├── connection-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │       │   ├── dscp <be|le|cs0|cs1|cs2|cs3|cs4|cs5|cs6|cs7|af11|af12|af13|af21|
+│       │   │   │       │   │         af22|af23|af31|af32|af33|af41|af42|af43|va|ef|0-63>
+│       │   │   │       │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │       │   ├── tcp-mss <clamp-to-pmtu|1-65535>
+│       │   │   │       │   └── ttl <0-255>
+│       │   │   │       ├── nftrace
+│       │   │   │       ├── outbound-interface [not] <name|prefix*>
+│       │   │   │       ├── outbound-interface-group [not] <name>
+│       │   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │       │                                  geneve|gre|gretap|gtp|hsr|ifb|ip6erspan|
+│       │   │   │       │                                  ip6gre|ip6gretap|ip6tnl|ipip|ipoib|
+│       │   │   │       │                                  ipvlan|ipvtap|lowpan|macsec|macvlan|
+│       │   │   │       │                                  macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│       │   │   │       │                                  vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|
+│       │   │   │       │                                  wireguard|xfrm>
+│       │   │   │       ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │       ├── packet-length [not] <bytes|start-end>
+│       │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │       ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │       ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │       │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │       │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|
+│       │   │   │       │                   fc|mobility-header|udplite|mpls-in-ip|manet|hip|shim6|
+│       │   │   │       │                   wesp|rohc|ethernet>
+│       │   │   │       ├── quota
+│       │   │   │       │   ├── bytes <bytes>
+│       │   │   │       │   ├── group <name>
+│       │   │   │       │   ├── over
+│       │   │   │       │   └── until
+│       │   │   │       ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │       │                    host-unreachable|tcp-reset|net-unreachable|
+│       │   │   │       │                    prot-unreachable|frag-needed|net-prohibited|
+│       │   │   │       │                    host-prohibited>
+│       │   │   │       ├── source-address [not] <x.x.x.x[/x]>
+│       │   │   │       │   └── mask <x.x.x.x>
+│       │   │   │       ├── source-address-group [not] <name>
+│       │   │   │       ├── source-domain-group [not] <name>
+│       │   │   │       ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │       ├── source-mac-group [not] <name>
+│       │   │   │       ├── source-port [not] <1-65535|start-end>
+│       │   │   │       ├── source-port-group [not] <name>
+│       │   │   │       ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │       │                    [and [not] <value> ...]
+│       │   │   │       ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │       ├── ttl
+│       │   │   │       │   ├── eq [not] <0-255>
+│       │   │   │       │   ├── gt <0-255>
+│       │   │   │       │   └── lt <0-255>
+│       │   │   │       └── vlan
+│       │   │   │           ├── ether-type [not] <ether-type>
+│       │   │   │           ├── id <0-4095>
+│       │   │   │           └── priority <0-7>
+│       │   │   ├── output
+│       │   │   │   ├── filter
+│       │   │   │   │   ├── default-action <accept|drop|reject>
+│       │   │   │   │   ├── default-log
+│       │   │   │   │   └── rule <1-999999>
+│       │   │   │   │       ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │   │       ├── add-to-group
+│       │   │   │   │       │   ├── destination-address <name>
+│       │   │   │   │       │   ├── match-group <name>
+│       │   │   │   │       │   ├── source-address <name>
+│       │   │   │   │       │   └── timeout <duration>
+│       │   │   │   │       ├── connection
+│       │   │   │   │       │   ├── direction [not] <original|reply|direction>
+│       │   │   │   │       │   ├── expiration
+│       │   │   │   │       │   │   ├── eq [not] <duration>
+│       │   │   │   │       │   │   ├── gt <duration>
+│       │   │   │   │       │   │   └── lt <duration>
+│       │   │   │   │       │   ├── family [not] <ipv4|ipv6|family>
+│       │   │   │   │       │   ├── helper [not] <name>
+│       │   │   │   │       │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │   │       │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │   │       │   ├── limit
+│       │   │   │   │       │   │   ├── destination-prefix-length <length>
+│       │   │   │   │       │   │   ├── over <0-4294967295>
+│       │   │   │   │       │   │   ├── per <source-address|destination-address|source-port|
+│       │   │   │   │       │   │   │        destination-port|protocol|inbound-interface|
+│       │   │   │   │       │   │   │        outbound-interface|inbound-link-group|
+│       │   │   │   │       │   │   │        outbound-link-group|source-mac|destination-mac|
+│       │   │   │   │       │   │   │        packet-mark|connection-mark> [and <value> ...]
+│       │   │   │   │       │   │   ├── size <1-4294967295>
+│       │   │   │   │       │   │   └── source-prefix-length <length>
+│       │   │   │   │       │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │   │       │   ├── original
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── destination-address [not] <address>
+│       │   │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │   │       │   │   ├── packets
+│       │   │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │   │       │   │   │   └── lt <packets>
+│       │   │   │   │       │   │   ├── source-address [not] <address>
+│       │   │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │   │       │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │   │       │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │   │       │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │   │       │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │   │       │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │   │       │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │   │       │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │   │       │   ├── reply
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── destination-address [not] <address>
+│       │   │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │   │       │   │   ├── packets
+│       │   │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │   │       │   │   │   └── lt <packets>
+│       │   │   │   │       │   │   ├── source-address [not] <address>
+│       │   │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │   │       │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │   │       │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │   │       │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │   │       │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │   │       │   │                 [and <value> ...]
+│       │   │   │   │       │   ├── timeout-group <name>
+│       │   │   │   │       │   ├── total
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   └── packets
+│       │   │   │   │       │   │       ├── eq [not] <packets>
+│       │   │   │   │       │   │       ├── gt <packets>
+│       │   │   │   │       │   │       └── lt <packets>
+│       │   │   │   │       │   └── zone [not] <0-65535|start-end>
+│       │   │   │   │       ├── counter
+│       │   │   │   │       │   └── group <name>
+│       │   │   │   │       ├── description <text>
+│       │   │   │   │       ├── destination-address [not] <x.x.x.x[/x]>
+│       │   │   │   │       │   └── mask <x.x.x.x>
+│       │   │   │   │       ├── destination-address-group [not] <name>
+│       │   │   │   │       ├── destination-domain-group [not] <name>
+│       │   │   │   │       ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │       ├── destination-mac-group [not] <name>
+│       │   │   │   │       ├── destination-port [not] <1-65535|start-end>
+│       │   │   │   │       ├── destination-port-group [not] <name>
+│       │   │   │   │       ├── disable
+│       │   │   │   │       ├── dscp [not] <0-63|start-end>
+│       │   │   │   │       ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │   │       ├── fib
+│       │   │   │   │       │   ├── lookup
+│       │   │   │   │       │   │   ├── destination-address
+│       │   │   │   │       │   │   ├── inbound-interface
+│       │   │   │   │       │   │   ├── outbound-interface
+│       │   │   │   │       │   │   ├── packet-mark
+│       │   │   │   │       │   │   └── source-address
+│       │   │   │   │       │   └── result
+│       │   │   │   │       │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │   │       │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │   │       │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │   │       ├── icmp-code [not] <0-255>
+│       │   │   │   │       ├── icmp-group [not] <name>
+│       │   │   │   │       ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|
+│       │   │   │   │       │                    redirect|echo-request|router-advertisement|
+│       │   │   │   │       │                    router-solicitation|time-exceeded|
+│       │   │   │   │       │                    parameter-problem|timestamp-request|
+│       │   │   │   │       │                    timestamp-reply|info-request|info-reply|
+│       │   │   │   │       │                    address-mask-request|address-mask-reply>
+│       │   │   │   │       ├── inbound-interface [not] <name|prefix*>
+│       │   │   │   │       ├── inbound-interface-group [not] <name>
+│       │   │   │   │       ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │   │       ├── ip-option
+│       │   │   │   │       │   ├── loose-source-route <exists|missing>
+│       │   │   │   │       │   ├── record-route <exists|missing>
+│       │   │   │   │       │   ├── router-alert <exists|missing>
+│       │   │   │   │       │   └── strict-source-route <exists|missing>
+│       │   │   │   │       ├── jump-target <name>
+│       │   │   │   │       ├── last-used
+│       │   │   │   │       ├── limit
+│       │   │   │   │       │   ├── burst
+│       │   │   │   │       │   │   ├── bytes <bytes>
+│       │   │   │   │       │   │   └── packets <packets>
+│       │   │   │   │       │   ├── destination-prefix-length <length>
+│       │   │   │   │       │   ├── group <name>
+│       │   │   │   │       │   ├── over
+│       │   │   │   │       │   ├── per <source-address|destination-address|source-port|
+│       │   │   │   │       │   │        destination-port|protocol|inbound-interface|
+│       │   │   │   │       │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │   │       │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │   │       │   │        [and <value> ...]
+│       │   │   │   │       │   ├── rate
+│       │   │   │   │       │   │   ├── bytes <rate>
+│       │   │   │   │       │   │   └── packets <rate>
+│       │   │   │   │       │   ├── size <1-4294967295>
+│       │   │   │   │       │   ├── source-prefix-length <length>
+│       │   │   │   │       │   └── timeout <duration>
+│       │   │   │   │       ├── log
+│       │   │   │   │       │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │   │       │   │          [and <value> ...]
+│       │   │   │   │       │   ├── group <name>
+│       │   │   │   │       │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │   │       ├── map <name>
+│       │   │   │   │       ├── match-group [not] <name>
+│       │   │   │   │       ├── modify
+│       │   │   │   │       │   ├── connection-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │   │       │   ├── dscp <be|le|cs0|cs1|cs2|cs3|cs4|cs5|cs6|cs7|af11|af12|af13|af21|
+│       │   │   │   │       │   │         af22|af23|af31|af32|af33|af41|af42|af43|va|ef|0-63>
+│       │   │   │   │       │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │   │       │   ├── tcp-mss <clamp-to-pmtu|1-65535>
+│       │   │   │   │       │   └── ttl <0-255>
+│       │   │   │   │       ├── nftrace
+│       │   │   │   │       ├── outbound-interface [not] <name|prefix*>
+│       │   │   │   │       ├── outbound-interface-group [not] <name>
+│       │   │   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │   │       │                                  geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │   │       │                                  ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │   │       │                                  ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │   │       │                                  macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │   │       │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │   │       │                                  vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │       ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │   │       ├── packet-length [not] <bytes|start-end>
+│       │   │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │   │       ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │   │       ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │       │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │       │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │   │       │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │   │       │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │   │       │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │   │       │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │   │       ├── quota
+│       │   │   │   │       │   ├── bytes <bytes>
+│       │   │   │   │       │   ├── group <name>
+│       │   │   │   │       │   ├── over
+│       │   │   │   │       │   └── until
+│       │   │   │   │       ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │   │       │                    host-unreachable|tcp-reset|net-unreachable|
+│       │   │   │   │       │                    prot-unreachable|frag-needed|net-prohibited|
+│       │   │   │   │       │                    host-prohibited>
+│       │   │   │   │       ├── source-address [not] <x.x.x.x[/x]>
+│       │   │   │   │       │   └── mask <x.x.x.x>
+│       │   │   │   │       ├── source-address-group [not] <name>
+│       │   │   │   │       ├── source-domain-group [not] <name>
+│       │   │   │   │       ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │       ├── source-mac-group [not] <name>
+│       │   │   │   │       ├── source-port [not] <1-65535|start-end>
+│       │   │   │   │       ├── source-port-group [not] <name>
+│       │   │   │   │       ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │   │       │                    [and [not] <value> ...]
+│       │   │   │   │       ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │   │       └── ttl
+│       │   │   │   │           ├── eq [not] <0-255>
+│       │   │   │   │           ├── gt <0-255>
+│       │   │   │   │           └── lt <0-255>
+│       │   │   │   └── raw
+│       │   │   │       ├── default-action <accept|drop|reject>
+│       │   │   │       ├── default-log
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address <name>
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   ├── source-address <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── family [not] <ipv4|ipv6|family>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── destination-prefix-length <length>
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │   │        outbound-interface|inbound-link-group|
+│       │   │   │           │   │   │        outbound-link-group|source-mac|destination-mac|
+│       │   │   │           │   │   │        packet-mark|connection-mark> [and <value> ...]
+│       │   │   │           │   │   ├── size <1-4294967295>
+│       │   │   │           │   │   └── source-prefix-length <length>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-address [not] <x.x.x.x[/x]>
+│       │   │   │           │   └── mask <x.x.x.x>
+│       │   │   │           ├── destination-address-group [not] <name>
+│       │   │   │           ├── destination-domain-group [not] <name>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── dscp [not] <0-63|start-end>
+│       │   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           ├── fib
+│       │   │   │           │   ├── lookup
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── inbound-interface
+│       │   │   │           │   │   ├── outbound-interface
+│       │   │   │           │   │   ├── packet-mark
+│       │   │   │           │   │   └── source-address
+│       │   │   │           │   └── result
+│       │   │   │           │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │           │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │           │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │           ├── icmp-code [not] <0-255>
+│       │   │   │           ├── icmp-group [not] <name>
+│       │   │   │           ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|
+│       │   │   │           │                    redirect|echo-request|router-advertisement|
+│       │   │   │           │                    router-solicitation|time-exceeded|
+│       │   │   │           │                    parameter-problem|timestamp-request|
+│       │   │   │           │                    timestamp-reply|info-request|info-reply|
+│       │   │   │           │                    address-mask-request|address-mask-reply>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── ip-option
+│       │   │   │           │   ├── loose-source-route <exists|missing>
+│       │   │   │           │   ├── record-route <exists|missing>
+│       │   │   │           │   ├── router-alert <exists|missing>
+│       │   │   │           │   └── strict-source-route <exists|missing>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── destination-prefix-length <length>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   ├── source-prefix-length <length>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── modify
+│       │   │   │           │   ├── dscp <be|le|cs0|cs1|cs2|cs3|cs4|cs5|cs6|cs7|af11|af12|af13|af21|
+│       │   │   │           │   │         af22|af23|af31|af32|af33|af41|af42|af43|va|ef|0-63>
+│       │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── tcp-mss <clamp-to-pmtu|1-65535>
+│       │   │   │           │   └── ttl <0-255>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── notrack
+│       │   │   │           ├── outbound-interface [not] <name|prefix*>
+│       │   │   │           ├── outbound-interface-group [not] <name>
+│       │   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                  geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                  ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                  ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                  macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                  vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset|net-unreachable|
+│       │   │   │           │                    prot-unreachable|frag-needed|net-prohibited|
+│       │   │   │           │                    host-prohibited>
+│       │   │   │           ├── source-address [not] <x.x.x.x[/x]>
+│       │   │   │           │   └── mask <x.x.x.x>
+│       │   │   │           ├── source-address-group [not] <name>
+│       │   │   │           ├── source-domain-group [not] <name>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           └── ttl
+│       │   │   │               ├── eq [not] <0-255>
+│       │   │   │               ├── gt <0-255>
+│       │   │   │               └── lt <0-255>
+│       │   │   ├── prerouting
+│       │   │   │   └── raw
+│       │   │   │       ├── default-action <accept|drop|reject>
+│       │   │   │       ├── default-log
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address <name>
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   ├── source-address <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── family [not] <ipv4|ipv6|family>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── destination-prefix-length <length>
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │   │        outbound-interface|inbound-link-group|
+│       │   │   │           │   │   │        outbound-link-group|source-mac|destination-mac|
+│       │   │   │           │   │   │        packet-mark|connection-mark> [and <value> ...]
+│       │   │   │           │   │   ├── size <1-4294967295>
+│       │   │   │           │   │   └── source-prefix-length <length>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-address [not] <x.x.x.x[/x]>
+│       │   │   │           │   └── mask <x.x.x.x>
+│       │   │   │           ├── destination-address-group [not] <name>
+│       │   │   │           ├── destination-domain-group [not] <name>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── dscp [not] <0-63|start-end>
+│       │   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           ├── fib
+│       │   │   │           │   ├── lookup
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── inbound-interface
+│       │   │   │           │   │   ├── outbound-interface
+│       │   │   │           │   │   ├── packet-mark
+│       │   │   │           │   │   └── source-address
+│       │   │   │           │   └── result
+│       │   │   │           │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │           │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │           │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │           ├── icmp-code [not] <0-255>
+│       │   │   │           ├── icmp-group [not] <name>
+│       │   │   │           ├── icmp-type [not] <echo-reply|destination-unreachable|source-quench|
+│       │   │   │           │                    redirect|echo-request|router-advertisement|
+│       │   │   │           │                    router-solicitation|time-exceeded|
+│       │   │   │           │                    parameter-problem|timestamp-request|
+│       │   │   │           │                    timestamp-reply|info-request|info-reply|
+│       │   │   │           │                    address-mask-request|address-mask-reply>
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── ip-option
+│       │   │   │           │   ├── loose-source-route <exists|missing>
+│       │   │   │           │   ├── record-route <exists|missing>
+│       │   │   │           │   ├── router-alert <exists|missing>
+│       │   │   │           │   └── strict-source-route <exists|missing>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── destination-prefix-length <length>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   ├── source-prefix-length <length>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── modify
+│       │   │   │           │   ├── dscp <be|le|cs0|cs1|cs2|cs3|cs4|cs5|cs6|cs7|af11|af12|af13|af21|
+│       │   │   │           │   │         af22|af23|af31|af32|af33|af41|af42|af43|va|ef|0-63>
+│       │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── tcp-mss <1-65535>
+│       │   │   │           │   └── ttl <0-255>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── notrack
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset|net-unreachable|
+│       │   │   │           │                    prot-unreachable|frag-needed|net-prohibited|
+│       │   │   │           │                    host-prohibited>
+│       │   │   │           ├── source-address [not] <x.x.x.x[/x]>
+│       │   │   │           │   └── mask <x.x.x.x>
+│       │   │   │           ├── source-address-group [not] <name>
+│       │   │   │           ├── source-domain-group [not] <name>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           └── ttl
+│       │   │   │               ├── eq [not] <0-255>
+│       │   │   │               ├── gt <0-255>
+│       │   │   │               └── lt <0-255>
+│       │   │   └── source-validation
+│       │   │       ├── default <strict|loose|disabled>
+│       │   │       └── interface <name>
+│       │   │           └── mode <strict|loose|disabled>
+│       │   ├── ipv6
+│       │   │   ├── forward
+│       │   │   │   └── filter
+│       │   │   │       ├── default-action <accept|drop|reject>
+│       │   │   │       ├── default-log
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return|offload>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address <name>
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   ├── source-address <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── family [not] <ipv4|ipv6|family>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── destination-prefix-length <length>
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │   │        outbound-interface|inbound-link-group|
+│       │   │   │           │   │   │        outbound-link-group|source-mac|destination-mac|
+│       │   │   │           │   │   │        packet-mark|connection-mark> [and <value> ...]
+│       │   │   │           │   │   ├── size <1-4294967295>
+│       │   │   │           │   │   └── source-prefix-length <length>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── timeout-group <name>
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │           │   └── mask <x:x:x:x:x:x>
+│       │   │   │           ├── destination-address-group [not] <name>
+│       │   │   │           ├── destination-domain-group [not] <name>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── dscp [not] <0-63|start-end>
+│       │   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           ├── extension-header
+│       │   │   │           │   ├── destination-options <exists|missing>
+│       │   │   │           │   ├── hop-by-hop <exists|missing>
+│       │   │   │           │   ├── mobility <exists|missing>
+│       │   │   │           │   └── routing <exists|missing>
+│       │   │   │           ├── fib
+│       │   │   │           │   ├── lookup
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── inbound-interface
+│       │   │   │           │   │   ├── outbound-interface
+│       │   │   │           │   │   ├── packet-mark
+│       │   │   │           │   │   └── source-address
+│       │   │   │           │   └── result
+│       │   │   │           │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │           │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │           │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │           ├── icmp-code [not] <0-255>
+│       │   │   │           ├── icmp-group [not] <name>
+│       │   │   │           ├── icmp-type [not] <destination-unreachable|packet-too-big|
+│       │   │   │           │                    time-exceeded|parameter-problem|echo-request|
+│       │   │   │           │                    echo-reply|mld-listener-query|mld-listener-report|
+│       │   │   │           │                    mld-listener-done|mld-listener-reduction|
+│       │   │   │           │                    nd-router-solicit|nd-router-advert|
+│       │   │   │           │                    nd-neighbor-solicit|nd-neighbor-advert|nd-redirect|
+│       │   │   │           │                    router-renumbering|ind-neighbor-solicit|
+│       │   │   │           │                    ind-neighbor-advert|mld2-listener-report>
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── destination-prefix-length <length>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   ├── source-prefix-length <length>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── modify
+│       │   │   │           │   ├── connection-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── dscp <be|le|cs0|cs1|cs2|cs3|cs4|cs5|cs6|cs7|af11|af12|af13|af21|
+│       │   │   │           │   │         af22|af23|af31|af32|af33|af41|af42|af43|va|ef|0-63>
+│       │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── tcp-mss <clamp-to-pmtu|1-65535>
+│       │   │   │           │   └── ttl <0-255>
+│       │   │   │           ├── nd-target-address [not] <ipv6-address/prefix>
+│       │   │   │           ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │                      hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │                      ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │                      skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │                      eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │                      vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │                      mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet|
+│       │   │   │           │                      0-255>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── offload-target <name>
+│       │   │   │           ├── outbound-interface [not] <name|prefix*>
+│       │   │   │           ├── outbound-interface-group [not] <name>
+│       │   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                  geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                  ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                  ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                  macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                  vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset|addr-unreachable|
+│       │   │   │           │                    policy-fail|reject-route>
+│       │   │   │           ├── routing-header-type [not] <0-255>
+│       │   │   │           ├── source-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │           │   └── mask <x:x:x:x:x:x>
+│       │   │   │           ├── source-address-group [not] <name>
+│       │   │   │           ├── source-domain-group [not] <name>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           └── ttl
+│       │   │   │               ├── eq [not] <0-255>
+│       │   │   │               ├── gt <0-255>
+│       │   │   │               └── lt <0-255>
+│       │   │   ├── ingress
+│       │   │   │   └── filter
+│       │   │   │       ├── default-action <accept|drop|reject>
+│       │   │   │       ├── default-log
+│       │   │   │       ├── interface <name>
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address <name>
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   ├── source-address <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │           │   └── mask <x:x:x:x:x:x>
+│       │   │   │           ├── destination-address-group [not] <name>
+│       │   │   │           ├── destination-domain-group [not] <name>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── dscp [not] <0-63|start-end>
+│       │   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           ├── extension-header
+│       │   │   │           │   ├── destination-options <exists|missing>
+│       │   │   │           │   ├── fragment <exists|missing>
+│       │   │   │           │   ├── hop-by-hop <exists|missing>
+│       │   │   │           │   ├── mobility <exists|missing>
+│       │   │   │           │   └── routing <exists|missing>
+│       │   │   │           ├── fragment
+│       │   │   │           │   ├── more-fragments <set|clear>
+│       │   │   │           │   └── offset
+│       │   │   │           │       ├── eq [not] <0-8191>
+│       │   │   │           │       ├── gt <0-8191>
+│       │   │   │           │       └── lt <0-8191>
+│       │   │   │           ├── icmp-code [not] <0-255>
+│       │   │   │           ├── icmp-group [not] <name>
+│       │   │   │           ├── icmp-type [not] <destination-unreachable|packet-too-big|
+│       │   │   │           │                    time-exceeded|parameter-problem|echo-request|
+│       │   │   │           │                    echo-reply|mld-listener-query|mld-listener-report|
+│       │   │   │           │                    mld-listener-done|mld-listener-reduction|
+│       │   │   │           │                    nd-router-solicit|nd-router-advert|
+│       │   │   │           │                    nd-neighbor-solicit|nd-neighbor-advert|nd-redirect|
+│       │   │   │           │                    router-renumbering|ind-neighbor-solicit|
+│       │   │   │           │                    ind-neighbor-advert|mld2-listener-report>
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── destination-prefix-length <length>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        inbound-link-group|source-mac|destination-mac|packet-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   ├── source-prefix-length <length>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── nd-target-address [not] <ipv6-address/prefix>
+│       │   │   │           ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │                      hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │                      ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │                      skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │                      eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │                      vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │                      mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet|
+│       │   │   │           │                      0-255>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── notrack
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset|addr-unreachable|
+│       │   │   │           │                    policy-fail|reject-route>
+│       │   │   │           ├── routing-header-type [not] <0-255>
+│       │   │   │           ├── source-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │           │   └── mask <x:x:x:x:x:x>
+│       │   │   │           ├── source-address-group [not] <name>
+│       │   │   │           ├── source-domain-group [not] <name>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           ├── ttl
+│       │   │   │           │   ├── eq [not] <0-255>
+│       │   │   │           │   ├── gt <0-255>
+│       │   │   │           │   └── lt <0-255>
+│       │   │   │           └── vlan
+│       │   │   │               ├── ether-type [not] <ether-type>
+│       │   │   │               ├── id <0-4095>
+│       │   │   │               └── priority <0-7>
+│       │   │   ├── input
+│       │   │   │   └── filter
+│       │   │   │       ├── default-action <accept|drop|reject>
+│       │   │   │       ├── default-log
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address <name>
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   ├── source-address <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── family [not] <ipv4|ipv6|family>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── destination-prefix-length <length>
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │   │        outbound-interface|inbound-link-group|
+│       │   │   │           │   │   │        outbound-link-group|source-mac|destination-mac|
+│       │   │   │           │   │   │        packet-mark|connection-mark> [and <value> ...]
+│       │   │   │           │   │   ├── size <1-4294967295>
+│       │   │   │           │   │   └── source-prefix-length <length>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── timeout-group <name>
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │           │   └── mask <x:x:x:x:x:x>
+│       │   │   │           ├── destination-address-group [not] <name>
+│       │   │   │           ├── destination-domain-group [not] <name>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── dscp [not] <0-63|start-end>
+│       │   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           ├── extension-header
+│       │   │   │           │   ├── destination-options <exists|missing>
+│       │   │   │           │   ├── hop-by-hop <exists|missing>
+│       │   │   │           │   ├── mobility <exists|missing>
+│       │   │   │           │   └── routing <exists|missing>
+│       │   │   │           ├── fib
+│       │   │   │           │   ├── lookup
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── inbound-interface
+│       │   │   │           │   │   ├── outbound-interface
+│       │   │   │           │   │   ├── packet-mark
+│       │   │   │           │   │   └── source-address
+│       │   │   │           │   └── result
+│       │   │   │           │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │           │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │           │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │           ├── icmp-code [not] <0-255>
+│       │   │   │           ├── icmp-group [not] <name>
+│       │   │   │           ├── icmp-type [not] <destination-unreachable|packet-too-big|
+│       │   │   │           │                    time-exceeded|parameter-problem|echo-request|
+│       │   │   │           │                    echo-reply|mld-listener-query|mld-listener-report|
+│       │   │   │           │                    mld-listener-done|mld-listener-reduction|
+│       │   │   │           │                    nd-router-solicit|nd-router-advert|
+│       │   │   │           │                    nd-neighbor-solicit|nd-neighbor-advert|nd-redirect|
+│       │   │   │           │                    router-renumbering|ind-neighbor-solicit|
+│       │   │   │           │                    ind-neighbor-advert|mld2-listener-report>
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── destination-prefix-length <length>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   ├── source-prefix-length <length>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── modify
+│       │   │   │           │   ├── connection-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── dscp <be|le|cs0|cs1|cs2|cs3|cs4|cs5|cs6|cs7|af11|af12|af13|af21|
+│       │   │   │           │   │         af22|af23|af31|af32|af33|af41|af42|af43|va|ef|0-63>
+│       │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── tcp-mss <1-65535>
+│       │   │   │           │   └── ttl <0-255>
+│       │   │   │           ├── nd-target-address [not] <ipv6-address/prefix>
+│       │   │   │           ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │                      hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │                      ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │                      skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │                      eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │                      vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │                      mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet|
+│       │   │   │           │                      0-255>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── outbound-interface [not] <name|prefix*>
+│       │   │   │           ├── outbound-interface-group [not] <name>
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset|addr-unreachable|
+│       │   │   │           │                    policy-fail|reject-route>
+│       │   │   │           ├── routing-header-type [not] <0-255>
+│       │   │   │           ├── source-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │           │   └── mask <x:x:x:x:x:x>
+│       │   │   │           ├── source-address-group [not] <name>
+│       │   │   │           ├── source-domain-group [not] <name>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           └── ttl
+│       │   │   │               ├── eq [not] <0-255>
+│       │   │   │               ├── gt <0-255>
+│       │   │   │               └── lt <0-255>
+│       │   │   ├── name <name>
+│       │   │   │   ├── default-action <accept|drop|reject>
+│       │   │   │   ├── default-log
+│       │   │   │   └── rule <1-999999>
+│       │   │   │       ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │       ├── add-to-group
+│       │   │   │       │   ├── destination-address <name>
+│       │   │   │       │   ├── match-group <name>
+│       │   │   │       │   ├── source-address <name>
+│       │   │   │       │   └── timeout <duration>
+│       │   │   │       ├── connection
+│       │   │   │       │   ├── direction [not] <original|reply|direction>
+│       │   │   │       │   ├── expiration
+│       │   │   │       │   │   ├── eq [not] <duration>
+│       │   │   │       │   │   ├── gt <duration>
+│       │   │   │       │   │   └── lt <duration>
+│       │   │   │       │   ├── family [not] <ipv4|ipv6|family>
+│       │   │   │       │   ├── helper [not] <name>
+│       │   │   │       │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │       │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │       │   ├── limit
+│       │   │   │       │   │   ├── destination-prefix-length <length>
+│       │   │   │       │   │   ├── over <0-4294967295>
+│       │   │   │       │   │   ├── per <source-address|destination-address|source-port|
+│       │   │   │       │   │   │        destination-port|protocol|inbound-interface|
+│       │   │   │       │   │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │       │   │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │       │   │   │        [and <value> ...]
+│       │   │   │       │   │   ├── size <1-4294967295>
+│       │   │   │       │   │   └── source-prefix-length <length>
+│       │   │   │       │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │       │   ├── original
+│       │   │   │       │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── bytes
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── destination-address [not] <address>
+│       │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │       │   │   ├── packets
+│       │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │       │   │   │   └── lt <packets>
+│       │   │   │       │   │   ├── source-address [not] <address>
+│       │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │       │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │   │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │   │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │       │   │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │       │   │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │       │   │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │       │   │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │       │   ├── reply
+│       │   │   │       │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── bytes
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── destination-address [not] <address>
+│       │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │       │   │   ├── packets
+│       │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │       │   │   │   └── lt <packets>
+│       │   │   │       │   │   ├── source-address [not] <address>
+│       │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │       │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │       │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │       │   │                 seq-adjust|snat-done|dnat-done|dying|fixed-timeout|
+│       │   │   │       │   │                 helper|offload|flag> [and <value> ...]
+│       │   │   │       │   ├── timeout-group <name>
+│       │   │   │       │   ├── total
+│       │   │   │       │   │   ├── average-packet-size
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   ├── bytes
+│       │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │       │   │   └── packets
+│       │   │   │       │   │       ├── eq [not] <packets>
+│       │   │   │       │   │       ├── gt <packets>
+│       │   │   │       │   │       └── lt <packets>
+│       │   │   │       │   └── zone [not] <0-65535|start-end>
+│       │   │   │       ├── counter
+│       │   │   │       │   └── group <name>
+│       │   │   │       ├── description <text>
+│       │   │   │       ├── destination-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │       │   └── mask <x:x:x:x:x:x>
+│       │   │   │       ├── destination-address-group [not] <name>
+│       │   │   │       ├── destination-domain-group [not] <name>
+│       │   │   │       ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │       ├── destination-mac-group [not] <name>
+│       │   │   │       ├── destination-port [not] <1-65535|start-end>
+│       │   │   │       ├── destination-port-group [not] <name>
+│       │   │   │       ├── disable
+│       │   │   │       ├── dscp [not] <0-63|start-end>
+│       │   │   │       ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │       ├── extension-header
+│       │   │   │       │   ├── destination-options <exists|missing>
+│       │   │   │       │   ├── fragment <exists|missing>
+│       │   │   │       │   ├── hop-by-hop <exists|missing>
+│       │   │   │       │   ├── mobility <exists|missing>
+│       │   │   │       │   └── routing <exists|missing>
+│       │   │   │       ├── fib
+│       │   │   │       │   ├── lookup
+│       │   │   │       │   │   ├── destination-address
+│       │   │   │       │   │   ├── inbound-interface
+│       │   │   │       │   │   ├── outbound-interface
+│       │   │   │       │   │   ├── packet-mark
+│       │   │   │       │   │   └── source-address
+│       │   │   │       │   └── result
+│       │   │   │       │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │       │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │       │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │       ├── fragment
+│       │   │   │       │   ├── more-fragments <set|clear>
+│       │   │   │       │   └── offset
+│       │   │   │       │       ├── eq [not] <0-8191>
+│       │   │   │       │       ├── gt <0-8191>
+│       │   │   │       │       └── lt <0-8191>
+│       │   │   │       ├── icmp-code [not] <0-255>
+│       │   │   │       ├── icmp-group [not] <name>
+│       │   │   │       ├── icmp-type [not] <destination-unreachable|packet-too-big|time-exceeded|
+│       │   │   │       │                    parameter-problem|echo-request|echo-reply|
+│       │   │   │       │                    mld-listener-query|mld-listener-report|
+│       │   │   │       │                    mld-listener-done|mld-listener-reduction|
+│       │   │   │       │                    nd-router-solicit|nd-router-advert|nd-neighbor-solicit|
+│       │   │   │       │                    nd-neighbor-advert|nd-redirect|router-renumbering|
+│       │   │   │       │                    ind-neighbor-solicit|ind-neighbor-advert|
+│       │   │   │       │                    mld2-listener-report>
+│       │   │   │       ├── inbound-interface [not] <name|prefix*>
+│       │   │   │       ├── inbound-interface-group [not] <name>
+│       │   │   │       ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │       │                                 geneve|gre|gretap|gtp|hsr|ifb|ip6erspan|
+│       │   │   │       │                                 ip6gre|ip6gretap|ip6tnl|ipip|ipoib|ipvlan|
+│       │   │   │       │                                 ipvtap|lowpan|macsec|macvlan|macvtap|
+│       │   │   │       │                                 nlmon|ppp|sit|team|tun|vcan|veth|vlan|vrf|
+│       │   │   │       │                                 vsockmon|vti|vti6|vxcan|vxlan|wireguard|
+│       │   │   │       │                                 xfrm>
+│       │   │   │       ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │       ├── jump-target <name>
+│       │   │   │       ├── last-used
+│       │   │   │       ├── limit
+│       │   │   │       │   ├── burst
+│       │   │   │       │   │   ├── bytes <bytes>
+│       │   │   │       │   │   └── packets <packets>
+│       │   │   │       │   ├── destination-prefix-length <length>
+│       │   │   │       │   ├── group <name>
+│       │   │   │       │   ├── over
+│       │   │   │       │   ├── per <source-address|destination-address|source-port|
+│       │   │   │       │   │        destination-port|protocol|inbound-interface|outbound-interface|
+│       │   │   │       │   │        inbound-link-group|outbound-link-group|source-mac|
+│       │   │   │       │   │        destination-mac|packet-mark|connection-mark> [and <value> ...]
+│       │   │   │       │   ├── rate
+│       │   │   │       │   │   ├── bytes <rate>
+│       │   │   │       │   │   └── packets <rate>
+│       │   │   │       │   ├── size <1-4294967295>
+│       │   │   │       │   ├── source-prefix-length <length>
+│       │   │   │       │   └── timeout <duration>
+│       │   │   │       ├── log
+│       │   │   │       │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │       │   │          [and <value> ...]
+│       │   │   │       │   ├── group <name>
+│       │   │   │       │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │       ├── map <name>
+│       │   │   │       ├── match-group [not] <name>
+│       │   │   │       ├── modify
+│       │   │   │       │   ├── connection-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │       │   ├── dscp <be|le|cs0|cs1|cs2|cs3|cs4|cs5|cs6|cs7|af11|af12|af13|af21|
+│       │   │   │       │   │         af22|af23|af31|af32|af33|af41|af42|af43|va|ef|0-63>
+│       │   │   │       │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │       │   ├── tcp-mss <clamp-to-pmtu|1-65535>
+│       │   │   │       │   └── ttl <0-255>
+│       │   │   │       ├── nd-target-address [not] <ipv6-address/prefix>
+│       │   │   │       ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │                      xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │                      ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │       │                      ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │       │                      ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │       │                      sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|
+│       │   │   │       │                      shim6|wesp|rohc|ethernet|0-255>
+│       │   │   │       ├── nftrace
+│       │   │   │       ├── outbound-interface [not] <name|prefix*>
+│       │   │   │       ├── outbound-interface-group [not] <name>
+│       │   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │       │                                  geneve|gre|gretap|gtp|hsr|ifb|ip6erspan|
+│       │   │   │       │                                  ip6gre|ip6gretap|ip6tnl|ipip|ipoib|
+│       │   │   │       │                                  ipvlan|ipvtap|lowpan|macsec|macvlan|
+│       │   │   │       │                                  macvtap|nlmon|ppp|sit|team|tun|vcan|veth|
+│       │   │   │       │                                  vlan|vrf|vsockmon|vti|vti6|vxcan|vxlan|
+│       │   │   │       │                                  wireguard|xfrm>
+│       │   │   │       ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │       ├── packet-length [not] <bytes|start-end>
+│       │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │       ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │       ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │       │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │       │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │       │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │       │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|
+│       │   │   │       │                   fc|mobility-header|udplite|mpls-in-ip|manet|hip|shim6|
+│       │   │   │       │                   wesp|rohc|ethernet>
+│       │   │   │       ├── quota
+│       │   │   │       │   ├── bytes <bytes>
+│       │   │   │       │   ├── group <name>
+│       │   │   │       │   ├── over
+│       │   │   │       │   └── until
+│       │   │   │       ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │       │                    host-unreachable|tcp-reset|addr-unreachable|
+│       │   │   │       │                    policy-fail|reject-route>
+│       │   │   │       ├── routing-header-type [not] <0-255>
+│       │   │   │       ├── source-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │       │   └── mask <x:x:x:x:x:x>
+│       │   │   │       ├── source-address-group [not] <name>
+│       │   │   │       ├── source-domain-group [not] <name>
+│       │   │   │       ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │       ├── source-mac-group [not] <name>
+│       │   │   │       ├── source-port [not] <1-65535|start-end>
+│       │   │   │       ├── source-port-group [not] <name>
+│       │   │   │       ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │       │                    [and [not] <value> ...]
+│       │   │   │       ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │       ├── ttl
+│       │   │   │       │   ├── eq [not] <0-255>
+│       │   │   │       │   ├── gt <0-255>
+│       │   │   │       │   └── lt <0-255>
+│       │   │   │       └── vlan
+│       │   │   │           ├── ether-type [not] <ether-type>
+│       │   │   │           ├── id <0-4095>
+│       │   │   │           └── priority <0-7>
+│       │   │   ├── output
+│       │   │   │   ├── filter
+│       │   │   │   │   ├── default-action <accept|drop|reject>
+│       │   │   │   │   ├── default-log
+│       │   │   │   │   └── rule <1-999999>
+│       │   │   │   │       ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │   │       ├── add-to-group
+│       │   │   │   │       │   ├── destination-address <name>
+│       │   │   │   │       │   ├── match-group <name>
+│       │   │   │   │       │   ├── source-address <name>
+│       │   │   │   │       │   └── timeout <duration>
+│       │   │   │   │       ├── connection
+│       │   │   │   │       │   ├── direction [not] <original|reply|direction>
+│       │   │   │   │       │   ├── expiration
+│       │   │   │   │       │   │   ├── eq [not] <duration>
+│       │   │   │   │       │   │   ├── gt <duration>
+│       │   │   │   │       │   │   └── lt <duration>
+│       │   │   │   │       │   ├── family [not] <ipv4|ipv6|family>
+│       │   │   │   │       │   ├── helper [not] <name>
+│       │   │   │   │       │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │   │       │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │   │       │   ├── limit
+│       │   │   │   │       │   │   ├── destination-prefix-length <length>
+│       │   │   │   │       │   │   ├── over <0-4294967295>
+│       │   │   │   │       │   │   ├── per <source-address|destination-address|source-port|
+│       │   │   │   │       │   │   │        destination-port|protocol|inbound-interface|
+│       │   │   │   │       │   │   │        outbound-interface|inbound-link-group|
+│       │   │   │   │       │   │   │        outbound-link-group|source-mac|destination-mac|
+│       │   │   │   │       │   │   │        packet-mark|connection-mark> [and <value> ...]
+│       │   │   │   │       │   │   ├── size <1-4294967295>
+│       │   │   │   │       │   │   └── source-prefix-length <length>
+│       │   │   │   │       │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │   │       │   ├── original
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── destination-address [not] <address>
+│       │   │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │   │       │   │   ├── packets
+│       │   │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │   │       │   │   │   └── lt <packets>
+│       │   │   │   │       │   │   ├── source-address [not] <address>
+│       │   │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │   │       │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │   │       │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │   │       │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │   │       │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │   │       │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │   │       │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │   │       │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │   │       │   ├── reply
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── destination-address [not] <address>
+│       │   │   │   │       │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │   │       │   │   ├── packets
+│       │   │   │   │       │   │   │   ├── eq [not] <packets>
+│       │   │   │   │       │   │   │   ├── gt <packets>
+│       │   │   │   │       │   │   │   └── lt <packets>
+│       │   │   │   │       │   │   ├── source-address [not] <address>
+│       │   │   │   │       │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │   │       │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │   │       │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │   │       │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │   │       │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │   │       │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │   │       │   │                 [and <value> ...]
+│       │   │   │   │       │   ├── timeout-group <name>
+│       │   │   │   │       │   ├── total
+│       │   │   │   │       │   │   ├── average-packet-size
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   ├── bytes
+│       │   │   │   │       │   │   │   ├── eq [not] <bytes>
+│       │   │   │   │       │   │   │   ├── gt <bytes>
+│       │   │   │   │       │   │   │   └── lt <bytes>
+│       │   │   │   │       │   │   └── packets
+│       │   │   │   │       │   │       ├── eq [not] <packets>
+│       │   │   │   │       │   │       ├── gt <packets>
+│       │   │   │   │       │   │       └── lt <packets>
+│       │   │   │   │       │   └── zone [not] <0-65535|start-end>
+│       │   │   │   │       ├── counter
+│       │   │   │   │       │   └── group <name>
+│       │   │   │   │       ├── description <text>
+│       │   │   │   │       ├── destination-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │   │       │   └── mask <x:x:x:x:x:x>
+│       │   │   │   │       ├── destination-address-group [not] <name>
+│       │   │   │   │       ├── destination-domain-group [not] <name>
+│       │   │   │   │       ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │       ├── destination-mac-group [not] <name>
+│       │   │   │   │       ├── destination-port [not] <1-65535|start-end>
+│       │   │   │   │       ├── destination-port-group [not] <name>
+│       │   │   │   │       ├── disable
+│       │   │   │   │       ├── dscp [not] <0-63|start-end>
+│       │   │   │   │       ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │   │       ├── extension-header
+│       │   │   │   │       │   ├── destination-options <exists|missing>
+│       │   │   │   │       │   ├── hop-by-hop <exists|missing>
+│       │   │   │   │       │   ├── mobility <exists|missing>
+│       │   │   │   │       │   └── routing <exists|missing>
+│       │   │   │   │       ├── fib
+│       │   │   │   │       │   ├── lookup
+│       │   │   │   │       │   │   ├── destination-address
+│       │   │   │   │       │   │   ├── inbound-interface
+│       │   │   │   │       │   │   ├── outbound-interface
+│       │   │   │   │       │   │   ├── packet-mark
+│       │   │   │   │       │   │   └── source-address
+│       │   │   │   │       │   └── result
+│       │   │   │   │       │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │   │       │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │   │       │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │   │       ├── icmp-code [not] <0-255>
+│       │   │   │   │       ├── icmp-group [not] <name>
+│       │   │   │   │       ├── icmp-type [not] <destination-unreachable|packet-too-big|
+│       │   │   │   │       │                    time-exceeded|parameter-problem|echo-request|
+│       │   │   │   │       │                    echo-reply|mld-listener-query|mld-listener-report|
+│       │   │   │   │       │                    mld-listener-done|mld-listener-reduction|
+│       │   │   │   │       │                    nd-router-solicit|nd-router-advert|
+│       │   │   │   │       │                    nd-neighbor-solicit|nd-neighbor-advert|nd-redirect|
+│       │   │   │   │       │                    router-renumbering|ind-neighbor-solicit|
+│       │   │   │   │       │                    ind-neighbor-advert|mld2-listener-report>
+│       │   │   │   │       ├── inbound-interface [not] <name|prefix*>
+│       │   │   │   │       ├── inbound-interface-group [not] <name>
+│       │   │   │   │       ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │   │       ├── jump-target <name>
+│       │   │   │   │       ├── last-used
+│       │   │   │   │       ├── limit
+│       │   │   │   │       │   ├── burst
+│       │   │   │   │       │   │   ├── bytes <bytes>
+│       │   │   │   │       │   │   └── packets <packets>
+│       │   │   │   │       │   ├── destination-prefix-length <length>
+│       │   │   │   │       │   ├── group <name>
+│       │   │   │   │       │   ├── over
+│       │   │   │   │       │   ├── per <source-address|destination-address|source-port|
+│       │   │   │   │       │   │        destination-port|protocol|inbound-interface|
+│       │   │   │   │       │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │   │       │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │   │       │   │        [and <value> ...]
+│       │   │   │   │       │   ├── rate
+│       │   │   │   │       │   │   ├── bytes <rate>
+│       │   │   │   │       │   │   └── packets <rate>
+│       │   │   │   │       │   ├── size <1-4294967295>
+│       │   │   │   │       │   ├── source-prefix-length <length>
+│       │   │   │   │       │   └── timeout <duration>
+│       │   │   │   │       ├── log
+│       │   │   │   │       │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │   │       │   │          [and <value> ...]
+│       │   │   │   │       │   ├── group <name>
+│       │   │   │   │       │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │   │       ├── map <name>
+│       │   │   │   │       ├── match-group [not] <name>
+│       │   │   │   │       ├── modify
+│       │   │   │   │       │   ├── connection-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │   │       │   ├── dscp <be|le|cs0|cs1|cs2|cs3|cs4|cs5|cs6|cs7|af11|af12|af13|af21|
+│       │   │   │   │       │   │         af22|af23|af31|af32|af33|af41|af42|af43|va|ef|0-63>
+│       │   │   │   │       │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │   │       │   ├── tcp-mss <clamp-to-pmtu|1-65535>
+│       │   │   │   │       │   └── ttl <0-255>
+│       │   │   │   │       ├── nd-target-address [not] <ipv6-address/prefix>
+│       │   │   │   │       ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │   │       │                      hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │   │       │                      ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │   │       │                      skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │   │       │                      eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │   │       │                      vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │   │       │                      mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet|
+│       │   │   │   │       │                      0-255>
+│       │   │   │   │       ├── nftrace
+│       │   │   │   │       ├── outbound-interface [not] <name|prefix*>
+│       │   │   │   │       ├── outbound-interface-group [not] <name>
+│       │   │   │   │       ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │   │       │                                  geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │   │       │                                  ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │   │       │                                  ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │   │       │                                  macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │   │       │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │   │       │                                  vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │   │       ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │   │       ├── packet-length [not] <bytes|start-end>
+│       │   │   │   │       ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │   │       ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │   │       ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │   │       │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │   │       │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │   │       │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │   │       │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │   │       │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │   │       │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │   │       ├── quota
+│       │   │   │   │       │   ├── bytes <bytes>
+│       │   │   │   │       │   ├── group <name>
+│       │   │   │   │       │   ├── over
+│       │   │   │   │       │   └── until
+│       │   │   │   │       ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │   │       │                    host-unreachable|tcp-reset|addr-unreachable|
+│       │   │   │   │       │                    policy-fail|reject-route>
+│       │   │   │   │       ├── routing-header-type [not] <0-255>
+│       │   │   │   │       ├── source-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │   │       │   └── mask <x:x:x:x:x:x>
+│       │   │   │   │       ├── source-address-group [not] <name>
+│       │   │   │   │       ├── source-domain-group [not] <name>
+│       │   │   │   │       ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │       │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │   │       ├── source-mac-group [not] <name>
+│       │   │   │   │       ├── source-port [not] <1-65535|start-end>
+│       │   │   │   │       ├── source-port-group [not] <name>
+│       │   │   │   │       ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │   │       │                    [and [not] <value> ...]
+│       │   │   │   │       ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │   │       └── ttl
+│       │   │   │   │           ├── eq [not] <0-255>
+│       │   │   │   │           ├── gt <0-255>
+│       │   │   │   │           └── lt <0-255>
+│       │   │   │   └── raw
+│       │   │   │       ├── default-action <accept|drop|reject>
+│       │   │   │       ├── default-log
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address <name>
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   ├── source-address <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── family [not] <ipv4|ipv6|family>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── destination-prefix-length <length>
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │   │        outbound-interface|inbound-link-group|
+│       │   │   │           │   │   │        outbound-link-group|source-mac|destination-mac|
+│       │   │   │           │   │   │        packet-mark|connection-mark> [and <value> ...]
+│       │   │   │           │   │   ├── size <1-4294967295>
+│       │   │   │           │   │   └── source-prefix-length <length>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │           │   └── mask <x:x:x:x:x:x>
+│       │   │   │           ├── destination-address-group [not] <name>
+│       │   │   │           ├── destination-domain-group [not] <name>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── dscp [not] <0-63|start-end>
+│       │   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           ├── extension-header
+│       │   │   │           │   ├── destination-options <exists|missing>
+│       │   │   │           │   ├── hop-by-hop <exists|missing>
+│       │   │   │           │   ├── mobility <exists|missing>
+│       │   │   │           │   └── routing <exists|missing>
+│       │   │   │           ├── fib
+│       │   │   │           │   ├── lookup
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── inbound-interface
+│       │   │   │           │   │   ├── outbound-interface
+│       │   │   │           │   │   ├── packet-mark
+│       │   │   │           │   │   └── source-address
+│       │   │   │           │   └── result
+│       │   │   │           │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │           │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │           │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │           ├── icmp-code [not] <0-255>
+│       │   │   │           ├── icmp-group [not] <name>
+│       │   │   │           ├── icmp-type [not] <destination-unreachable|packet-too-big|
+│       │   │   │           │                    time-exceeded|parameter-problem|echo-request|
+│       │   │   │           │                    echo-reply|mld-listener-query|mld-listener-report|
+│       │   │   │           │                    mld-listener-done|mld-listener-reduction|
+│       │   │   │           │                    nd-router-solicit|nd-router-advert|
+│       │   │   │           │                    nd-neighbor-solicit|nd-neighbor-advert|nd-redirect|
+│       │   │   │           │                    router-renumbering|ind-neighbor-solicit|
+│       │   │   │           │                    ind-neighbor-advert|mld2-listener-report>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── destination-prefix-length <length>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   ├── source-prefix-length <length>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── modify
+│       │   │   │           │   ├── dscp <be|le|cs0|cs1|cs2|cs3|cs4|cs5|cs6|cs7|af11|af12|af13|af21|
+│       │   │   │           │   │         af22|af23|af31|af32|af33|af41|af42|af43|va|ef|0-63>
+│       │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── tcp-mss <clamp-to-pmtu|1-65535>
+│       │   │   │           │   └── ttl <0-255>
+│       │   │   │           ├── nd-target-address [not] <ipv6-address/prefix>
+│       │   │   │           ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │                      hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │                      ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │                      skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │                      eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │                      vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │                      mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet|
+│       │   │   │           │                      0-255>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── notrack
+│       │   │   │           ├── outbound-interface [not] <name|prefix*>
+│       │   │   │           ├── outbound-interface-group [not] <name>
+│       │   │   │           ├── outbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                  geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                  ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                  ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                  macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                  team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                  vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset|addr-unreachable|
+│       │   │   │           │                    policy-fail|reject-route>
+│       │   │   │           ├── routing-header-type [not] <0-255>
+│       │   │   │           ├── source-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │           │   └── mask <x:x:x:x:x:x>
+│       │   │   │           ├── source-address-group [not] <name>
+│       │   │   │           ├── source-domain-group [not] <name>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           └── ttl
+│       │   │   │               ├── eq [not] <0-255>
+│       │   │   │               ├── gt <0-255>
+│       │   │   │               └── lt <0-255>
+│       │   │   ├── prerouting
+│       │   │   │   └── raw
+│       │   │   │       ├── default-action <accept|drop|reject>
+│       │   │   │       ├── default-log
+│       │   │   │       └── rule <1-999999>
+│       │   │   │           ├── action <jump|accept|drop|reject|continue|return>
+│       │   │   │           ├── add-to-group
+│       │   │   │           │   ├── destination-address <name>
+│       │   │   │           │   ├── match-group <name>
+│       │   │   │           │   ├── source-address <name>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── connection
+│       │   │   │           │   ├── direction [not] <original|reply|direction>
+│       │   │   │           │   ├── expiration
+│       │   │   │           │   │   ├── eq [not] <duration>
+│       │   │   │           │   │   ├── gt <duration>
+│       │   │   │           │   │   └── lt <duration>
+│       │   │   │           │   ├── family [not] <ipv4|ipv6|family>
+│       │   │   │           │   ├── helper [not] <name>
+│       │   │   │           │   ├── id [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── label [not] <0-127> [and <value> ...]
+│       │   │   │           │   ├── limit
+│       │   │   │           │   │   ├── destination-prefix-length <length>
+│       │   │   │           │   │   ├── over <0-4294967295>
+│       │   │   │           │   │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │   │        outbound-interface|inbound-link-group|
+│       │   │   │           │   │   │        outbound-link-group|source-mac|destination-mac|
+│       │   │   │           │   │   │        packet-mark|connection-mark> [and <value> ...]
+│       │   │   │           │   │   ├── size <1-4294967295>
+│       │   │   │           │   │   └── source-prefix-length <length>
+│       │   │   │           │   ├── mark [not] <0-4294967295|start-end>
+│       │   │   │           │   ├── original
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │   │                   hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │   │                   ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │   │                   skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │   │                   eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │   │                   vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │   │                   mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           │   ├── reply
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── destination-address [not] <address>
+│       │   │   │           │   │   ├── destination-port [not] <0-65535|start-end>
+│       │   │   │           │   │   ├── packets
+│       │   │   │           │   │   │   ├── eq [not] <packets>
+│       │   │   │           │   │   │   ├── gt <packets>
+│       │   │   │           │   │   │   └── lt <packets>
+│       │   │   │           │   │   ├── source-address [not] <address>
+│       │   │   │           │   │   ├── source-port [not] <0-65535|start-end>
+│       │   │   │           │   │   └── zone [not] <0-65535|start-end>
+│       │   │   │           │   ├── state [not] <new|established|related|invalid|untracked>
+│       │   │   │           │   ├── status [not] <expected|seen-reply|assured|confirmed|snat|dnat|
+│       │   │   │           │   │                 seq-adjust|snat-done|dnat-done|dying|
+│       │   │   │           │   │                 fixed-timeout|helper|offload|flag>
+│       │   │   │           │   │                 [and <value> ...]
+│       │   │   │           │   ├── total
+│       │   │   │           │   │   ├── average-packet-size
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   ├── bytes
+│       │   │   │           │   │   │   ├── eq [not] <bytes>
+│       │   │   │           │   │   │   ├── gt <bytes>
+│       │   │   │           │   │   │   └── lt <bytes>
+│       │   │   │           │   │   └── packets
+│       │   │   │           │   │       ├── eq [not] <packets>
+│       │   │   │           │   │       ├── gt <packets>
+│       │   │   │           │   │       └── lt <packets>
+│       │   │   │           │   └── zone [not] <0-65535|start-end>
+│       │   │   │           ├── counter
+│       │   │   │           │   └── group <name>
+│       │   │   │           ├── description <text>
+│       │   │   │           ├── destination-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │           │   └── mask <x:x:x:x:x:x>
+│       │   │   │           ├── destination-address-group [not] <name>
+│       │   │   │           ├── destination-domain-group [not] <name>
+│       │   │   │           ├── destination-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── destination-mac-group [not] <name>
+│       │   │   │           ├── destination-port [not] <1-65535|start-end>
+│       │   │   │           ├── destination-port-group [not] <name>
+│       │   │   │           ├── disable
+│       │   │   │           ├── dscp [not] <0-63|start-end>
+│       │   │   │           ├── ecn [not] <not-ect|ect0|ect1|ce>
+│       │   │   │           ├── extension-header
+│       │   │   │           │   ├── destination-options <exists|missing>
+│       │   │   │           │   ├── hop-by-hop <exists|missing>
+│       │   │   │           │   ├── mobility <exists|missing>
+│       │   │   │           │   └── routing <exists|missing>
+│       │   │   │           ├── fib
+│       │   │   │           │   ├── lookup
+│       │   │   │           │   │   ├── destination-address
+│       │   │   │           │   │   ├── inbound-interface
+│       │   │   │           │   │   ├── outbound-interface
+│       │   │   │           │   │   ├── packet-mark
+│       │   │   │           │   │   └── source-address
+│       │   │   │           │   └── result
+│       │   │   │           │       ├── outbound-interface [not] <exists|missing|interface>
+│       │   │   │           │       └── route-type [not] <unspec|unicast|local|broadcast|anycast|
+│       │   │   │           │                             multicast|blackhole|unreachable|prohibit>
+│       │   │   │           ├── icmp-code [not] <0-255>
+│       │   │   │           ├── icmp-group [not] <name>
+│       │   │   │           ├── icmp-type [not] <destination-unreachable|packet-too-big|
+│       │   │   │           │                    time-exceeded|parameter-problem|echo-request|
+│       │   │   │           │                    echo-reply|mld-listener-query|mld-listener-report|
+│       │   │   │           │                    mld-listener-done|mld-listener-reduction|
+│       │   │   │           │                    nd-router-solicit|nd-router-advert|
+│       │   │   │           │                    nd-neighbor-solicit|nd-neighbor-advert|nd-redirect|
+│       │   │   │           │                    router-renumbering|ind-neighbor-solicit|
+│       │   │   │           │                    ind-neighbor-advert|mld2-listener-report>
+│       │   │   │           ├── inbound-interface [not] <name|prefix*>
+│       │   │   │           ├── inbound-interface-group [not] <name>
+│       │   │   │           ├── inbound-interface-kind [not] <batadv|bond|bridge|can|dummy|erspan|
+│       │   │   │           │                                 geneve|gre|gretap|gtp|hsr|ifb|
+│       │   │   │           │                                 ip6erspan|ip6gre|ip6gretap|ip6tnl|
+│       │   │   │           │                                 ipip|ipoib|ipvlan|ipvtap|lowpan|
+│       │   │   │           │                                 macsec|macvlan|macvtap|nlmon|ppp|sit|
+│       │   │   │           │                                 team|tun|vcan|veth|vlan|vrf|vsockmon|
+│       │   │   │           │                                 vti|vti6|vxcan|vxlan|wireguard|xfrm>
+│       │   │   │           ├── inbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── jump-target <name>
+│       │   │   │           ├── last-used
+│       │   │   │           ├── limit
+│       │   │   │           │   ├── burst
+│       │   │   │           │   │   ├── bytes <bytes>
+│       │   │   │           │   │   └── packets <packets>
+│       │   │   │           │   ├── destination-prefix-length <length>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   ├── per <source-address|destination-address|source-port|
+│       │   │   │           │   │        destination-port|protocol|inbound-interface|
+│       │   │   │           │   │        outbound-interface|inbound-link-group|outbound-link-group|
+│       │   │   │           │   │        source-mac|destination-mac|packet-mark|connection-mark>
+│       │   │   │           │   │        [and <value> ...]
+│       │   │   │           │   ├── rate
+│       │   │   │           │   │   ├── bytes <rate>
+│       │   │   │           │   │   └── packets <rate>
+│       │   │   │           │   ├── size <1-4294967295>
+│       │   │   │           │   ├── source-prefix-length <length>
+│       │   │   │           │   └── timeout <duration>
+│       │   │   │           ├── log
+│       │   │   │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │   │           │   │          [and <value> ...]
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │   │           ├── map <name>
+│       │   │   │           ├── match-group [not] <name>
+│       │   │   │           ├── modify
+│       │   │   │           │   ├── dscp <be|le|cs0|cs1|cs2|cs3|cs4|cs5|cs6|cs7|af11|af12|af13|af21|
+│       │   │   │           │   │         af22|af23|af31|af32|af33|af41|af42|af43|va|ef|0-63>
+│       │   │   │           │   ├── packet-mark <0-4294967295|0x0-0xffffffff>
+│       │   │   │           │   ├── tcp-mss <1-65535>
+│       │   │   │           │   └── ttl <0-255>
+│       │   │   │           ├── nd-target-address [not] <ipv6-address/prefix>
+│       │   │   │           ├── next-header [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|
+│       │   │   │           │                      hmp|xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|
+│       │   │   │           │                      ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│       │   │   │           │                      skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │   │           │                      eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|
+│       │   │   │           │                      vrrp|l2tp|isis|sctp|fc|mobility-header|udplite|
+│       │   │   │           │                      mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet|
+│       │   │   │           │                      0-255>
+│       │   │   │           ├── nftrace
+│       │   │   │           ├── notrack
+│       │   │   │           ├── outbound-link-group [not] <0-4294967295>
+│       │   │   │           ├── packet-length [not] <bytes|start-end>
+│       │   │   │           ├── packet-mark [not] <0-4294967295|start-end>
+│       │   │   │           ├── packet-type [not] <broadcast|host|multicast|other>
+│       │   │   │           ├── protocol [not] <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|
+│       │   │   │           │                   xns-idp|rdp|iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|
+│       │   │   │           │                   ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|skip|
+│       │   │   │           │                   ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|
+│       │   │   │           │                   ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │   │           │                   sctp|fc|mobility-header|udplite|mpls-in-ip|manet|
+│       │   │   │           │                   hip|shim6|wesp|rohc|ethernet>
+│       │   │   │           ├── quota
+│       │   │   │           │   ├── bytes <bytes>
+│       │   │   │           │   ├── group <name>
+│       │   │   │           │   ├── over
+│       │   │   │           │   └── until
+│       │   │   │           ├── reject-response <port-unreachable|admin-prohibited|no-route|
+│       │   │   │           │                    host-unreachable|tcp-reset|addr-unreachable|
+│       │   │   │           │                    policy-fail|reject-route>
+│       │   │   │           ├── routing-header-type [not] <0-255>
+│       │   │   │           ├── source-address [not] <x:x:x:x:x:x[/x]>
+│       │   │   │           │   └── mask <x:x:x:x:x:x>
+│       │   │   │           ├── source-address-group [not] <name>
+│       │   │   │           ├── source-domain-group [not] <name>
+│       │   │   │           ├── source-mac [not] <xx:xx:xx:xx:xx:xx>
+│       │   │   │           │   └── mask <xx:xx:xx:xx:xx:xx>
+│       │   │   │           ├── source-mac-group [not] <name>
+│       │   │   │           ├── source-port [not] <1-65535|start-end>
+│       │   │   │           ├── source-port-group [not] <name>
+│       │   │   │           ├── tcp-flags [not] <fin|syn|rst|psh|ack|urg|ecn|cwr|flag>
+│       │   │   │           │                    [and [not] <value> ...]
+│       │   │   │           ├── tcp-mss [not] <0-65535|start-end>
+│       │   │   │           └── ttl
+│       │   │   │               ├── eq [not] <0-255>
+│       │   │   │               ├── gt <0-255>
+│       │   │   │               └── lt <0-255>
+│       │   │   └── source-validation
+│       │   │       ├── default <strict|loose|disabled>
+│       │   │       └── interface <name>
+│       │   │           └── mode <strict|loose|disabled>
+│       │   ├── zone <name>
+│       │   │   ├── default-action <accept|drop>
+│       │   │   ├── description <text>
+│       │   │   ├── interface <name|prefix*>
+│       │   │   ├── intra-zone
+│       │   │   │   ├── default-action <accept|drop>
+│       │   │   │   ├── ipv4-policy <name>
+│       │   │   │   └── ipv6-policy <name>
+│       │   │   └── local-zone
+│       │   └── zone-policy
+│       │       └── from-zone <name>
+│       │           └── to-zone <name>
+│       │               ├── ipv4-policy <name>
+│       │               └── ipv6-policy <name>
+│       ├── interfaces
+│       │   └── loopback <lo>
+│       │       ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
+│       │       └── description <text>
+│       ├── nat
+│       │   ├── destination
+│       │   │   └── rule <1-999999>
+│       │   │       ├── counter
+│       │   │       │   └── group <name>
+│       │   │       ├── description <text>
+│       │   │       ├── destination-address <x.x.x.x[/x]>
+│       │   │       ├── destination-address-group <name>
+│       │   │       ├── destination-domain-group <name>
+│       │   │       ├── destination-mac-group <name>
+│       │   │       ├── destination-port <1-65535|start-end>
+│       │   │       ├── destination-port-group <name>
+│       │   │       ├── disable
+│       │   │       ├── exclude
+│       │   │       ├── inbound-interface <name|prefix*>
+│       │   │       ├── inbound-interface-group <name>
+│       │   │       ├── last-used
+│       │   │       ├── log
+│       │   │       │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │       │   │          [and <value> ...]
+│       │   │       │   ├── group <name>
+│       │   │       │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │       ├── map <name>
+│       │   │       ├── match-group <name>
+│       │   │       ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|xns-idp|rdp|
+│       │   │       │             iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|ipv6-route|ipv6-frag|idrp|
+│       │   │       │             rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │       │             eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │       │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│       │   │       │             rohc|ethernet>
+│       │   │       ├── source-address <x.x.x.x[/x]>
+│       │   │       ├── source-address-group <name>
+│       │   │       ├── source-domain-group <name>
+│       │   │       ├── source-mac-group <name>
+│       │   │       ├── source-port <1-65535|start-end>
+│       │   │       ├── source-port-group <name>
+│       │   │       └── translation
+│       │   │           ├── address <x.x.x.x|x.x.x.x/x|start-end>
+│       │   │           ├── persistent
+│       │   │           ├── port <1-65535|start-end>
+│       │   │           └── port-mapping <default|random|fully-random>
+│       │   └── source
+│       │       └── rule <1-999999>
+│       │           ├── counter
+│       │           │   └── group <name>
+│       │           ├── description <text>
+│       │           ├── destination-address <x.x.x.x[/x]>
+│       │           ├── destination-address-group <name>
+│       │           ├── destination-domain-group <name>
+│       │           ├── destination-mac-group <name>
+│       │           ├── destination-port <1-65535|start-end>
+│       │           ├── destination-port-group <name>
+│       │           ├── disable
+│       │           ├── exclude
+│       │           ├── last-used
+│       │           ├── log
+│       │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │           │   │          [and <value> ...]
+│       │           │   ├── group <name>
+│       │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │           ├── map <name>
+│       │           ├── match-group <name>
+│       │           ├── outbound-interface <name|prefix*>
+│       │           ├── outbound-interface-group <name>
+│       │           ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|xns-idp|rdp|
+│       │           │             iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|ipv6-route|ipv6-frag|idrp|
+│       │           │             rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │           │             eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │           │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│       │           │             rohc|ethernet>
+│       │           ├── source-address <x.x.x.x[/x]>
+│       │           ├── source-address-group <name>
+│       │           ├── source-domain-group <name>
+│       │           ├── source-mac-group <name>
+│       │           ├── source-port <1-65535|start-end>
+│       │           ├── source-port-group <name>
+│       │           └── translation
+│       │               ├── address <masquerade|x.x.x.x|x.x.x.x/x|start-end>
+│       │               ├── persistent
+│       │               ├── port <1-65535|start-end>
+│       │               └── port-mapping <default|random|fully-random>
+│       ├── nat66
+│       │   ├── destination
+│       │   │   └── rule <1-999999>
+│       │   │       ├── counter
+│       │   │       │   └── group <name>
+│       │   │       ├── description <text>
+│       │   │       ├── destination-address <h:h:h:h:h:h:h:h[/x]>
+│       │   │       ├── destination-address-group <name>
+│       │   │       ├── destination-domain-group <name>
+│       │   │       ├── destination-mac-group <name>
+│       │   │       ├── destination-port <1-65535|start-end>
+│       │   │       ├── destination-port-group <name>
+│       │   │       ├── disable
+│       │   │       ├── exclude
+│       │   │       ├── inbound-interface <name|prefix*>
+│       │   │       ├── inbound-interface-group <name>
+│       │   │       ├── last-used
+│       │   │       ├── log
+│       │   │       │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │   │       │   │          [and <value> ...]
+│       │   │       │   ├── group <name>
+│       │   │       │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │   │       ├── map <name>
+│       │   │       ├── match-group <name>
+│       │   │       ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|xns-idp|rdp|
+│       │   │       │             iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|ipv6-route|ipv6-frag|idrp|
+│       │   │       │             rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │   │       │             eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │   │       │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│       │   │       │             rohc|ethernet>
+│       │   │       ├── source-address <h:h:h:h:h:h:h:h[/x]>
+│       │   │       ├── source-address-group <name>
+│       │   │       ├── source-domain-group <name>
+│       │   │       ├── source-mac-group <name>
+│       │   │       ├── source-port <1-65535|start-end>
+│       │   │       ├── source-port-group <name>
+│       │   │       └── translation
+│       │   │           ├── address <h:h:h:h:h:h:h:h|h:h:h:h:h:h:h:h/x|start-end>
+│       │   │           ├── persistent
+│       │   │           ├── port <1-65535|start-end>
+│       │   │           └── port-mapping <default|random|fully-random>
+│       │   └── source
+│       │       └── rule <1-999999>
+│       │           ├── counter
+│       │           │   └── group <name>
+│       │           ├── description <text>
+│       │           ├── destination-address <h:h:h:h:h:h:h:h[/x]>
+│       │           ├── destination-address-group <name>
+│       │           ├── destination-domain-group <name>
+│       │           ├── destination-mac-group <name>
+│       │           ├── destination-port <1-65535|start-end>
+│       │           ├── destination-port-group <name>
+│       │           ├── disable
+│       │           ├── exclude
+│       │           ├── last-used
+│       │           ├── log
+│       │           │   ├── flags <tcp-sequence|tcp-options|ip-options|skuid|ether|all>
+│       │           │   │          [and <value> ...]
+│       │           │   ├── group <name>
+│       │           │   └── level <emerg|alert|crit|err|warn|notice|info|debug>
+│       │           ├── map <name>
+│       │           ├── match-group <name>
+│       │           ├── outbound-interface <name|prefix*>
+│       │           ├── outbound-interface-group <name>
+│       │           ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|xns-idp|rdp|
+│       │           │             iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|ipv6-route|ipv6-frag|idrp|
+│       │           │             rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│       │           │             eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│       │           │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│       │           │             rohc|ethernet>
+│       │           ├── source-address <h:h:h:h:h:h:h:h[/x]>
+│       │           ├── source-address-group <name>
+│       │           ├── source-domain-group <name>
+│       │           ├── source-mac-group <name>
+│       │           ├── source-port <1-65535|start-end>
+│       │           ├── source-port-group <name>
+│       │           └── translation
+│       │               ├── address <masquerade|h:h:h:h:h:h:h:h|h:h:h:h:h:h:h:h/x|start-end>
+│       │               ├── persistent
+│       │               ├── port <1-65535|start-end>
+│       │               └── port-mapping <default|random|fully-random>
+│       ├── protocols
+│       │   └── static
+│       │       ├── route <x.x.x.x/x>
+│       │       │   └── next-hop <x.x.x.x>
+│       │       │       └── interface <name>
+│       │       └── route6 <x:x:x:x:x:x:x:x/x>
+│       │           └── next-hop <x:x:x:x:x:x:x:x>
+│       │               └── interface <name>
+│       └── service
+│           ├── dns
+│           │   └── forwarding
+│           │       ├── allow-from <IPv4-prefix|IPv6-prefix>
+│           │       ├── cache
+│           │       │   ├── maximum-negative-ttl <0-2147483647>
+│           │       │   ├── maximum-ttl <0-2147483647>
+│           │       │   ├── message-size <bytes[k|m|g]>
+│           │       │   ├── minimum-ttl <0-2147483647>
+│           │       │   ├── prefetch
+│           │       │   ├── prefetch-dnssec
+│           │       │   ├── rrset-size <bytes[k|m|g]>
+│           │       │   └── serve-expired
+│           │       │       ├── client-timeout <0-2147483647>
+│           │       │       ├── maximum-age <0-2147483647>
+│           │       │       └── reply-ttl <0-2147483647>
+│           │       ├── disable
+│           │       ├── dnssec
+│           │       │   ├── disable
+│           │       │   └── insecure-domain <domain>
+│           │       ├── domain <domain>
+│           │       │   ├── disable-cache
+│           │       │   ├── fallback-recursion
+│           │       │   ├── name-server <IPv4|IPv6>
+│           │       │   │   ├── port <1-65535>
+│           │       │   │   └── tls
+│           │       │   │       └── authentication-name <domain>
+│           │       │   └── name-server-interface <interface>
+│           │       ├── fallback-recursion
+│           │       ├── listen-address <IPv4|IPv6>
+│           │       ├── listen-interface <interface>
+│           │       ├── local-data
+│           │       │   ├── dhcp-leases
+│           │       │   ├── disable-reverse
+│           │       │   ├── static-host-mapping
+│           │       │   └── ttl <0-2147483647>
+│           │       ├── logging
+│           │       │   ├── queries
+│           │       │   ├── replies
+│           │       │   ├── servfail
+│           │       │   ├── validation-failures
+│           │       │   └── verbosity <0-5>
+│           │       ├── name-server <IPv4|IPv6>
+│           │       │   ├── port <1-65535>
+│           │       │   └── tls
+│           │       │       └── authentication-name <domain>
+│           │       ├── name-server-interface <interface>
+│           │       ├── options
+│           │       │   ├── edns-buffer-size <512-65535>
+│           │       │   ├── hide-identity
+│           │       │   ├── hide-version
+│           │       │   ├── incoming-tcp <0-1048576>
+│           │       │   ├── maximum-udp-size <512-65535>
+│           │       │   ├── minimal-responses
+│           │       │   ├── outgoing-range <1-65535>
+│           │       │   ├── outgoing-tcp <0-1048576>
+│           │       │   ├── qname-minimisation
+│           │       │   │   └── strict
+│           │       │   ├── queries-per-thread <1-1048576>
+│           │       │   ├── tcp-idle-timeout <1-2147483647>
+│           │       │   └── threads <1-1024>
+│           │       ├── port <1-65535>
+│           │       └── source-address <IPv4|IPv6>
+│           └── ssh
+│               └── listen-address <x.x.x.x|x:x:x:x:x:x>
 ├── system
 │   ├── acceleration
 │   │   └── qat
@@ -11819,6 +19857,8 @@ set
 │   │       │   ├── encrypted-password <hash>
 │   │       │   └── plaintext-password <password>
 │   │       └── role <dev-admin|sys-admin|net-admin|read-only>
+│   ├── management
+│   │   └── service-vrf <name>
 │   ├── name-server <x.x.x.x|x:x:x:x:x:x|interface>
 │   ├── ntp
 │   │   ├── allow-client <address|prefix>
@@ -11830,6 +19870,7 @@ set
 │   │   ├── server <hostname|x.x.x.x|x:x:x:x:x:x>
 │   │   │   ├── nts
 │   │   │   └── prefer
+│   │   ├── service-vrf <name>
 │   │   └── vrf <name>
 │   ├── service-account <name>
 │   │   ├── description <text>
@@ -13830,6 +21871,12 @@ operational mode
 │   │       │   ├── all
 │   │       │   ├── domain <domain>
 │   │       │   └── name <domain>
+│   │       ├── service-vrf <service-vrf>
+│   │       │   ├── cache
+│   │       │   │   ├── all
+│   │       │   │   ├── domain <domain>
+│   │       │   │   └── name <domain>
+│   │       │   └── statistics
 │   │       ├── statistics
 │   │       └── vrf <vrf>
 │   │           ├── cache
@@ -14234,11 +22281,13 @@ operational mode
 │   ├── ipv4
 │   ├── ipv6
 │   ├── mark <0-4294967295>
+│   ├── mgmt-vrf
 │   ├── no-loopback
 │   ├── numeric
 │   ├── pattern <hex>
 │   ├── quiet
 │   ├── record-route
+│   ├── service-vrf <name>
 │   ├── size <0-65527>
 │   ├── source-address <x.x.x.x|x:x:x:x:x:x>
 │   ├── timestamp
@@ -15930,6 +23979,12 @@ operational mode
 │   │       ├── cache
 │   │       │   └── name <domain>
 │   │       ├── local-data
+│   │       ├── service-vrf <service-vrf>
+│   │       │   ├── cache
+│   │       │   │   └── name <domain>
+│   │       │   ├── local-data
+│   │       │   ├── statistics
+│   │       │   └── upstreams
 │   │       ├── statistics
 │   │       ├── upstreams
 │   │       └── vrf <vrf>
@@ -16291,6 +24346,7 @@ operational mode
 │   │   │               ├── detail
 │   │   │               ├── limit
 │   │   │               └── quota
+│   │   ├── service-vrf <name>
 │   │   ├── state-policy
 │   │   │   ├── detail
 │   │   │   ├── forward
@@ -16538,6 +24594,7 @@ operational mode
 │   │       ├── openfabric
 │   │       ├── ospf
 │   │       ├── rip
+│   │       ├── service-vrf <name>
 │   │       ├── static
 │   │       │   └── failed
 │   │       ├── summary
@@ -16785,6 +24842,7 @@ operational mode
 │   │       ├── openfabric
 │   │       ├── ospf6
 │   │       ├── ripng
+│   │       ├── service-vrf <name>
 │   │       ├── static
 │   │       │   └── failed
 │   │       ├── summary
@@ -17147,6 +25205,9 @@ operational mode
 │   │   │   └── follow
 │   │   ├── ripng
 │   │   │   └── follow
+│   │   ├── service-vrf <name>
+│   │   │   ├── conntrack
+│   │   │   └── log-group <name>
 │   │   ├── ssh
 │   │   │   └── follow
 │   │   ├── static
@@ -17397,6 +25458,10 @@ operational mode
 │   │   └── <name>
 │   ├── running-configuration [<configuration-path>]
 │   │   └── all [<configuration-path>]
+│   ├── service-vrf [<name>]
+│   │   └── interfaces <interface>
+│   │       ├── detail
+│   │       └── statistics
 │   ├── static
 │   │   └── routes
 │   │       └── vrf <default|name>
@@ -17477,9 +25542,11 @@ operational mode
 │   ├── ipv6
 │   ├── mark <0-4294967295>
 │   ├── max-ttl <1-255>
+│   ├── mgmt-vrf
 │   ├── no-resolve
 │   ├── port <0-65535>
 │   ├── probes <1-10>
+│   ├── service-vrf <name>
 │   ├── size <0-65000>
 │   ├── source-address <x.x.x.x|x:x:x:x:x:x>
 │   ├── tcp
@@ -17502,36 +25569,40 @@ operational mode
     │   │   ├── ipv4 [<name>]
     │   │   └── ipv6 [<name>]
     │   ├── geoip
-    │   └── group
-    │       ├── address-group
-    │       │   ├── ipv4 <name>
-    │       │   │   └── from-list <name>
-    │       │   └── ipv6 <name>
-    │       │       └── from-list <name>
-    │       ├── interface-group <name>
-    │       │   └── from-list <name>
-    │       ├── mac-group <name>
-    │       │   └── from-list <name>
-    │       ├── map
-    │       │   ├── bridge <name>
-    │       │   │   └── from-csv <name>
-    │       │   ├── inet <name>
-    │       │   │   └── from-csv <name>
-    │       │   ├── ipv4 <name>
-    │       │   │   └── from-csv <name>
-    │       │   └── ipv6 <name>
-    │       │       └── from-csv <name>
-    │       ├── match-group
-    │       │   ├── bridge <name>
-    │       │   │   └── from-csv <name>
-    │       │   ├── inet <name>
-    │       │   │   └── from-csv <name>
-    │       │   ├── ipv4 <name>
-    │       │   │   └── from-csv <name>
-    │       │   └── ipv6 <name>
-    │       │       └── from-csv <name>
-    │       └── port-group <name>
-    │           └── from-list <name>
+    │   ├── group
+    │   │   ├── address-group
+    │   │   │   ├── ipv4 <name>
+    │   │   │   │   └── from-list <name>
+    │   │   │   └── ipv6 <name>
+    │   │   │       └── from-list <name>
+    │   │   ├── interface-group <name>
+    │   │   │   └── from-list <name>
+    │   │   ├── mac-group <name>
+    │   │   │   └── from-list <name>
+    │   │   ├── map
+    │   │   │   ├── bridge <name>
+    │   │   │   │   └── from-csv <name>
+    │   │   │   ├── inet <name>
+    │   │   │   │   └── from-csv <name>
+    │   │   │   ├── ipv4 <name>
+    │   │   │   │   └── from-csv <name>
+    │   │   │   └── ipv6 <name>
+    │   │   │       └── from-csv <name>
+    │   │   ├── match-group
+    │   │   │   ├── bridge <name>
+    │   │   │   │   └── from-csv <name>
+    │   │   │   ├── inet <name>
+    │   │   │   │   └── from-csv <name>
+    │   │   │   ├── ipv4 <name>
+    │   │   │   │   └── from-csv <name>
+    │   │   │   └── ipv6 <name>
+    │   │   │       └── from-csv <name>
+    │   │   └── port-group <name>
+    │   │       └── from-list <name>
+    │   └── service-vrf <name>
+    │       ├── domain-group
+    │       ├── geoip
+    │       └── lists
     └── wireguard <wgN>
         └── peer <name>
             └── endpoint

@@ -1,0 +1,11 @@
+[Unit]
+Description=nVyR service network namespace %i
+After=local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/ip netns add nvyr-svrf-%i
+ExecStart=/usr/sbin/ip -n nvyr-svrf-%i link set lo up
+ExecStart=/usr/sbin/ip netns exec nvyr-svrf-%i /usr/lib/systemd/systemd-sysctl /usr/lib/sysctl.d/50-nvyr-router.conf
+ExecStop=/usr/sbin/ip netns delete nvyr-svrf-%i

@@ -18,7 +18,9 @@ def observation(vrf):
 
 
 @opmode.command
-def show(kind: str, vrf: str = 'default', name: str = '', raw: bool = False):
+def show(kind: str, vrf: str = 'default', name: str = '', raw: bool = False, service_vrf: str | None = None):
+    if service_vrf:
+        vrf = 'service-vrf:' + service_vrf
     state = observation(vrf)
     configuration = state['configuration']
     if kind == 'status':
@@ -56,7 +58,9 @@ def show(kind: str, vrf: str = 'default', name: str = '', raw: bool = False):
 
 
 @opmode.command
-def clear(kind: str, vrf: str = 'default', scope: str = '', name: str = ''):
+def clear(kind: str, vrf: str = 'default', scope: str = '', name: str = '', service_vrf: str | None = None):
+    if service_vrf:
+        vrf = 'service-vrf:' + service_vrf
     if kind == 'statistics':
         dns.control(vrf, 'stats')
     elif kind == 'cache' and scope == 'all':

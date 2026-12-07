@@ -2,6 +2,10 @@ ethernet:
   include_schema:
   - file: interfaces/common.yaml.i
     add:
+      /service-vrf:
+        include_schema:
+        - file: generic/service-vrf.yaml.i
+          as: null
       /dhcpv6-options:
         include_schema:
         - file: interfaces/dhcpv6-options.yaml.i
@@ -18,6 +22,11 @@ ethernet:
         include_schema:
         - file: interfaces/vif.yaml.i
           as: null
+          add:
+            /children/service-vrf:
+              include_schema:
+              - file: generic/service-vrf.yaml.i
+                as: null
     replace:
       /address:
         include_schema:

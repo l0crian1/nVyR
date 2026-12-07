@@ -308,7 +308,7 @@ def test_group_collectors_start_without_global_logging_configuration(tmp_path, m
     monkeypatch.setattr(logging_runtime, 'RUNTIME', tmp_path)
     monkeypatch.setattr(logging_runtime, '_directories', lambda: None)
     monkeypatch.setattr(logging_runtime, 'cmd', lambda argv: commands.append(argv))
-    monkeypatch.setattr(logging_runtime, 'wait_for_group', ready.append)
+    monkeypatch.setattr(logging_runtime, 'wait_for_group', lambda number, scope: ready.append(number) if scope is None else None)
 
     PREPARE_GROUPS(configuration, tmp_path)
 
@@ -324,7 +324,7 @@ def test_conntrack_collector_preserves_unchanged_subscription_and_removes_cleanl
     monkeypatch.setattr(logging_runtime, 'RUNTIME', tmp_path)
     monkeypatch.setattr(logging_runtime, '_directories', lambda: None)
     monkeypatch.setattr(logging_runtime, 'cmd', lambda argv: commands.append(argv))
-    monkeypatch.setattr(logging_runtime, 'wait_for_conntrack', masks.append)
+    monkeypatch.setattr(logging_runtime, 'wait_for_conntrack', lambda mask, scope: masks.append(mask) if scope is None else None)
     prepared = {'contents': 'event_mask=5\n', 'mask': 5}
 
     APPLY_CONNTRACK(prepared)

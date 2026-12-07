@@ -7,6 +7,8 @@ For implementation and testing, see the [developer guide](../dev/interfaces.md).
 Configure physical and virtual interfaces, their addresses, VLANs, VRF membership,
 and link groups. Use [interface diagnostics](interface-operations.md) to inspect live state.
 
+For routing-table isolation, network namespaces, and routed virtual Ethernet pairs, see [Service VRFs and network VRFs](service-vrf.md).
+
 ## Current commands
 
 ### MACVLAN interfaces

@@ -24,6 +24,29 @@ log:
         config-path: {path: system task}
       command: ['tasks.nvyr.op', 'logs', '@4']
 
+    service-vrf:
+      kind: tag_node
+      description: Read logs collected in a service VRF
+      validators:
+        regex: {pattern: '(?!default$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}'}
+      suggestors:
+        config-path: {path: 'service-vrf name'}
+      hints:
+        name: Service VRF name
+      children:
+        conntrack:
+          kind: node
+          description: Connection creation and removal events
+          command: ['logs.nvyr.op', 'show', 'conntrack', '--namespace', '@4']
+        log-group:
+          kind: tag_node
+          description: Packets logged to the named firewall group
+          hints:
+            name: Log group name
+          validators:
+            regex: {pattern: '[A-Za-z_][A-Za-z0-9_-]{0,62}'}
+          command: ['logs.nvyr.op', 'show', 'firewall', '--group', '@6', '--namespace', '@4']
+
     system:
       kind: node
       description: system log

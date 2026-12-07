@@ -9,6 +9,9 @@ ntp:
     - interfaces
   children:
 
+    include_schema:
+    - file: generic/service-vrf.yaml.i
+
     server:
       kind: tag_node
       anchor: true

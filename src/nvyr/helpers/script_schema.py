@@ -14,6 +14,7 @@ class ScriptIndex:
         self.patterns = []
         self.watches = {}
         self.before_watches = {}
+        self.observers = set()
         self._contains = {}
         self._exclusive = {}
         self._index(root)
@@ -37,12 +38,17 @@ class ScriptIndex:
         here_tags = (*tags, path[-1]) if node['kind'] == 'tag_node' and path else tags
         if 'script' in node:
             location = ' '.join(part or '<tag>' for part in path) or '<root>'
-            if (not isinstance(script, dict) or set(script) - {'name', 'priority', 'register', 'watch', 'watch-before'}
+            if (not isinstance(script, dict) or set(script) - {'name', 'priority', 'register', 'watch', 'watch-before', 'observer'}
                     or not isinstance(script.get('name'), str) or not script['name']
                     or type(script.get('priority')) is not int):
                 raise ValueError(f'{location}: scripts require a name, integer priority and optional register mapping')
 
+            if 'observer' in script and (script['observer'] is not True or not script.get('watch') or node['kind'] != 'node'):
+                raise ValueError(f'{location}: an observer requires a watch on a structural node')
+
             owner = script['name']
+            if script.get('observer'):
+                self.observers.add(owner)
             for key, index in (('watch', self.watches), ('watch-before', self.before_watches)):
                 watch = script.get(key, [])
                 if (not isinstance(watch, list) or not all(isinstance(value, str) and value.split()

@@ -61,10 +61,11 @@ class Manager:
     """Registered procfs writes and a runtime sysctl.d profile for new devices."""
 
     def __init__(self, root='/proc/sys', *, profile='/run/sysctl.d/90-nvyr-firewall.conf',
-                 baseline='/run/nvyr-kernel-settings/auto.json'):
+                 baseline='/run/nvyr-kernel-settings/auto.json', service_namespace=False):
         self.root = Path(root)
         self.profile = Path(profile)
         self.baseline = Path(baseline)
+        self.service_namespace = service_namespace
         self.lock = RLock()
 
     def path(self, name, **parameters):
@@ -113,6 +114,10 @@ class Manager:
         result = {}
         for name, value in values.items():
             for relative, native in assignments(SETTINGS[name], value):
+                # Linux exposes neigh/default only in the initial namespace. Netlinkd
+                # applies the saved neighbor settings to new service interfaces.
+                if self.service_namespace and '/neigh/default/' in relative:
+                    continue
                 if '*' not in relative:
                     result[self.root / relative] = native
                     continue
@@ -228,15 +233,16 @@ class RemoteManager:
     """Keep firewall and interface writes serialized by netlinkd's event loop."""
 
     @contextmanager
-    def transaction(self, values):
+    def transaction(self, values, *, namespace=None):
         from nvyr.helpers.interfaces import manager as interfaces
 
-        previous = interfaces.request('replace-kernel-settings', values=values)['previous']
+        scope = {'namespace': namespace} if namespace else {}
+        previous = interfaces.request('replace-kernel-settings', values=values, **scope)['previous']
         try:
             yield
         except Exception as error:
             try:
-                interfaces.request('replace-kernel-settings', values=previous)
+                interfaces.request('replace-kernel-settings', values=previous, **scope)
             except Exception as restore_error:
                 raise RecoveryError(f'Could not restore kernel settings: {restore_error}') from error
             raise

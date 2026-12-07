@@ -117,6 +117,7 @@ def registry(schema):
         interface_bridge, interface_bridge_ports, interface_geneve, interface_vxlan, interface_bond, interface_loopback, interface_macsec, interface_macvlan, protocols_static, protocols_bgp, protocols_ospf, protocols_ospfv3, protocols_rip, protocols_isis, protocols_babel, protocols_bfd, protocols_openfabric, policy, policy_pbr,
         service_ssh, service_dhcp, service_dns_forwarding, service_lldp, system_dns, system_login, system_service_account, system_hostname, system_configuration, system_ntp, system_cpu,
         system_qat, system_static_hosts, system_task, system_timezone, vrf, vrf_bind_to_all, evpn_vni, vrf_conntrack, protocols_mpls, protocols_ldp,
+        service_vrf, service_vrf_firewall, service_vrf_cleanup, service_vrf_ssh, service_vrf_static,
     )
 
     modules = {
@@ -145,6 +146,11 @@ def registry(schema):
         'macsec': interface_macsec,
         'macvlan': interface_macvlan,
         'vrf': vrf,
+        'service-vrf': service_vrf,
+        'service-vrf-ssh': service_vrf_ssh,
+        'service-vrf-firewall': service_vrf_firewall,
+        'service-vrf-static': service_vrf_static,
+        'service-vrf-cleanup': service_vrf_cleanup,
         'evpn-vni': evpn_vni,
         'vrf_conntrack': vrf_conntrack,
         'vrf-bind-to-all': vrf_bind_to_all,

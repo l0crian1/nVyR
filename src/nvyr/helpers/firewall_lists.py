@@ -20,6 +20,7 @@ import tempfile
 import threading
 import time
 
+from nvyr.helpers import service_firewall, service_vrf
 from nvyr.errors import BusyError, RouterError, ValidationError, Warning, recovery_required
 from nvyr.helpers import access, nftables, nftables_bridge, task_schedule
 from nvyr.helpers import nftables_formatters as nft
@@ -385,7 +386,11 @@ def schedule_name(options):
     return digest(schedule_options(options))[:32]
 
 
-def schedules(selections):
+def schedule_owner(namespace):
+    return 'firewalllists' + (service_vrf.identifier(namespace) if namespace else '')
+
+
+def schedules(selections, *, namespace=None):
     grouped = {}
     for identity, definition in selections.items():
         for attachment, options in definition[attachment_node(identity[0])].items():
@@ -396,12 +401,15 @@ def schedules(selections):
     desired = {}
     for name, schedule in grouped.items():
         argv = ['/usr/bin/python3', '-m', 'nvyr.helpers.firewall_lists', name]
-        desired.update(task_schedule.render('firewalllists', name, 'op', argv, schedule))
+        if namespace:
+            argv.extend(['--namespace', namespace])
+        desired.update(task_schedule.render(schedule_owner(namespace), name, 'op', argv, schedule))
     return desired
 
 
 class Manager:
-    def __init__(self, directory='/config/firewall/lists'):
+    def __init__(self, directory='/config/firewall/lists', *, namespace=None):
+        self.namespace = namespace
         self.directory = Path(directory)
         self.refresh_lock = threading.Lock()
 
@@ -558,7 +566,7 @@ class Manager:
             with engine.mutex:
                 self.ready(engine)
                 running = deepcopy(engine.running)
-                configuration = engine.schema.defaults(running)
+                configuration = service_firewall.policy(engine.schema.defaults(running), self.namespace)
                 selected = set()
                 for identity, definition in groups(configuration).items():
                     if kind is not None and identity != (kind, family, name):
@@ -571,7 +579,7 @@ class Manager:
                         selected.add((*identity, source))
                 if not selected:
                     raise ValidationError('No matching firewall list attachments configured')
-                before = self.checkpoint(engine.store.directory)
+                before = self.checkpoint(service_firewall.directory(engine.store.directory, self.namespace))
             report(('scheduled' if schedule is not None else 'manual') + f' refresh: {len(selected)} attachment(s)', output)
             after = self.collect(configuration, before, refresh=selected, output=output)
             with engine.runtime_apply():
@@ -595,7 +603,7 @@ class Manager:
                         statements.append(text)
                         counts.setdefault(key, {})[table_family] = count
                 if statements:
-                    nftables.manager.apply(''.join(statements), engine.store.directory, owner='firewall-lists')
+                    nftables.manager.apply(''.join(statements), service_firewall.directory(engine.store.directory, self.namespace), owner='firewall-lists')
                 if after != before:
                     self.publish(after)
                 for key, tables in counts.items():
@@ -619,6 +627,7 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('schedule')
+    parser.add_argument('--namespace')
     arguments = parser.parse_args()
     with closing(Client('/run/nvyr/configd.sock')) as client:
         result = client.request('firewall-list-update', **vars(arguments))

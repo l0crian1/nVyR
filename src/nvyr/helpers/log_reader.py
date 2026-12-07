@@ -7,6 +7,7 @@ import stat
 import time
 
 from nvyr.errors import OperationalError
+from nvyr.helpers import service_vrf
 from nvyr.helpers.logging_formatters import ROOT, SERVICES
 from nvyr.helpers.nftables_formatters import NFT_FILTER_HOOKS, NFT_HOOK_LABELS, NFT_NAT_HOOK_LABELS
 
@@ -17,15 +18,22 @@ def identifier(value):
     return value
 
 
-def select(service, *, root=ROOT, name='', vrf='default', family='', hook='', stage='', rule='', chain='', group='', direction=''):
+def select(service, *, root=ROOT, name='', vrf='default', family='', hook='', stage='', rule='', chain='', group='', direction='', namespace=None):
     """Resolve only fixed service paths; CLI values never become arbitrary paths."""
     root = Path(root)
     pattern = None
+    if namespace:
+        prefix = 'svrf-' + service_vrf.identifier(namespace)
+        if service == 'conntrack':
+            return lambda: [root / 'firewall' / (prefix + '-conntrack.log')], None
+        if service == 'firewall' and group:
+            return lambda: [root / 'firewall' / (prefix + '-group-' + identifier(group) + '.log')], None
+        raise OperationalError('Select a firewall log group or conntrack in the service VRF.')
     if service == 'firewall':
         if group:
             paths = lambda: [root / 'firewall' / ('group-' + identifier(group) + '.log')]
         else:
-            paths = lambda: sorted((root / 'firewall').glob('*.log'))
+            paths = lambda: sorted(path for path in (root / 'firewall').glob('*.log') if not path.name.startswith('svrf-'))
         if family:
             if family not in ('ipv4', 'ipv6', 'inet', 'bridge'):
                 raise OperationalError('Expected IPv4, IPv6, inet or bridge.')
@@ -45,7 +53,7 @@ def select(service, *, root=ROOT, name='', vrf='default', family='', hook='', st
                 prefix += rule + r'-[A-Z]\]'
             pattern = re.compile(prefix)
     elif service in ('nat', 'nat66'):
-        paths = lambda: sorted((root / 'firewall').glob('*.log'))
+        paths = lambda: sorted(path for path in (root / 'firewall').glob('*.log') if not path.name.startswith('svrf-'))
         if direction and direction not in NFT_NAT_HOOK_LABELS:
             raise OperationalError('Expected source or destination NAT.')
         label = NFT_NAT_HOOK_LABELS[direction] if direction else '(?:PRE|POST)'

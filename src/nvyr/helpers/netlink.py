@@ -16,6 +16,7 @@ import re
 import socket
 import time
 
+from nvyr.helpers import service_vrf
 from nvyr.errors import RouterError, ValidationError
 from nvyr.helpers import dhcp6, dhcp_options, geneve, ip_tunnel, vrf_rules, interface_ip, macsec, vxlan
 
@@ -346,7 +347,7 @@ class VirtualEthernet(LinkType):
 
     def validate_device(self, kernel, spec):
         device = kernel.device(spec['name'])
-        peer = kernel.device(spec['attributes']['peer-name'])
+        peer = spec.get('remote-peer') or kernel.device(spec['attributes']['peer-name'])
 
         # Never configure or delete an endpoint wired to an unexpected device.
         if device and (peer is None or device['message'].get_attr('IFLA_LINK') != peer['index']
@@ -387,7 +388,7 @@ class ParentLink(LinkType):
 
     def configure(self, kernel, spec, baseline):
         attributes = {key: value for key, value in spec['attributes'].items() if key in LINK_KEYMAP}
-        parent = kernel.device(spec['attributes']['parent'])
+        parent = spec.get('remote-parent') or kernel.device(spec['attributes']['parent'])
         parent_mtu = parent['attributes']['mtu']
         attributes.setdefault('mtu', parent_mtu)
 
@@ -421,7 +422,7 @@ class VLAN(ParentLink):
 
     def validate_device(self, kernel, spec):
         device = kernel.device(spec['name'])
-        parent = kernel.device(spec['attributes']['parent'])
+        parent = spec.get('remote-parent') or kernel.device(spec['attributes']['parent'])
         current = read_attributes(device['message'], self.keymap) if device else {}
 
         # Do not adopt or remove a VLAN whose underlying topology has changed.
@@ -430,7 +431,7 @@ class VLAN(ParentLink):
             raise ValidationError(f"{spec['name']}: kernel VLAN parent or ID differs from configuration")
 
     def create(self, kernel, spec):
-        parent = kernel.device(spec['attributes']['parent'])
+        parent = spec.get('remote-parent') or kernel.device(spec['attributes']['parent'])
         kernel.ipr.link('add', ifname=spec['name'], kind='vlan', link=parent['index'],
                         vlan_id=spec['attributes']['vlan'])
 
@@ -784,7 +785,7 @@ def normalize(links, types=None):
     for name, spec in links.items():
         interface_name(name)
 
-        if not isinstance(spec, dict) or set(spec) - {'kind', 'attributes', 'addresses', 'dhcp4', 'dhcp6', 'disabled', 'dhcp-options', 'ip-options'}:
+        if not isinstance(spec, dict) or set(spec) - {'kind', 'attributes', 'addresses', 'dhcp4', 'dhcp6', 'disabled', 'dhcp-options', 'ip-options', 'service-vrf'}:
             raise ValidationError(f'{name}: invalid link definition')
 
         kind = spec.get('kind')
@@ -823,6 +824,12 @@ def normalize(links, types=None):
                 'dhcp4': spec.get('dhcp4', False), 'disabled': spec.get('disabled', False),
                 'dhcp-options': dhcp_options.normalize(spec.get('dhcp-options', {})),
                 'ip-options': interface_ip.normalize(spec.get('ip-options', {}), addresses=addresses, kind=kind)}
+        if 'service-vrf' in spec:
+            scope = spec['service-vrf']
+            service_vrf.identifier(scope)
+            if kind not in {'dummy', 'ethernet', 'vlan', 'virtual-ethernet'} or attrs.get('vrf') or item['dhcp4'] or spec.get('dhcp6'):
+                raise ValidationError(f'{name}: invalid service VRF attachment')
+            item['service-vrf'] = scope
         if spec.get('dhcp6'):
             if kind not in {'ethernet', 'bridge', 'bond', 'vlan', 'macvlan'}:
                 raise ValidationError(f'{name}: DHCPv6 requires Ethernet, a bond, a bridge, a MACVLAN or a VIF')
