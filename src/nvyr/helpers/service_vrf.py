@@ -3,7 +3,6 @@
 from contextlib import contextmanager
 from pathlib import Path
 import os
-import json
 import re
 
 from nvyr.errors import ParseError, ValidationError
@@ -11,7 +10,6 @@ from nvyr.errors import ParseError, ValidationError
 
 NETNS = Path('/run/netns')
 PREFIX = 'nvyr-svrf-'
-MANAGEMENT = Path('/run/nvyr/management-vrf.json')
 
 
 def identifier(name):
@@ -44,21 +42,13 @@ def command(name, argv):
     return ['nsenter', f'--net={NETNS / namespace(name)}', '--', *argv]
 
 
-def management_name():
-    if not MANAGEMENT.is_file():
-        raise ValidationError('No management service VRF is configured')
-    return json.loads(MANAGEMENT.read_text())
-
-
 def probe_command(selectors):
     if len(selectors) > 1:
-        raise ParseError('Select only one of vrf, service-vrf and mgmt-vrf')
+        raise ParseError('Choose either vrf or service-vrf')
     if 'vrf' in selectors:
         return ['ip', 'vrf', 'exec', selectors['vrf']]
     if 'service-vrf' in selectors:
         return command(selectors['service-vrf'], [])
-    if 'mgmt-vrf' in selectors:
-        return command(management_name(), [])
     return []
 
 

@@ -45,8 +45,7 @@
     "script": "service-vrf",
     "priority": 3,
     "paths": [
-      "service-vrf name <name>",
-      "system management"
+      "service-vrf name <name>"
     ]
   },
   {

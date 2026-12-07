@@ -6,27 +6,22 @@ import json
 from nvyr.helpers import service_vrf
 from nvyr.helpers.process import cmd
 from nvyr.errors import ValidationError, recovery_required
-from nvyr.storage import atomic_json
 from nvyr.tree import lookup
 
 
 def get_config(context):
     path = ('service-vrf', 'name')
-    return (lookup(context.effective, path, {}), lookup(context.effective, ('system', 'management', 'service-vrf'), None),
-            lookup(context.previous_effective, path, {}))
+    return lookup(context.effective, path, {}), lookup(context.previous_effective, path, {})
 
 
 def verify(configuration, context):
-    names, management, previous = configuration
+    names, _ = configuration
     for name, profile in names.items():
         # Preserve the kernel loopback addresses with their system prefix lengths.
         for value in lookup(profile, ('interfaces', 'loopback', 'lo', 'address'), ()):
             address = ipaddress.ip_interface(value)
             if str(address.ip) in ('127.0.0.1', '::1') and str(address) not in ('127.0.0.1/8', '::1/128'):
                 raise ValidationError(f'Service VRF {name}: keep 127.0.0.1/8 and ::1/128 on lo')
-    # A management alias must refer to a configured service namespace.
-    if management is not None and management not in names:
-        raise ValidationError(f'Management service VRF {management} is not configured')
 
 
 def generate(configuration, context):
@@ -34,7 +29,7 @@ def generate(configuration, context):
 
 
 def apply(configuration, context):
-    names, management, previous = configuration
+    names, previous = configuration
     path = ('interfaces', 'loopback', 'lo')
     attempted = []
     try:
@@ -47,10 +42,6 @@ def apply(configuration, context):
             cmd(['systemctl', 'start', unit])
             attempted.append((name, unit, loopback, old_loopback))
             configure_loopback(name, loopback, old_loopback)
-        if management is None:
-            service_vrf.MANAGEMENT.unlink(missing_ok=True)
-        else:
-            atomic_json(service_vrf.MANAGEMENT, management)
     except Exception:
         with recovery_required('Could not restore service namespaces'):
             for name, unit, current, old in reversed(attempted):

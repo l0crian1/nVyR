@@ -13653,11 +13653,6 @@
             "name": "Configured service VRF"
           }
         },
-        "mgmt-vrf": {
-          "kind": "leaf_node",
-          "valueless": true,
-          "description": "Send probes from the configured management service VRF"
-        },
         "adaptive": {
           "kind": "leaf_node",
           "description": "Adapt the probe interval to round-trip time",
@@ -14020,11 +14015,6 @@
           "hints": {
             "name": "Configured service VRF"
           }
-        },
-        "mgmt-vrf": {
-          "kind": "leaf_node",
-          "valueless": true,
-          "description": "Send probes from the configured management service VRF"
         },
         "ipv4": {
           "kind": "leaf_node",

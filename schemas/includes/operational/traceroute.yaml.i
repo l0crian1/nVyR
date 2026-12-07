@@ -15,7 +15,6 @@ traceroute:
     include_schema:
     - file: operational/probe-vrf.yaml.i
     - file: operational/probe-service-vrf.yaml.i
-    - file: operational/probe-mgmt-vrf.yaml.i
 
     ipv4:
       kind: leaf_node

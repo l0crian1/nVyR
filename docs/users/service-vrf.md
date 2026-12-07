@@ -16,11 +16,11 @@ set interfaces ethernet eth2 vif 20 service-vrf OOB
 set interfaces ethernet eth2 vif 20 address 192.0.2.10/24
 set service-vrf name OOB protocols static route 0.0.0.0/0 next-hop 192.0.2.1
 set service-vrf name OOB service ssh listen-address 192.0.2.10
-set system management service-vrf OOB
 commit
+run ping 192.0.2.1 service-vrf OOB count 3
 ```
 
-The management setting gives diagnostic commands a short selector. For example, `run ping 192.0.2.1 mgmt-vrf` sends the probe from OOB. SSH sessions use the router's existing account roles and configuration daemon. Enabling SSH in OOB leaves SSH in the default namespace under the separate `service ssh` setting.
+The ping uses OOB's routing table to reach its gateway. SSH sessions in OOB use the router's existing account roles and configuration daemon. The top-level `service ssh` setting controls SSH in the default namespace.
 
 Use the top-level `service-vrf` leaf on an Ethernet interface, dummy, or virtual Ethernet endpoint to move the whole device. An Ethernet VIF inherits its parent's service VRF unless it has its own placement. Use static addresses on these interfaces. The DHCP clients and prefix delegation currently operate in the default namespace.
 

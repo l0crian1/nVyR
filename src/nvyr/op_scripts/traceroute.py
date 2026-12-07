@@ -59,7 +59,7 @@ def _argv(line):
 
     path, arguments = opmode.command_arguments(
         line, OPTIONS | {'tos': tos, 'dscp': dscp, 'size': size} |
-        {key: partial(select, key) for key in ('vrf', 'service-vrf', 'mgmt-vrf')} |
+        {key: partial(select, key) for key in ('vrf', 'service-vrf')} |
         {name: partial(remember, name) for name in ('first-ttl', 'max-ttl', 'source-address')})
     if path[0] != 'traceroute':
         raise ParseError('Expected traceroute and a destination')

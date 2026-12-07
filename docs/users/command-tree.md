@@ -19857,8 +19857,6 @@ set
 │   │       │   ├── encrypted-password <hash>
 │   │       │   └── plaintext-password <password>
 │   │       └── role <dev-admin|sys-admin|net-admin|read-only>
-│   ├── management
-│   │   └── service-vrf <name>
 │   ├── name-server <x.x.x.x|x:x:x:x:x:x|interface>
 │   ├── ntp
 │   │   ├── allow-client <address|prefix>
@@ -22281,7 +22279,6 @@ operational mode
 │   ├── ipv4
 │   ├── ipv6
 │   ├── mark <0-4294967295>
-│   ├── mgmt-vrf
 │   ├── no-loopback
 │   ├── numeric
 │   ├── pattern <hex>
@@ -25542,7 +25539,6 @@ operational mode
 │   ├── ipv6
 │   ├── mark <0-4294967295>
 │   ├── max-ttl <1-255>
-│   ├── mgmt-vrf
 │   ├── no-resolve
 │   ├── port <0-65535>
 │   ├── probes <1-10>

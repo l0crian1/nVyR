@@ -53,7 +53,7 @@ def _argv(line):
         selected.add('dscp')
         return ['-Q', str(int(value) * 4)]
 
-    routing = {key: partial(select, key) for key in ('vrf', 'service-vrf', 'mgmt-vrf')}
+    routing = {key: partial(select, key) for key in ('vrf', 'service-vrf')}
     path, arguments = opmode.command_arguments(line, OPTIONS | {'tos': tos, 'dscp': dscp} | routing)
     if path[0] != 'ping':
         raise ParseError('Expected ping and a destination')

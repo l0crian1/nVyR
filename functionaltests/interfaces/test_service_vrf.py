@@ -50,7 +50,6 @@ def test_routed_service_namespaces(config):
         'set interfaces dummy dum49701 address 198.19.241.1/32',
         'set service-vrf name SVBLUE service ssh listen-address 198.19.241.2',
         'set service-vrf name SVRED service dns forwarding listen-address 198.19.241.3',
-        'set system management service-vrf SVBLUE',
         'set system static-host-mapping service-check.example.org address 198.19.241.3',
         'set service-vrf name SVRED service dns forwarding local-data static-host-mapping',
         'set service-vrf name SVRED service dns forwarding allow-from 198.19.242.0/30',
@@ -89,7 +88,7 @@ def test_routed_service_namespaces(config):
                 sender.sendto(b'service-vrf', (dest, 49700))
             assert receiver.communicate(timeout=7)[0].strip() == translated
     assert '198.19.241.2' in operational('show service-vrf SVBLUE interfaces lo detail')
-    for source, dest, selector in [(1, 2, ''), (2, 3, 'mgmt-vrf'), (3, 1, 'service-vrf SVRED')]:
+    for source, dest, selector in [(1, 2, ''), (2, 3, 'service-vrf SVBLUE'), (3, 1, 'service-vrf SVRED')]:
         result = operational(f'ping 198.19.241.{dest} source-address 198.19.241.{source} {selector} count 1 deadline 3 numeric')
         assert '1 received' in result
     assert '198.19.241.2:22' in cmd(service_vrf.command('SVBLUE', ['ss', '-Hln', '-t']))
