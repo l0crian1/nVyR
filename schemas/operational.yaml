@@ -90,6 +90,7 @@ children: # operational
       - file: operational/ntp.yaml.i
       - file: operational/dns-show.yaml.i
       - file: operational/bfd-show.yaml.i
+      - file: operational/pbr.yaml.i
       - file: operational/babel-show.yaml.i
       - file: operational/isis-show.yaml.i
       - file: operational/openfabric-show.yaml.i

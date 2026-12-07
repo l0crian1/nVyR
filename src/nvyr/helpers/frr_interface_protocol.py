@@ -16,7 +16,7 @@ class InterfaceProtocol:
 
             scope = None
             if context is not None:
-                if context.startswith('router '):
+                if self.process.fullmatch(context):
                     scope = context
                 elif line.strip().removeprefix('no ').startswith(self.interface_prefix):
                     scope = context

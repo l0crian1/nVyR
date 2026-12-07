@@ -4,6 +4,13 @@
 
 On Debian, `libfrr` precedes `libcrypto` in ospfd's library lookup order. Both exported functions named `SHA256_Init`, `SHA256_Update` and `SHA256_Final` with different interfaces. OpenSSL called FRR's internal functions during HMAC-SHA-256 setup and OSPFv2 failed to form an authenticated adjacency. The build patch prefixes FRR's three internal symbols with `frr_sha256_`. FRR's cross-reference IDs still use the same algorithm.
 
+## PBR blackhole configuration
+
+`pbr-blackhole.patch` makes the 10.7.1 PBR configuration writer emit the accepted
+`set nexthop blackhole` command for a discard next hop. Its operational display
+still uses the native label `drop`. The forwarding test in `functionaltests/test_pbr.py`
+removes the sequence, replays the writer's text, and checks the discard using marked traffic.
+
 ## BFD authentication
 
 `bfd-authentication.patch` backports four FRRouting commits by Abdul Wasey to 10.7.1 under the upstream license.

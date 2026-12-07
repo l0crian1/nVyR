@@ -9383,6 +9383,38 @@ set
 │   │       └── rule <1-4294967295>
 │   │           ├── action <permit|deny>
 │   │           └── community <asn:value:value>
+│   ├── next-hop-group <name>
+│   │   ├── description <text>
+│   │   └── member <1-4294967295>
+│   │       ├── address <address>
+│   │       ├── interface <interface>
+│   │       ├── next-hop-vrf <name>
+│   │       ├── onlink
+│   │       └── weight <1-4294967295>
+│   ├── pbr <name>
+│   │   ├── description <text>
+│   │   ├── interface <interface>
+│   │   └── rule <1-700>
+│   │       ├── description <text>
+│   │       ├── disable
+│   │       ├── match
+│   │       │   ├── destination-address <prefix>
+│   │       │   ├── packet-mark <1-4294967295>
+│   │       │   ├── protocol <icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|xns-idp|rdp|iso-tp4|
+│   │       │   │             dccp|xtp|ddp|idpr-cmtp|ipv6|ipv6-route|ipv6-frag|idrp|rsvp|gre|esp|ah|
+│   │       │   │             skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|eigrp|ospf|ax.25|ipip|
+│   │       │   │             etherip|encap|pim|ipcomp|vrrp|l2tp|isis|sctp|fc|mobility-header|
+│   │       │   │             udplite|mpls-in-ip|manet|hip|shim6|wesp|rohc|ethernet>
+│   │       │   └── source-address <prefix>
+│   │       └── set
+│   │           ├── blackhole
+│   │           ├── interface <interface>
+│   │           │   └── next-hop-vrf <name>
+│   │           ├── next-hop <address>
+│   │           │   ├── interface <interface>
+│   │           │   └── next-hop-vrf <name>
+│   │           ├── next-hop-group <name>
+│   │           └── vrf <unchanged|name>
 │   ├── prefix-list
 │   │   ├── ipv4 <name>
 │   │   │   ├── description <text>
@@ -17342,6 +17374,23 @@ operational mode
 │   │   │   └── json
 │   │   └── topology
 │   │       └── json
+│   ├── pbr
+│   │   ├── interface
+│   │   │   ├── json
+│   │   │   └── <name>
+│   │   │       └── json
+│   │   ├── map
+│   │   │   ├── detail
+│   │   │   │   └── json
+│   │   │   ├── json
+│   │   │   └── <name>
+│   │   │       ├── detail
+│   │   │       │   └── json
+│   │   │       └── json
+│   │   └── nexthop-groups
+│   │       ├── json
+│   │       └── <name>
+│   │           └── json
 │   ├── poweroff
 │   ├── reboot
 │   ├── route-map

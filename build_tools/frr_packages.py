@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / 'images/frr-sources.lock'
 PATCH = ROOT / 'vendor/frr/reload-ordering.patch'
 BFD_AUTH_PATCH = ROOT / 'vendor/frr/bfd-authentication.patch'
+PBR_PATCH = ROOT / 'vendor/frr/pbr-blackhole.patch'
 OPENSSL_PATCH = ROOT / 'vendor/frr/openssl-build.patch'
 KEYCHAIN_PATCH = ROOT / 'vendor/frr/keychain-reload.patch'
 OSPF_PATCH = ROOT / 'vendor/frr/ospf-reload.patch'
@@ -43,7 +44,7 @@ def recipe_digest():
     """Changing any build input invalidates previously cached packages."""
     checksum = hashlib.sha256()
     for path in (
-        Path(__file__), LOCK, PATCH, OPENSSL_PATCH, BFD_AUTH_PATCH, KEYCHAIN_PATCH, OSPF_PATCH, RIP_PATCH,
+        Path(__file__), LOCK, PATCH, PBR_PATCH, OPENSSL_PATCH, BFD_AUTH_PATCH, KEYCHAIN_PATCH, OSPF_PATCH, RIP_PATCH,
         RIP_VRF_PATCH, ISIS_PATCH, OPENFABRIC_PATCH, LDP_PATCH, LDP_LOCAL_PATCH, LDP_TRANSPORT_PATCH,
         MPLS_NEXTHOP_PATCH,
         BGP_ADDPATH_PATCH, BGP_VPN_PATCH, BGP_VPN_REVIVAL_PATCH, BGP_VPN_RELOAD_PATCH,
@@ -101,6 +102,7 @@ def prepare_source(work, lock):
     source.mkdir()
     run(['tar', '-xzf', str(archive), '--strip-components=1', '-C', str(source)])
     run(['patch', '--batch', '--forward', '--fuzz=0', '-p1', '-i', str(PATCH)], cwd=source)
+    run(['patch', '--batch', '--forward', '--fuzz=0', '-p1', '-i', str(PBR_PATCH)], cwd=source)
     run(['patch', '--batch', '--forward', '--fuzz=0', '-p1', '-i', str(OPENSSL_PATCH)], cwd=source)
     run(['patch', '--batch', '--forward', '--fuzz=0', '-p1', '-i', str(KEYCHAIN_PATCH)], cwd=source)
     run(['patch', '--batch', '--forward', '--fuzz=0', '-p1', '-i', str(OSPF_PATCH)], cwd=source)

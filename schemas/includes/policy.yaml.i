@@ -7,6 +7,8 @@ policy:
   children:
 
     include_schema:
+    - file: policy/pbr.yaml.i
+    - file: policy/next-hop-group.yaml.i
     - file: policy/key-chain.yaml.i
     - file: policy/access-list.yaml.i
     - file: policy/prefix-list.yaml.i

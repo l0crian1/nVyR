@@ -9,6 +9,19 @@ report has been filed or a fix merged unless the individual entry identifies it.
 Add report URLs, patch/commit IDs, affected versions,
 and retest results as they become available.
 
+## FRR PBR blackhole readback and Linux selectors
+
+FRR 10.7.1 accepts `set nexthop blackhole` but writes `set nexthop drop`. Replaying
+that line on the router performs an interface lookup for `drop`. The nVyR package
+fixes the configuration writer. When updating FRR, run the blackhole replay and
+traffic test before dropping the [patch](../../vendor/frr/pbr-blackhole.patch).
+
+The 10.7.1 Linux rule encoder omits transport ports and ECN. Its legacy IPv4
+TOS selector matched DSCP 2, 10, 18 and 34 with one rule on Linux 6.18.67.
+Use the firewall's exact classifier and match its packet mark in PBR. Revisit
+direct DSCP matches if the encoder starts emitting the dedicated Linux DSCP
+attribute and exact-match traffic tests pass, including DSCP zero.
+
 ## FRR BFD authentication
 
 FRR 10.7.1 with its internal crypto backend rejected the SHA-1 keychain on the test router. The BFD peers reported Up while a capture showed unauthenticated 24-byte control packets. Selecting OpenSSL supplies the digest implementation. Three later upstream fixes handle unusable keys, sequence checking and the RFC 5880 keyed digest. The last fix also needs the shared keychain’s distinct `sha-1` algorithm.

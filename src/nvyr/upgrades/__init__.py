@@ -9,7 +9,7 @@ STEPS = dict.fromkeys((
     'babel', 'bfd', 'bgp', 'bond', 'bridge', 'bridge-ports', 'configuration', 'container', 'cpu',
     'dhcp-server', 'dhcpv6-server', 'dns', 'dns-forwarding', 'dummy', 'ethernet',
     'evpn-vni', 'firewall', 'isis', 'ldp', 'lldp', 'logging', 'login', 'loopback',
-    'macsec', 'macvlan', 'mpls', 'ntp', 'openfabric', 'ospf', 'ospfv3', 'policy', 'rip', 'ripng',
+    'macsec', 'macvlan', 'mpls', 'ntp', 'openfabric', 'ospf', 'ospfv3', 'pbr', 'policy', 'rip', 'ripng',
     'ssh', 'static', 'static-host-mapping', 'system', 'task', 'time-zone', 'tunnel',
     'geneve', 'virtual-ethernet', 'vrf', 'vrf_conntrack', 'vxlan', 'wireguard',
 ), ())

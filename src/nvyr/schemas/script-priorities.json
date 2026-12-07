@@ -313,6 +313,14 @@
     ]
   },
   {
+    "script": "pbr",
+    "priority": 50,
+    "paths": [
+      "policy next-hop-group <name>",
+      "policy pbr <name>"
+    ]
+  },
+  {
     "script": "ssh",
     "priority": 50,
     "paths": [

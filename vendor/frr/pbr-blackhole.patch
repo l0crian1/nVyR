@@ -1,0 +1,45 @@
+--- a/pbrd/pbr_vty.c
++++ b/pbrd/pbr_vty.c
+@@ -1486,7 +1486,7 @@
+ 
+ static void
+ pbrms_nexthop_group_write_individual_nexthop(
+-	struct vty *vty, const struct pbr_map_sequence *pbrms)
++	struct vty *vty, const struct pbr_map_sequence *pbrms, bool config)
+ {
+ 	struct pbr_nexthop_group_cache find;
+ 	struct pbr_nexthop_group_cache *pnhgc;
+@@ -1502,9 +1502,12 @@
+ 	lookup.nexthop = *pbrms->nhg->nexthop;
+ 	pnhc = hash_lookup(pnhgc->nhh, &lookup);
+ 
+-	nexthop_group_write_nexthop_simple(
+-		vty, pbrms->nhg->nexthop,
+-		pnhc->nexthop.ifindex != 0 ? pnhc->intf_name : NULL);
++	if (config && pnhc->nexthop.type == NEXTHOP_TYPE_BLACKHOLE)
++		vty_out(vty, "nexthop blackhole");
++	else
++		nexthop_group_write_nexthop_simple(
++			vty, pbrms->nhg->nexthop,
++			pnhc->nexthop.ifindex != 0 ? pnhc->intf_name : NULL);
+ 	if (pnhc->nexthop.vrf_id != VRF_DEFAULT)
+ 		vty_out(vty, " nexthop-vrf %s", pnhc->vrf_name);
+ 
+@@ -1634,7 +1637,7 @@
+ 	case PBR_FT_NEXTHOP_SINGLE:
+ 		assert(pbrms->internal_nhg_name);
+ 		vty_out(vty, "        ");
+-		pbrms_nexthop_group_write_individual_nexthop(vty, pbrms);
++		pbrms_nexthop_group_write_individual_nexthop(vty, pbrms, false);
+ 		if (detail)
+ 			vty_out(vty,
+ 				"          Installed: %u(%d) Tableid: %u\n",
+@@ -2131,7 +2134,7 @@
+ 	case PBR_FT_NEXTHOP_SINGLE:
+ 		assert(pbrms->nhg);
+ 		vty_out(vty, " set ");
+-		pbrms_nexthop_group_write_individual_nexthop(vty, pbrms);
++		pbrms_nexthop_group_write_individual_nexthop(vty, pbrms, true);
+ 		break;
+ 	}
+ 

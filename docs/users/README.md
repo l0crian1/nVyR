@@ -33,6 +33,7 @@ Configure and operate nVyR. For implementation and maintenance, use the
 - [IS-IS](isis.md)
 - [RIP and RIPng](rip.md)
 - [Babel](babel.md)
+- [Policy-based routing](pbr.md)
 - [Bidirectional Forwarding Detection](bfd.md)
 - [OpenFabric](openfabric.md)
 - [MPLS and LDP](mpls.md)

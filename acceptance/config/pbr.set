@@ -1,0 +1,4 @@
+set policy next-hop-group BOOT-PBR-NH member 1 address 198.18.192.1 interface veth997
+set policy pbr BOOT-PBR interface veth997
+set policy pbr BOOT-PBR rule 10 match destination-address 192.0.2.253/32 packet-mark 41995
+set policy pbr BOOT-PBR rule 10 set next-hop-group BOOT-PBR-NH

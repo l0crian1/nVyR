@@ -1,0 +1,19 @@
+{% for name, group in groups.items() | sort(case_sensitive=true) -%}
+nexthop-group {{ name }}
+{% for number, member in numeric_items(group.get('member', {})) %} {{ pbr_member(member) }}
+{% endfor -%}
+exit
+{% endfor -%}
+{% for name, policy in policies.items() | sort(case_sensitive=true) -%}
+{% for seq, rule in numeric_items(policy.get('rule', {})) if 'disable' not in rule -%}
+pbr-map {{ name }} seq {{ seq | int }}
+{% for command in pbr_rule(rule) %} {{ command }}
+{% endfor -%}
+exit
+{% endfor -%}
+{% for interface in policy.get('interface', ()) -%}
+interface {{ interface }}
+ pbr-policy {{ name }}
+exit
+{% endfor -%}
+{% endfor -%}
