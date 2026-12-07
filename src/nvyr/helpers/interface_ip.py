@@ -25,7 +25,7 @@ from nvyr.tree import lookup
 SPECIAL = {'eui64', 'interface-identifier', 'link-local-address', 'no-default-link-local'}
 ARPHRD_NONE = 0xFFFE
 KINDS = {'ethernet', 'dummy', 'virtual-ethernet', 'bridge', 'bond', 'vlan', 'wireguard', 'vxlan', 'macsec', 'macvlan',
-         'gre', 'ip6gre', 'gretap', 'ip6gretap', 'ipip', 'sit', 'ip6tnl'}
+         'gre', 'ip6gre', 'gretap', 'ip6gretap', 'ipip', 'sit', 'ip6tnl', 'xfrm', 'vti', 'vti6'}
 NEIGHBORS = {'ip': 'arp-entry', 'ipv6': 'neighbor'}
 
 

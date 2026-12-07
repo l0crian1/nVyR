@@ -117,6 +117,15 @@ set vpn ipsec peer EAST child LAN remote-prefix 10.25.0.0/16
 
 Each side reverses the prefixes. Multiple prefixes and both IP families are supported. On a routed child, omitting both selector lists proposes all IPv4 and IPv6 addresses.
 
+## Routed interface options
+
+Under `interfaces ipsec` and `interfaces vti`, use `link-group` to group tunnel interfaces for firewall rules. The `ip` and `ipv6` trees control the tunnel interface itself. For example, `ip disable-forwarding` disables IPv4 forwarding on that interface, and `ipv6 link-local-address` sets its link-local address.
+
+```text
+set interfaces ipsec ipsec10 link-group 42
+set interfaces vti vti10 ipv6 link-local-address fe80::10
+```
+
 ## Intel QuickAssist acceleration
 
 Enable QAT for kernel crypto with `set system acceleration qat` and commit. QAT is off by default. The shipping kernel supports Intel C3xxx, C62x and DH895xCC PCI functions and their virtual functions. A router without a supported device reports a warning and continues using CPU crypto.

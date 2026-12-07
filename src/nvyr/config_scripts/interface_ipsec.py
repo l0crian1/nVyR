@@ -16,6 +16,9 @@ def generate(configuration, context):
 
 
 def verify(configuration, context):
+    # A delegated LAN must retain IPv6 link-local addressing in its uplink's VRF.
+    interfaces.verify_pd(configuration['inventory'], configuration['ports'])
+
     # Validate kernel link ownership before any device is created or updated.
     interfaces.manager.request('validate', owner='ipsec', links=generate(configuration, context), recovery=context.recovery)
 

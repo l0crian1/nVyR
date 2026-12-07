@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from nvyr.helpers import interface_ip, wireguard
+from nvyr.helpers import interface_ip, ipsec_interfaces, wireguard
 from nvyr.helpers.link_manager import Manager
 from nvyr.helpers.netlink import Kernel
 from tests.test_netlink import Leases
@@ -155,6 +155,41 @@ def test_ipv4_options_and_removal(native):
     native.replace('dummy', dummy())
     assert value('dum987', 'arp_ignore', 'ipv4') == '1'
     assert value('dum987', 'forwarding', 'ipv4') == '1'
+
+
+@pytest.mark.parametrize(('owner', 'profile'), [
+    ('ipsec', {'interface-id': '987'}),
+    ('vti', {'source-address': '192.0.2.1', 'remote-address': '192.0.2.2',
+             'key': {'inbound': '987', 'outbound': '987'}}),
+    ('vti', {'source-address': '2001:db8::1', 'remote-address': '2001:db8::2',
+             'key': {'inbound': '987', 'outbound': '987'}}),
+], ids=['xfrm', 'vti', 'vti6'])
+def test_routed_ipsec_interface_options(native, owner, profile):
+    name = owner + '987'
+    profile = dict(profile, address=['198.51.100.1/32'])
+    config = {'profiles': {name: profile}, 'ports': set(), 'vrfs': {}}
+    baseline = ipsec_interfaces.definitions(config, owner)
+    native.replace(owner, baseline)
+    index = native.kernel.device(name)['index']
+    hop_limit = value(name, 'hop_limit')
+
+    profile.update({'link-group': '42', 'ip': {'disable-forwarding': True},
+                    'ipv6': {'hop-limit': '48', 'link-local-address': 'fe80::987'}})
+    native.replace(owner, ipsec_interfaces.definitions(config, owner))
+    assert native.kernel.device(name)['attributes']['link-group'] == 42
+    assert value(name, 'forwarding', 'ipv4') == '0'
+    assert value(name, 'hop_limit') == '48'
+    assert 'fe80::987/64' in native.kernel.addresses(name, fresh=True)
+
+    native.replace(owner, baseline)
+    device = native.kernel.device(name)
+    assert device['index'] == index
+    assert device['attributes']['link-group'] == 0
+    assert value(name, 'forwarding', 'ipv4') == '1'
+    assert value(name, 'hop_limit') == hop_limit
+    addresses = native.kernel.addresses(name, fresh=True)
+    assert 'fe80::987/64' not in addresses
+    assert '198.51.100.1/32' in addresses
 
 
 def test_ipv6_eui64_mac_change_and_link_local(native):

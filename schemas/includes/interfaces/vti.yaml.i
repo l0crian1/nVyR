@@ -11,24 +11,11 @@ vti:
   children:
 
     include_schema:
-    - file: interfaces/address.yaml.i
+    - file: interfaces/routed.yaml.i
+      as: null
       replace:
-        /validators: {ip-interface: {}}
-    - file: generic/description.yaml.i
-    - file: generic/disable.yaml.i
-    - file: interfaces/mtu.yaml.i
-      remove: [/default]
-
-    vrf:
-      kind: leaf_node
-      hints:
-        name: Configured VRF for decrypted traffic
-      description: Routing instance for inner traffic
-      validators:
-        regex: {pattern: '[a-zA-Z][a-zA-Z0-9_.-]{0,14}'}
-      depends: vrf
-      suggestors:
-        config-path: {path: 'vrf name'}
+        /vrf/description: Routing instance for inner traffic
+        /vrf/hints/name: Configured VRF for decrypted traffic
 
     source-address:
       kind: leaf_node

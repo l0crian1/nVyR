@@ -2,7 +2,7 @@ import pytest
 
 from nvyr.config_scripts import vpn_ipsec
 from nvyr.errors import RouterError, ValidationError
-from nvyr.helpers import ipsec, ipsec_interfaces
+from nvyr.helpers import interfaces, ipsec, ipsec_interfaces
 
 
 def configuration():
@@ -53,6 +53,24 @@ def test_incompatible_transforms_and_duplicate_link_ids():
     profiles = {'ipsec1': {'interface-id': '42'}, 'ipsec2': {'interface-id': '42'}}
     with pytest.raises(ValidationError, match='unique interface-id'):
         ipsec_interfaces.definitions({'profiles': profiles, 'ports': set(), 'vrfs': {}}, 'ipsec')
+
+
+def test_routed_interface_policy_commit(local_session, monkeypatch):
+    applied = {}
+    monkeypatch.setattr(interfaces.manager, 'replace', lambda owner, links, **kwargs: applied.update(links))
+    local_session.set('set interfaces ipsec ipsec10 interface-id 10 link-group 42')
+    local_session.set('set interfaces ipsec ipsec10 ip disable-forwarding')
+    local_session.set('set interfaces ipsec ipsec10 ipv6 hop-limit 48')
+    local_session.set('set interfaces vti vti10 source-address 192.0.2.1 remote-address 192.0.2.2 link-group 43')
+    local_session.set('set interfaces vti vti10 key inbound 10')
+    local_session.set('set interfaces vti vti10 key outbound 10')
+    local_session.set('set interfaces vti vti10 ipv6 link-local-address fe80::10')
+    local_session.commit()
+
+    assert applied['ipsec10']['attributes']['link-group'] == 42
+    assert applied['ipsec10']['ip-options'] == {'ip': {'disable-forwarding': True}, 'ipv6': {'hop-limit': '48'}}
+    assert applied['vti10']['attributes']['link-group'] == 43
+    assert applied['vti10']['ip-options'] == {'ipv6': {'link-local-address': 'fe80::10'}}
 
 
 def test_front_door_validation_uses_candidate_interfaces_and_vrfs():

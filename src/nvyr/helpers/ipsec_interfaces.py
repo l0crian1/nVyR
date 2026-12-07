@@ -10,7 +10,7 @@ from nvyr.tree import lookup
 def configuration(context, kind):
     return {'profiles': lookup(context.effective, ('interfaces', kind), {}),
             'vrfs': lookup(context.effective, ('vrf', 'name'), {}),
-            'inventory': dict(interfaces.configured(context.effective)) if kind == 'ipsec' else {},
+            'inventory': dict(interfaces.configured(context.effective)),
             'ports': interfaces.bridge_members(context.effective) | interfaces.bond_members(context.effective)}
 
 
