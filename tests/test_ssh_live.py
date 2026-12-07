@@ -52,11 +52,7 @@ def test_installed_ssh_listeners_login_rollback_restart_and_removal(tmp_path):
 
         assert all(value['success'] for value in result['results'].values()), result
 
-    # A fresh image now enables managed SSH with the initial administrator.
-    execute('delete service ssh')
-    commit()
-
-    assert not banner('127.0.0.1'), 'Test requires no unmanaged SSH listener'
+    assert not banner('127.0.0.1') and not banner('::1'), 'Factory configuration must leave SSH disabled'
 
     user = 'nvyrsshtest'
     created = False

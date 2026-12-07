@@ -191,10 +191,11 @@ def durable_login(directory):
 def factory_configuration(username='nvyr', encrypted=None, *, developer=False):
     from nvyr.helpers.passwords import hash_password
 
-    return {'system': {'login': {'user': {username: {
+    account = {
         'role': 'dev-admin' if developer else 'sys-admin',
-        'authentication': {'encrypted-password': encrypted or hash_password('nvyr')}}}}},
-        'service': {'ssh': {}}}
+        'authentication': {'encrypted-password': encrypted or hash_password('nvyr')},
+    }
+    return {'system': {'login': {'user': {username: account}}}}
 
 
 def initialize(store):

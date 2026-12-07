@@ -1037,7 +1037,7 @@ def test_migration_preserves_files_and_isolates_config(migration_directory, monk
         for tag, permission, identity in [(1, 6, 0xffffffff), (2, 4, 54321),
                                           (4, 4, 0xffffffff), (16, 4, 0xffffffff), (32, 0, 0xffffffff)])
     os.setxattr(source/'user-files/custom', 'system.posix_acl_access', acl)
-    config = {'system': {'host-name': 'copied'}}
+    config = {'system': {'host-name': 'copied'}, 'service': {'ssh': {}}}
     atomic_json(source/images.SAVED, saved_document(config))
     atomic_json(source/'.nvyr/state.json', {'configuration': config})
     atomic_json(source/'.nvyr/login/developer.json', {'enabled': True})
@@ -1099,4 +1099,6 @@ def test_migration_preserves_files_and_isolates_config(migration_directory, monk
     assert (target/'user-files/custom').exists()
     assert 'nvyr' in json.loads((target/images.SAVED).read_text())['system']['login']['user']
     assert json.loads((target/'.nvyr/login/developer.json').read_text()) == {'enabled': True}
-    assert read_saved(target/images.SAVED)[0]['system']['login']['user']['nvyr']['role'] == 'dev-admin'
+    factory, _ = read_saved(target/images.SAVED)
+    assert factory['system']['login']['user']['nvyr']['role'] == 'dev-admin'
+    assert 'ssh' not in factory.get('service', {})

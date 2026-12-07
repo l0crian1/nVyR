@@ -2,11 +2,12 @@
 
 For implementation and testing, see the [developer guide](../dev/ssh.md).
 
-SSH is controlled by the configuration tree:
+SSH is disabled in the factory configuration. To enable remote access, log in
+at the console and run:
 
 ```text
+configure
 set service ssh
-
 commit
 save
 ```

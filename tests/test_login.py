@@ -230,6 +230,7 @@ def test_account_changes_persist_without_save_and_default_is_never_reseeded(tmp_
     session, controller = engine.open('root', 'console'), Controller(engine)
 
     assert crypt_check('nvyr', engine.running['system']['login']['user']['nvyr']['authentication']['encrypted-password'])
+    assert 'ssh' not in engine.running.get('service', {})
 
     add_user(controller, session, 'replacement')
     controller.execute('delete system login user nvyr', session)

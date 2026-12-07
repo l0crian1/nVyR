@@ -21,8 +21,8 @@ The runtime file is reconstructed from nVyR state rather than enabling the insta
 independently at boot.
 
 OpenSSH permits nVyR-managed accounts in `nvyr-access`, with PAM enabled and empty
-passwords forbidden. Fresh systems enable SSH and use `nvyr` / `nvyr`; replace this
-default account after installation. Interactive logins enter the CLI. Administrators
+passwords forbidden. The factory configuration creates the initial administrator
+without enabling SSH. Interactive logins enter the CLI. Administrators
 may use SSH commands, SFTP and forwarding; restricted roles cannot. User SSH startup
 scripts and environment overrides are disabled. See [users and roles](login.md).
 

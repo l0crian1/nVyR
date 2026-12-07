@@ -12,7 +12,8 @@ python -m acceptance.runner run nvyr-lab --ethernet-interface eth1 --container-i
 ```
 
 `nvyr-lab` is a hostname; you can also use `administrator@address` (default user:
-`nvyr`). Verify/add the
+`nvyr`). On a factory installation, [enable SSH from the console](../docs/users/ssh.md).
+Verify/add the
 router's host key with a normal SSH login before starting. The controller needs
 Python 3.11+. Install the password transport dependency once:
 

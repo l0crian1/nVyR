@@ -15,6 +15,9 @@ log in as `nvyr` with password `nvyr`, then run:
 install image
 ```
 
+Factory defaults leave SSH disabled. To enable remote access after installation,
+use the console and follow the [SSH setup instructions](ssh.md).
+
 The initial confirmation precedes disk probing or installation changes. Choose an
 eligible disk from the numbered list (largest by default). Mounted disks, the live
 boot medium, readonly disks, identifiable removable USB flash drives and disks
