@@ -2,10 +2,35 @@
 
 import re
 
+from nvyr.errors import ValidationError
+
 
 POLICY_LINE = re.compile(
     r'^(mac access-list|access-list|ipv6 access-list|ip prefix-list|ipv6 prefix-list|route-map|'
     r'bgp as-path access-list|bgp (?:(?:large-)?community-list|extcommunity-list) (?:standard|expanded)) (\S+) ')
+
+
+def verify_igp_route_map(route_maps, name, path):
+    """Check the referenced map and its calls against the IGP daemon's match support."""
+    pending = [name]
+    visited = set()
+    while pending:
+        current = pending.pop()
+        if current in visited:
+            continue
+        visited.add(current)
+
+        # A missing map cannot implement the configured redistribution or filter.
+        if current not in route_maps:
+            raise ValidationError(f'{path}: route-map {current!r} is not configured')
+
+        for sequence, rule in route_maps[current].get('rule', {}).items():
+            # These daemons silently omit this clause, potentially turning a permit into a match-all.
+            if 'source-protocol' in rule.get('match', {}):
+                raise ValidationError(f'{path}: route-map {current!r} rule {sequence} uses match source-protocol, '
+                                      'which this protocol does not support')
+            if 'call' in rule:
+                pending.append(rule['call'])
 
 
 def configuration_lines(text):

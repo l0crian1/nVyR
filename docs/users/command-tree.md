@@ -9373,6 +9373,8 @@ set
 │           │   ├── metric <0-4294967295>
 │           │   ├── peer <peer>
 │           │   ├── source-peer <peer>
+│           │   ├── source-protocol <kernel|connected|local|static|rip|ripng|ospf|ospfv3|isis|bgp|
+│           │   │                    babel|openfabric>
 │           │   └── tag <0-4294967295>
 │           ├── on-match
 │           │   ├── goto <1-65535>
@@ -9532,6 +9534,9 @@ set
 │   │   │   │   │   ├── kernel
 │   │   │   │   │   │   ├── metric <0-4294967295>
 │   │   │   │   │   │   └── route-map <name>
+│   │   │   │   │   ├── openfabric
+│   │   │   │   │   │   ├── metric <0-4294967295>
+│   │   │   │   │   │   └── route-map <name>
 │   │   │   │   │   └── static
 │   │   │   │   │       ├── metric <0-4294967295>
 │   │   │   │   │       └── route-map <name>
@@ -9591,6 +9596,9 @@ set
 │   │   │   │   │   │   ├── metric <0-4294967295>
 │   │   │   │   │   │   └── route-map <name>
 │   │   │   │   │   ├── kernel
+│   │   │   │   │   │   ├── metric <0-4294967295>
+│   │   │   │   │   │   └── route-map <name>
+│   │   │   │   │   ├── openfabric
 │   │   │   │   │   │   ├── metric <0-4294967295>
 │   │   │   │   │   │   └── route-map <name>
 │   │   │   │   │   └── static
@@ -10522,6 +10530,9 @@ set
 │   │   │   │           ├── local
 │   │   │   │           │   ├── metric <0-16777215>
 │   │   │   │           │   └── route-map <name>
+│   │   │   │           ├── openfabric
+│   │   │   │           │   ├── metric <0-16777215>
+│   │   │   │           │   └── route-map <name>
 │   │   │   │           ├── ospf
 │   │   │   │           │   ├── metric <0-16777215>
 │   │   │   │           │   └── route-map <name>
@@ -10554,6 +10565,9 @@ set
 │   │   │               │   ├── metric <0-16777215>
 │   │   │               │   └── route-map <name>
 │   │   │               ├── local
+│   │   │               │   ├── metric <0-16777215>
+│   │   │               │   └── route-map <name>
+│   │   │               ├── openfabric
 │   │   │               │   ├── metric <0-16777215>
 │   │   │               │   └── route-map <name>
 │   │   │               ├── ospfv3
@@ -10747,6 +10761,70 @@ set
 │   │       ├── description <text>
 │   │       └── next-hop <address>
 │   │           └── outgoing-label <explicit-null|implicit-null|16-1048575>
+│   ├── openfabric
+│   │   ├── address-family
+│   │   │   ├── ipv4-unicast
+│   │   │   │   ├── default-originate
+│   │   │   │   │   ├── always
+│   │   │   │   │   ├── metric <0-16777215>
+│   │   │   │   │   └── route-map <name>
+│   │   │   │   └── redistribute <babel|bgp|connected|isis|kernel|local|ospf|rip|static>
+│   │   │   │       ├── metric <0-16777215>
+│   │   │   │       └── route-map <name>
+│   │   │   └── ipv6-unicast
+│   │   │       ├── default-originate
+│   │   │       │   ├── always
+│   │   │       │   ├── metric <0-16777215>
+│   │   │       │   └── route-map <name>
+│   │   │       └── redistribute <babel|bgp|connected|isis|kernel|local|ospfv3|ripng|static>
+│   │   │           ├── metric <0-16777215>
+│   │   │           └── route-map <name>
+│   │   ├── authentication
+│   │   │   ├── mode <plaintext|md5>
+│   │   │   ├── password <secret>
+│   │   │   └── snp <send-only|validate>
+│   │   ├── interface <interface>
+│   │   │   ├── address-family <ipv4-unicast|ipv6-unicast>
+│   │   │   ├── authentication
+│   │   │   │   ├── mode <plaintext|md5>
+│   │   │   │   └── password <secret>
+│   │   │   ├── metric <0-16777215>
+│   │   │   ├── passive
+│   │   │   │   └── disable
+│   │   │   ├── timers
+│   │   │   │   ├── csnp-interval <1-600>
+│   │   │   │   ├── hello-interval <1-600>
+│   │   │   │   ├── hello-multiplier <2-100>
+│   │   │   │   └── psnp-interval <1-120>
+│   │   │   └── topology <standard|ipv6-unicast|ipv4-multicast|ipv6-multicast|ipv4-management|
+│   │   │                 ipv6-management|ipv6-dstsrc>
+│   │   │       └── disable
+│   │   ├── net <NET>
+│   │   ├── options
+│   │   │   ├── fabric-tier <0-14>
+│   │   │   ├── log-adjacency-changes
+│   │   │   ├── lsp-mtu <128-4352>
+│   │   │   ├── overload
+│   │   │   │   └── administrative
+│   │   │   └── purge-originator
+│   │   ├── spf
+│   │   │   └── delay
+│   │   │       ├── hold-down <0-60000>
+│   │   │       ├── initial <0-60000>
+│   │   │       ├── long <0-60000>
+│   │   │       ├── short <0-60000>
+│   │   │       └── time-to-learn <0-60000>
+│   │   ├── timers
+│   │   │   ├── lsp-generation <1-120>
+│   │   │   ├── lsp-lifetime <350-65535>
+│   │   │   ├── lsp-refresh <1-65235>
+│   │   │   ├── spf-interval <1-120>
+│   │   │   └── triggered-csnp
+│   │   │       ├── always
+│   │   │       └── delay <100-10000>
+│   │   └── topology <ipv6-unicast|ipv4-multicast|ipv6-multicast|ipv4-management|ipv6-management|
+│   │                 ipv6-dstsrc>
+│   │       └── overload
 │   ├── ospf
 │   │   ├── area <0-4294967295|x.x.x.x>
 │   │   │   ├── authentication <plaintext|message-digest>
@@ -10904,6 +10982,10 @@ set
 │   │   │   │   ├── metric <0-16777214>
 │   │   │   │   ├── metric-type <1|2>
 │   │   │   │   └── route-map <name>
+│   │   │   ├── openfabric
+│   │   │   │   ├── metric <0-16777214>
+│   │   │   │   ├── metric-type <1|2>
+│   │   │   │   └── route-map <name>
 │   │   │   ├── static
 │   │   │   │   ├── metric <0-16777214>
 │   │   │   │   ├── metric-type <1|2>
@@ -11033,6 +11115,10 @@ set
 │   │   │   │   ├── metric-type <1|2>
 │   │   │   │   └── route-map <name>
 │   │   │   ├── local
+│   │   │   │   ├── metric <0-16777214>
+│   │   │   │   ├── metric-type <1|2>
+│   │   │   │   └── route-map <name>
+│   │   │   ├── openfabric
 │   │   │   │   ├── metric <0-16777214>
 │   │   │   │   ├── metric-type <1|2>
 │   │   │   │   └── route-map <name>
@@ -11553,7 +11639,8 @@ set
 │   │   │   ├── count <1-1000>
 │   │   │   └── size <size>
 │   │   └── service <system|kernel|authentication|firewall-lists|configd|netlinkd|bgp|static|zebra|
-│   │                ospf|rip|ripng|isis|dhcp-server|dhcpv6-server|ntp|lldp|dns-forwarding|ssh>
+│   │                ospf|rip|ripng|isis|openfabric|dhcp-server|dhcpv6-server|ntp|lldp|
+│   │                dns-forwarding|ssh>
 │   │       └── level <emerg|alert|crit|err|warn|notice|info|debug>
 │   ├── login
 │   │   └── user <username>
@@ -11673,6 +11760,9 @@ set
         │   │   │   │   │   ├── kernel
         │   │   │   │   │   │   ├── metric <0-4294967295>
         │   │   │   │   │   │   └── route-map <name>
+        │   │   │   │   │   ├── openfabric
+        │   │   │   │   │   │   ├── metric <0-4294967295>
+        │   │   │   │   │   │   └── route-map <name>
         │   │   │   │   │   └── static
         │   │   │   │   │       ├── metric <0-4294967295>
         │   │   │   │   │       └── route-map <name>
@@ -11720,6 +11810,9 @@ set
         │   │   │   │   │   │   ├── metric <0-4294967295>
         │   │   │   │   │   │   └── route-map <name>
         │   │   │   │   │   ├── kernel
+        │   │   │   │   │   │   ├── metric <0-4294967295>
+        │   │   │   │   │   │   └── route-map <name>
+        │   │   │   │   │   ├── openfabric
         │   │   │   │   │   │   ├── metric <0-4294967295>
         │   │   │   │   │   │   └── route-map <name>
         │   │   │   │   │   └── static
@@ -12178,6 +12271,9 @@ set
         │   │   │   │           ├── local
         │   │   │   │           │   ├── metric <0-16777215>
         │   │   │   │           │   └── route-map <name>
+        │   │   │   │           ├── openfabric
+        │   │   │   │           │   ├── metric <0-16777215>
+        │   │   │   │           │   └── route-map <name>
         │   │   │   │           ├── ospf
         │   │   │   │           │   ├── metric <0-16777215>
         │   │   │   │           │   └── route-map <name>
@@ -12210,6 +12306,9 @@ set
         │   │   │               │   ├── metric <0-16777215>
         │   │   │               │   └── route-map <name>
         │   │   │               ├── local
+        │   │   │               │   ├── metric <0-16777215>
+        │   │   │               │   └── route-map <name>
+        │   │   │               ├── openfabric
         │   │   │               │   ├── metric <0-16777215>
         │   │   │               │   └── route-map <name>
         │   │   │               ├── ospfv3
@@ -12448,6 +12547,10 @@ set
         │   │   │   │   ├── metric <0-16777214>
         │   │   │   │   ├── metric-type <1|2>
         │   │   │   │   └── route-map <name>
+        │   │   │   ├── openfabric
+        │   │   │   │   ├── metric <0-16777214>
+        │   │   │   │   ├── metric-type <1|2>
+        │   │   │   │   └── route-map <name>
         │   │   │   ├── static
         │   │   │   │   ├── metric <0-16777214>
         │   │   │   │   ├── metric-type <1|2>
@@ -12576,6 +12679,10 @@ set
         │   │   │   │   ├── metric-type <1|2>
         │   │   │   │   └── route-map <name>
         │   │   │   ├── local
+        │   │   │   │   ├── metric <0-16777214>
+        │   │   │   │   ├── metric-type <1|2>
+        │   │   │   │   └── route-map <name>
+        │   │   │   ├── openfabric
         │   │   │   │   ├── metric <0-16777214>
         │   │   │   │   ├── metric-type <1|2>
         │   │   │   │   └── route-map <name>
@@ -13808,6 +13915,9 @@ operational mode
 │   │   └── ldp
 │   │       └── neighbor
 │   │           └── <address>
+│   ├── openfabric
+│   │   └── neighbor
+│   │       └── <system-id>
 │   ├── rip
 │   │   ├── all
 │   │   └── vrf <default|vrf>
@@ -16132,6 +16242,7 @@ operational mode
 │   │       ├── isis
 │   │       ├── kernel
 │   │       ├── local
+│   │       ├── openfabric
 │   │       ├── ospf
 │   │       ├── rip
 │   │       ├── static
@@ -16150,6 +16261,7 @@ operational mode
 │   │       │   ├── isis
 │   │       │   ├── kernel
 │   │       │   ├── local
+│   │       │   ├── openfabric
 │   │       │   ├── ospf
 │   │       │   ├── rip
 │   │       │   ├── static
@@ -16166,6 +16278,7 @@ operational mode
 │   │           ├── isis
 │   │           ├── kernel
 │   │           ├── local
+│   │           ├── openfabric
 │   │           ├── ospf
 │   │           ├── rip
 │   │           ├── static
@@ -16376,6 +16489,7 @@ operational mode
 │   │       ├── isis
 │   │       ├── kernel
 │   │       ├── local
+│   │       ├── openfabric
 │   │       ├── ospf6
 │   │       ├── ripng
 │   │       ├── static
@@ -16394,6 +16508,7 @@ operational mode
 │   │       │   ├── isis
 │   │       │   ├── kernel
 │   │       │   ├── local
+│   │       │   ├── openfabric
 │   │       │   ├── ospf6
 │   │       │   ├── ripng
 │   │       │   ├── static
@@ -16410,6 +16525,7 @@ operational mode
 │   │           ├── isis
 │   │           ├── kernel
 │   │           ├── local
+│   │           ├── openfabric
 │   │           ├── ospf6
 │   │           ├── ripng
 │   │           ├── static
@@ -16730,6 +16846,8 @@ operational mode
 │   │   │   └── follow
 │   │   ├── ntp
 │   │   │   └── follow
+│   │   ├── openfabric
+│   │   │   └── follow
 │   │   ├── ospf
 │   │   │   └── follow
 │   │   ├── rip
@@ -16932,6 +17050,37 @@ operational mode
 │   │   │       └── detail
 │   │   └── sources
 │   │       └── no-resolve
+│   ├── openfabric
+│   │   ├── database
+│   │   │   ├── detail
+│   │   │   │   ├── json
+│   │   │   │   └── <lsp-id>
+│   │   │   │       └── json
+│   │   │   ├── json
+│   │   │   └── <lsp-id>
+│   │   │       └── json
+│   │   ├── flooding
+│   │   │   └── <lsp-id>
+│   │   ├── hostname
+│   │   ├── interface
+│   │   │   ├── detail
+│   │   │   │   └── json
+│   │   │   ├── json
+│   │   │   └── <interface>
+│   │   │       └── json
+│   │   ├── neighbor
+│   │   │   ├── detail
+│   │   │   │   └── json
+│   │   │   ├── json
+│   │   │   └── <system-id>
+│   │   │       └── json
+│   │   ├── route
+│   │   │   └── json
+│   │   ├── spf-delay-ietf
+│   │   ├── summary
+│   │   │   └── json
+│   │   └── topology
+│   │       └── json
 │   ├── poweroff
 │   ├── reboot
 │   ├── route-map

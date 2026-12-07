@@ -2269,6 +2269,55 @@
             }
           }
         },
+        "openfabric": {
+          "kind": "node",
+          "description": "Reset OpenFabric adjacencies",
+          "access": "net-admin",
+          "children": {
+            "neighbor": {
+              "kind": "node",
+              "description": "Reset all adjacencies in this routing instance",
+              "command": {
+                "argv": [
+                  "openfabric.nvyr.op",
+                  "clear",
+                  "@line"
+                ]
+              },
+              "access": "net-admin",
+              "children": {
+                "name": {
+                  "kind": "tag_node",
+                  "description": "Reset a selected neighbor",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "clear",
+                      "@line"
+                    ]
+                  },
+                  "access": "net-admin",
+                  "children": {},
+                  "positional": true,
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z0-9_.-]{1,128}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "system-id": "Reset a selected neighbor"
+                  }
+                }
+              }
+            }
+          }
+        },
         "mpls": {
           "kind": "node",
           "description": "Reset MPLS protocol state",
@@ -21399,6 +21448,32 @@
                   }
                 }
               }
+            },
+            "openfabric": {
+              "kind": "node",
+              "description": "OpenFabric service logs",
+              "command": {
+                "argv": [
+                  "logs.nvyr.op",
+                  "show",
+                  "openfabric"
+                ]
+              },
+              "children": {
+                "follow": {
+                  "kind": "node",
+                  "description": "Follow new OpenFabric log entries",
+                  "command": {
+                    "argv": [
+                      "logs.nvyr.op",
+                      "show",
+                      "openfabric",
+                      "--follow"
+                    ],
+                    "stream": true
+                  }
+                }
+              }
             }
           }
         },
@@ -23053,6 +23128,468 @@
                   }
                 }
               ]
+            }
+          }
+        },
+        "openfabric": {
+          "kind": "node",
+          "description": "OpenFabric routing state",
+          "command": {
+            "argv": [
+              "openfabric.nvyr.op",
+              "show",
+              "@line"
+            ]
+          },
+          "children": {
+            "summary": {
+              "kind": "node",
+              "description": "OpenFabric summary",
+              "command": {
+                "argv": [
+                  "openfabric.nvyr.op",
+                  "show",
+                  "@line"
+                ]
+              },
+              "children": {
+                "json": {
+                  "kind": "node",
+                  "description": "Native JSON output",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {}
+                }
+              }
+            },
+            "hostname": {
+              "kind": "node",
+              "description": "Learned system hostnames",
+              "command": {
+                "argv": [
+                  "openfabric.nvyr.op",
+                  "show",
+                  "@line"
+                ]
+              },
+              "children": {}
+            },
+            "neighbor": {
+              "kind": "node",
+              "description": "OpenFabric neighbors",
+              "command": {
+                "argv": [
+                  "openfabric.nvyr.op",
+                  "show",
+                  "@line"
+                ]
+              },
+              "children": {
+                "detail": {
+                  "kind": "node",
+                  "description": "Detailed OpenFabric neighbors",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {
+                    "json": {
+                      "kind": "node",
+                      "description": "Native JSON output",
+                      "command": {
+                        "argv": [
+                          "openfabric.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      },
+                      "children": {}
+                    }
+                  }
+                },
+                "name": {
+                  "kind": "tag_node",
+                  "description": "Select system-id",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {
+                    "json": {
+                      "kind": "node",
+                      "description": "Native JSON output",
+                      "command": {
+                        "argv": [
+                          "openfabric.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      },
+                      "children": {}
+                    }
+                  },
+                  "positional": true,
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z0-9_.-]{1,128}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "system-id": "Select system-id"
+                  }
+                },
+                "json": {
+                  "kind": "node",
+                  "description": "Native JSON output",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {}
+                }
+              }
+            },
+            "interface": {
+              "kind": "node",
+              "description": "OpenFabric interfaces",
+              "command": {
+                "argv": [
+                  "openfabric.nvyr.op",
+                  "show",
+                  "@line"
+                ]
+              },
+              "children": {
+                "detail": {
+                  "kind": "node",
+                  "description": "Detailed OpenFabric interfaces",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {
+                    "json": {
+                      "kind": "node",
+                      "description": "Native JSON output",
+                      "command": {
+                        "argv": [
+                          "openfabric.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      },
+                      "children": {}
+                    }
+                  }
+                },
+                "name": {
+                  "kind": "tag_node",
+                  "description": "Select interface",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {
+                    "json": {
+                      "kind": "node",
+                      "description": "Native JSON output",
+                      "command": {
+                        "argv": [
+                          "openfabric.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      },
+                      "children": {}
+                    }
+                  },
+                  "positional": true,
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z_][A-Za-z0-9_.:-]{0,14}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "interface": "Select interface"
+                  }
+                },
+                "json": {
+                  "kind": "node",
+                  "description": "Native JSON output",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {}
+                }
+              }
+            },
+            "database": {
+              "kind": "node",
+              "description": "Link-state database",
+              "command": {
+                "argv": [
+                  "openfabric.nvyr.op",
+                  "show",
+                  "@line"
+                ]
+              },
+              "children": {
+                "detail": {
+                  "kind": "node",
+                  "description": "Detailed link-state database",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {
+                    "json": {
+                      "kind": "node",
+                      "description": "Native JSON output",
+                      "command": {
+                        "argv": [
+                          "openfabric.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      },
+                      "children": {}
+                    },
+                    "name": {
+                      "kind": "tag_node",
+                      "description": "Select LSP",
+                      "command": {
+                        "argv": [
+                          "openfabric.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      },
+                      "children": {
+                        "json": {
+                          "kind": "node",
+                          "description": "Native JSON output",
+                          "command": {
+                            "argv": [
+                              "openfabric.nvyr.op",
+                              "show",
+                              "@line"
+                            ]
+                          },
+                          "children": {}
+                        }
+                      },
+                      "positional": true,
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z0-9_.-]{1,128}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "lsp-id": "Select LSP"
+                      }
+                    }
+                  }
+                },
+                "name": {
+                  "kind": "tag_node",
+                  "description": "Select lsp-id",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {
+                    "json": {
+                      "kind": "node",
+                      "description": "Native JSON output",
+                      "command": {
+                        "argv": [
+                          "openfabric.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      },
+                      "children": {}
+                    }
+                  },
+                  "positional": true,
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z0-9_.-]{1,128}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "lsp-id": "Select lsp-id"
+                  }
+                },
+                "json": {
+                  "kind": "node",
+                  "description": "Native JSON output",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {}
+                }
+              }
+            },
+            "route": {
+              "kind": "node",
+              "description": "OpenFabric calculated routes",
+              "command": {
+                "argv": [
+                  "openfabric.nvyr.op",
+                  "show",
+                  "@line"
+                ]
+              },
+              "children": {
+                "json": {
+                  "kind": "node",
+                  "description": "Native JSON output",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {}
+                }
+              }
+            },
+            "topology": {
+              "kind": "node",
+              "description": "SPF topology",
+              "command": {
+                "argv": [
+                  "openfabric.nvyr.op",
+                  "show",
+                  "@line"
+                ]
+              },
+              "children": {
+                "json": {
+                  "kind": "node",
+                  "description": "Native JSON output",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {}
+                }
+              }
+            },
+            "spf-delay-ietf": {
+              "kind": "node",
+              "description": "IETF SPF backoff state",
+              "command": {
+                "argv": [
+                  "openfabric.nvyr.op",
+                  "show",
+                  "@line"
+                ]
+              },
+              "children": {}
+            },
+            "flooding": {
+              "kind": "node",
+              "description": "Flooding state for all LSPs or one LSP",
+              "command": {
+                "argv": [
+                  "openfabric.nvyr.op",
+                  "show",
+                  "@line"
+                ]
+              },
+              "children": {
+                "name": {
+                  "kind": "tag_node",
+                  "description": "Select lsp-id",
+                  "command": {
+                    "argv": [
+                      "openfabric.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  },
+                  "children": {},
+                  "positional": true,
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z0-9_.-]{1,128}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "lsp-id": "Select LSP"
+                  }
+                }
+              }
             }
           }
         },
@@ -62562,6 +63099,17 @@
                     ]
                   }
                 },
+                "openfabric": {
+                  "kind": "node",
+                  "description": "Routes learned through OpenFabric",
+                  "command": {
+                    "argv": [
+                      "static.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  }
+                },
                 "static": {
                   "kind": "node",
                   "description": "Static routes in Zebra's routing table",
@@ -62864,6 +63412,17 @@
                         ]
                       }
                     },
+                    "openfabric": {
+                      "kind": "node",
+                      "description": "Routes learned through OpenFabric",
+                      "command": {
+                        "argv": [
+                          "static.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      }
+                    },
                     "static": {
                       "kind": "node",
                       "description": "Static routes in Zebra's routing table",
@@ -63158,6 +63717,17 @@
                     "isis": {
                       "kind": "node",
                       "description": "Routes learned through IS-IS",
+                      "command": {
+                        "argv": [
+                          "static.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      }
+                    },
+                    "openfabric": {
+                      "kind": "node",
+                      "description": "Routes learned through OpenFabric",
                       "command": {
                         "argv": [
                           "static.nvyr.op",
@@ -66509,6 +67079,17 @@
                     ]
                   }
                 },
+                "openfabric": {
+                  "kind": "node",
+                  "description": "Routes learned through OpenFabric",
+                  "command": {
+                    "argv": [
+                      "static.nvyr.op",
+                      "show",
+                      "@line"
+                    ]
+                  }
+                },
                 "static": {
                   "kind": "node",
                   "description": "Static routes in Zebra's routing table",
@@ -66811,6 +67392,17 @@
                         ]
                       }
                     },
+                    "openfabric": {
+                      "kind": "node",
+                      "description": "Routes learned through OpenFabric",
+                      "command": {
+                        "argv": [
+                          "static.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      }
+                    },
                     "static": {
                       "kind": "node",
                       "description": "Static routes in Zebra's routing table",
@@ -67105,6 +67697,17 @@
                     "isis": {
                       "kind": "node",
                       "description": "Routes learned through IS-IS",
+                      "command": {
+                        "argv": [
+                          "static.nvyr.op",
+                          "show",
+                          "@line"
+                        ]
+                      }
+                    },
+                    "openfabric": {
+                      "kind": "node",
+                      "description": "Routes learned through OpenFabric",
                       "command": {
                         "argv": [
                           "static.nvyr.op",

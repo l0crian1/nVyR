@@ -1,0 +1,57 @@
+{% if openfabric is not none -%}
+router openfabric nvyr
+{% for net in openfabric.net | sort %} net {{ net | lower }}
+{% endfor -%}
+{% set options = openfabric.get('options', {}) -%}
+{% for key in ('fabric-tier', 'lsp-mtu') -%}
+{% if key in options %} {{ key }} {{ options[key] | int }}
+{% endif -%}
+{% endfor -%}
+{% for key in ('log-adjacency-changes', 'purge-originator') -%}
+{% if key in options %} {{ key }}
+{% endif -%}
+{% endfor -%}
+{% if 'administrative' in options.get('overload', {}) %} set-overload-bit
+{% endif -%}
+{% if 'authentication' in openfabric -%}
+{% set auth = openfabric.authentication %} domain-password {{ 'clear' if auth.mode == 'plaintext' else 'md5' }} {{ auth.password }}{{ ' authenticate snp ' ~ auth.snp if 'snp' in auth else '' }}
+{% endif -%}
+{% set timers = openfabric.get('timers', {}) -%}
+{% for key, command in [('lsp-generation', 'lsp-gen-interval'), ('lsp-lifetime', 'max-lsp-lifetime'), ('lsp-refresh', 'lsp-refresh-interval'), ('spf-interval', 'spf-interval')] -%}
+{% if key in timers %} {{ command }} {{ timers[key] | int }}
+{% endif -%}
+{% endfor -%}
+{% if 'triggered-csnp' in timers -%}
+{% set csnp = timers['triggered-csnp'] %} triggered-csnp-delay {{ csnp.delay | int }}{{ ' always' if 'always' in csnp else '' }}
+{% endif -%}
+{% if 'delay' in openfabric.get('spf', {}) -%}
+{% set delay = openfabric.spf.delay %} spf-delay-ietf init-delay {{ delay.initial | int }} short-delay {{ delay.short | int }} long-delay {{ delay.long | int }} holddown {{ delay['hold-down'] | int }} time-to-learn {{ delay['time-to-learn'] | int }}
+{% endif -%}
+{% for topology, values in openfabric.get('topology', {}).items() | sort %} topology {{ topology | replace('management', 'mgmt') }}{{ ' overload' if 'overload' in values else '' }}
+{% endfor -%}
+{% for family, settings in openfabric.get('address-family', {}).items() | sort -%}
+{% if 'default-originate' in settings -%}
+{% set entry = settings['default-originate'] %} default-information originate {{ family.split('-')[0] }}{{ ' always' if 'always' in entry else '' }}{{ ' metric ' ~ (entry.metric | int) if 'metric' in entry else '' }}{{ ' route-map ' ~ entry['route-map'] if 'route-map' in entry else '' }}
+{% endif -%}
+{% for source, entry in settings.get('redistribute', {}).items() | sort %} redistribute {{ family.split('-')[0] }} {{ 'ospf6' if source == 'ospfv3' else source }}{{ ' metric ' ~ (entry.metric | int) if 'metric' in entry else '' }}{{ ' route-map ' ~ entry['route-map'] if 'route-map' in entry else '' }}
+{% endfor -%}
+{% endfor -%}
+exit
+{% for name, iface in openfabric.get('interface', {}).items() | sort(case_sensitive=true) -%}
+interface {{ name }}
+{% for family in iface['address-family'] | sort %} {{ 'ip' if family == 'ipv4-unicast' else 'ipv6' }} router openfabric nvyr
+{% endfor -%}
+{% if name == 'lo' or 'passive' in iface %} {{ 'no ' if 'disable' in iface.get('passive', {}) else '' }}openfabric passive
+{% endif -%}
+{% if 'metric' in iface %} openfabric metric {{ iface.metric | int }}
+{% endif -%}
+{% if 'authentication' in iface -%}
+{% set auth = iface.authentication %} openfabric password {{ 'clear' if auth.mode == 'plaintext' else 'md5' }} {{ auth.password }}
+{% endif -%}
+{% for topology, settings in iface.get('topology', {}).items() | sort %} {{ 'no ' if 'disable' in settings else '' }}openfabric topology {{ topology | replace('management', 'mgmt') }}
+{% endfor -%}
+{% for timer, value in iface.get('timers', {}).items() | sort %} openfabric {{ timer }} {{ value | int }}
+{% endfor -%}
+exit
+{% endfor -%}
+{% endif -%}

@@ -28438,6 +28438,59 @@
                                     }
                                   }
                                 },
+                                "openfabric": {
+                                  "kind": "node",
+                                  "description": "Import OpenFabric routes",
+                                  "anchor": true,
+                                  "children": {
+                                    "route-map": {
+                                      "kind": "leaf_node",
+                                      "description": "Configured route-map",
+                                      "validators": {
+                                        "mode": "AND",
+                                        "checks": {
+                                          "regex": {
+                                            "name": "regex",
+                                            "args": {
+                                              "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "hints": {
+                                        "name": "Configured route-map"
+                                      },
+                                      "depends": "policy-route-map",
+                                      "suggestors": [
+                                        {
+                                          "name": "config-path",
+                                          "args": {
+                                            "path": "policy route-map"
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "metric": {
+                                      "kind": "leaf_node",
+                                      "description": "Metric assigned to redistributed routes",
+                                      "validators": {
+                                        "mode": "AND",
+                                        "checks": {
+                                          "integer-range": {
+                                            "name": "integer-range",
+                                            "args": {
+                                              "minimum": 0,
+                                              "maximum": 4294967295
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "hints": {
+                                        "0-4294967295": "Metric assigned to redistributed routes"
+                                      }
+                                    }
+                                  }
+                                },
                                 "babel": {
                                   "kind": "node",
                                   "description": "Import Babel routes",
@@ -29144,6 +29197,59 @@
                                 "connected": {
                                   "kind": "node",
                                   "description": "Import connected routes",
+                                  "anchor": true,
+                                  "children": {
+                                    "route-map": {
+                                      "kind": "leaf_node",
+                                      "description": "Configured route-map",
+                                      "validators": {
+                                        "mode": "AND",
+                                        "checks": {
+                                          "regex": {
+                                            "name": "regex",
+                                            "args": {
+                                              "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "hints": {
+                                        "name": "Configured route-map"
+                                      },
+                                      "depends": "policy-route-map",
+                                      "suggestors": [
+                                        {
+                                          "name": "config-path",
+                                          "args": {
+                                            "path": "policy route-map"
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "metric": {
+                                      "kind": "leaf_node",
+                                      "description": "Metric assigned to redistributed routes",
+                                      "validators": {
+                                        "mode": "AND",
+                                        "checks": {
+                                          "integer-range": {
+                                            "name": "integer-range",
+                                            "args": {
+                                              "minimum": 0,
+                                              "maximum": 4294967295
+                                            }
+                                          }
+                                        }
+                                      },
+                                      "hints": {
+                                        "0-4294967295": "Metric assigned to redistributed routes"
+                                      }
+                                    }
+                                  }
+                                },
+                                "openfabric": {
+                                  "kind": "node",
+                                  "description": "Import OpenFabric routes",
                                   "anchor": true,
                                   "children": {
                                     "route-map": {
@@ -31947,6 +32053,78 @@
                             }
                           }
                         },
+                        "openfabric": {
+                          "kind": "node",
+                          "description": "Redistribute OpenFabric routes",
+                          "anchor": true,
+                          "children": {
+                            "metric": {
+                              "kind": "leaf_node",
+                              "description": "Redistributed route metric",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 0,
+                                      "maximum": 16777214
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "0-16777214": "Redistributed route metric"
+                              }
+                            },
+                            "metric-type": {
+                              "kind": "leaf_node",
+                              "description": "External route metric type",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "list": {
+                                    "name": "list",
+                                    "args": {
+                                      "values": "1 2"
+                                    }
+                                  }
+                                }
+                              },
+                              "choices": {
+                                "1": "Add the internal cost to the external metric",
+                                "2": "Compare external metric before internal cost"
+                              }
+                            },
+                            "route-map": {
+                              "kind": "leaf_node",
+                              "description": "Configured route-map",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "name": "Configured route-map"
+                              },
+                              "depends": "policy-route-map",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "policy route-map"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
                         "babel": {
                           "kind": "node",
                           "description": "Redistribute Babel routes",
@@ -34630,6 +34808,78 @@
                             }
                           }
                         },
+                        "openfabric": {
+                          "kind": "node",
+                          "description": "Redistribute OpenFabric routes",
+                          "anchor": true,
+                          "children": {
+                            "metric": {
+                              "kind": "leaf_node",
+                              "description": "Redistributed route metric",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 0,
+                                      "maximum": 16777214
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "0-16777214": "Redistributed route metric"
+                              }
+                            },
+                            "metric-type": {
+                              "kind": "leaf_node",
+                              "description": "External route metric type",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "list": {
+                                    "name": "list",
+                                    "args": {
+                                      "values": "1 2"
+                                    }
+                                  }
+                                }
+                              },
+                              "choices": {
+                                "1": "Add the internal cost to the external metric",
+                                "2": "Compare external metric before internal cost"
+                              }
+                            },
+                            "route-map": {
+                              "kind": "leaf_node",
+                              "description": "Configured route-map",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "name": "Configured route-map"
+                              },
+                              "depends": "policy-route-map",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "policy route-map"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
                         "babel": {
                           "kind": "node",
                           "description": "Redistribute Babel routes",
@@ -36703,6 +36953,59 @@
                                         }
                                       }
                                     },
+                                    "openfabric": {
+                                      "kind": "node",
+                                      "description": "Redistribute OpenFabric routes",
+                                      "anchor": true,
+                                      "children": {
+                                        "metric": {
+                                          "kind": "leaf_node",
+                                          "description": "Redistributed route metric",
+                                          "validators": {
+                                            "mode": "AND",
+                                            "checks": {
+                                              "integer-range": {
+                                                "name": "integer-range",
+                                                "args": {
+                                                  "minimum": 0,
+                                                  "maximum": 16777215
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "hints": {
+                                            "0-16777215": "Redistributed route metric"
+                                          }
+                                        },
+                                        "route-map": {
+                                          "kind": "leaf_node",
+                                          "description": "Redistribution route-map",
+                                          "validators": {
+                                            "mode": "AND",
+                                            "checks": {
+                                              "regex": {
+                                                "name": "regex",
+                                                "args": {
+                                                  "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "hints": {
+                                            "name": "Redistribution route-map"
+                                          },
+                                          "depends": "policy-route-map",
+                                          "suggestors": [
+                                            {
+                                              "name": "config-path",
+                                              "args": {
+                                                "path": "policy route-map"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
                                     "babel": {
                                       "kind": "node",
                                       "description": "Redistribute Babel routes",
@@ -37239,6 +37542,59 @@
                                     "local": {
                                       "kind": "node",
                                       "description": "Redistribute local routes",
+                                      "anchor": true,
+                                      "children": {
+                                        "metric": {
+                                          "kind": "leaf_node",
+                                          "description": "Redistributed route metric",
+                                          "validators": {
+                                            "mode": "AND",
+                                            "checks": {
+                                              "integer-range": {
+                                                "name": "integer-range",
+                                                "args": {
+                                                  "minimum": 0,
+                                                  "maximum": 16777215
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "hints": {
+                                            "0-16777215": "Redistributed route metric"
+                                          }
+                                        },
+                                        "route-map": {
+                                          "kind": "leaf_node",
+                                          "description": "Redistribution route-map",
+                                          "validators": {
+                                            "mode": "AND",
+                                            "checks": {
+                                              "regex": {
+                                                "name": "regex",
+                                                "args": {
+                                                  "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                                }
+                                              }
+                                            }
+                                          },
+                                          "hints": {
+                                            "name": "Redistribution route-map"
+                                          },
+                                          "depends": "policy-route-map",
+                                          "suggestors": [
+                                            {
+                                              "name": "config-path",
+                                              "args": {
+                                                "path": "policy route-map"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    "openfabric": {
+                                      "kind": "node",
+                                      "description": "Redistribute OpenFabric routes",
                                       "anchor": true,
                                       "children": {
                                         "metric": {
@@ -158932,6 +159288,7 @@
                 "rip": "FRRouting RIP daemon",
                 "ripng": "FRRouting RIPng daemon",
                 "isis": "FRRouting IS-IS daemon",
+                "openfabric": "FRRouting OpenFabric daemon",
                 "dhcp-server": "Kea DHCPv4 servers",
                 "dhcpv6-server": "Kea DHCPv6 servers",
                 "ntp": "Chrony time service",
@@ -158945,7 +159302,7 @@
                   "list": {
                     "name": "list",
                     "args": {
-                      "values": "system kernel authentication configd netlinkd bgp static zebra ospf rip ripng isis dhcp-server dhcpv6-server ntp ssh dns-forwarding lldp firewall-lists"
+                      "values": "system kernel authentication configd netlinkd bgp static zebra ospf rip ripng isis openfabric dhcp-server dhcpv6-server ntp ssh dns-forwarding lldp firewall-lists"
                     }
                   }
                 }
@@ -163195,6 +163552,907 @@
                 }
               }
             }
+          }
+        },
+        "openfabric": {
+          "kind": "node",
+          "description": "OpenFabric routing in the default VRF",
+          "anchor": true,
+          "children": {
+            "net": {
+              "kind": "leaf_node",
+              "description": "Network Entity Title containing area, system ID and zero selector",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "isis-net": {
+                    "name": "isis-net"
+                  }
+                }
+              },
+              "hints": {
+                "NET": "For example 49.0001.0000.0000.0001.00"
+              },
+              "multi": true
+            },
+            "options": {
+              "kind": "node",
+              "description": "OpenFabric process settings",
+              "anchor": true,
+              "children": {
+                "fabric-tier": {
+                  "kind": "leaf_node",
+                  "description": "Fabric tier (zero for a leaf)",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 0,
+                          "maximum": 14
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "0-14": "Fabric tier (zero for a leaf)"
+                  }
+                },
+                "log-adjacency-changes": {
+                  "kind": "leaf_node",
+                  "description": "Log adjacency changes",
+                  "valueless": true
+                },
+                "purge-originator": {
+                  "kind": "leaf_node",
+                  "description": "Include purge originator information",
+                  "valueless": true
+                },
+                "lsp-mtu": {
+                  "kind": "leaf_node",
+                  "description": "Maximum generated LSP size in bytes",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 128,
+                          "maximum": 4352
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "128-4352": "Maximum generated LSP size in bytes"
+                  }
+                },
+                "overload": {
+                  "kind": "node",
+                  "description": "Discourage transit through this router",
+                  "anchor": true,
+                  "children": {
+                    "administrative": {
+                      "kind": "leaf_node",
+                      "description": "Set overload until removed",
+                      "valueless": true
+                    }
+                  }
+                }
+              }
+            },
+            "authentication": {
+              "kind": "node",
+              "description": "OpenFabric authentication",
+              "anchor": true,
+              "children": {
+                "mode": {
+                  "kind": "leaf_node",
+                  "description": "Authentication wire format",
+                  "choices": {
+                    "plaintext": "Plaintext authentication",
+                    "md5": "HMAC-MD5 authentication"
+                  }
+                },
+                "password": {
+                  "kind": "leaf_node",
+                  "description": "OpenFabric authentication secret",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[^\\s\"\\\\\\x00-\\x1f\\x7f]{1,254}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "secret": "Authentication password"
+                  },
+                  "secret": true
+                },
+                "snp": {
+                  "kind": "leaf_node",
+                  "description": "Sequence-number PDU authentication",
+                  "choices": {
+                    "send-only": "Send authenticated SNPs without requiring them on receipt",
+                    "validate": "Send and validate authenticated SNPs"
+                  }
+                }
+              }
+            },
+            "timers": {
+              "kind": "node",
+              "description": "LSP and SPF timing",
+              "anchor": true,
+              "children": {
+                "lsp-generation": {
+                  "kind": "leaf_node",
+                  "description": "Minimum LSP generation interval in seconds",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 120
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "1-120": "Minimum LSP generation interval in seconds"
+                  }
+                },
+                "lsp-refresh": {
+                  "kind": "leaf_node",
+                  "description": "LSP refresh interval in seconds",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 65235
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "1-65235": "LSP refresh interval in seconds"
+                  }
+                },
+                "lsp-lifetime": {
+                  "kind": "leaf_node",
+                  "description": "Maximum LSP lifetime in seconds",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 350,
+                          "maximum": 65535
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "350-65535": "Maximum LSP lifetime in seconds"
+                  }
+                },
+                "spf-interval": {
+                  "kind": "leaf_node",
+                  "description": "Minimum SPF interval in seconds",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 120
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "1-120": "Minimum SPF interval in seconds"
+                  }
+                },
+                "triggered-csnp": {
+                  "kind": "node",
+                  "description": "Summarize the database after receiving a new LSP",
+                  "anchor": true,
+                  "children": {
+                    "delay": {
+                      "kind": "leaf_node",
+                      "description": "Delay in milliseconds (default: 500)",
+                      "default": {
+                        "mode": "direct",
+                        "value": "500"
+                      },
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 100,
+                              "maximum": 10000
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "100-10000": "Delay in milliseconds"
+                      }
+                    },
+                    "always": {
+                      "kind": "leaf_node",
+                      "description": "Trigger CSNPs for all LSPs including those flooded normally",
+                      "valueless": true
+                    }
+                  }
+                }
+              }
+            },
+            "spf": {
+              "kind": "node",
+              "description": "SPF scheduling",
+              "anchor": true,
+              "children": {
+                "delay": {
+                  "kind": "node",
+                  "description": "IETF SPF backoff timers in milliseconds",
+                  "anchor": true,
+                  "children": {
+                    "initial": {
+                      "kind": "leaf_node",
+                      "description": "Initial delay",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 0,
+                              "maximum": 60000
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "0-60000": "Initial delay"
+                      }
+                    },
+                    "short": {
+                      "kind": "leaf_node",
+                      "description": "Short delay",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 0,
+                              "maximum": 60000
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "0-60000": "Short delay"
+                      }
+                    },
+                    "long": {
+                      "kind": "leaf_node",
+                      "description": "Long delay",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 0,
+                              "maximum": 60000
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "0-60000": "Long delay"
+                      }
+                    },
+                    "hold-down": {
+                      "kind": "leaf_node",
+                      "description": "Hold-down duration",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 0,
+                              "maximum": 60000
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "0-60000": "Hold-down duration"
+                      }
+                    },
+                    "time-to-learn": {
+                      "kind": "leaf_node",
+                      "description": "Learning interval",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 0,
+                              "maximum": 60000
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "0-60000": "Learning interval"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "topology": {
+              "kind": "tag_node",
+              "description": "Additional OpenFabric topology",
+              "anchor": true,
+              "children": {
+                "overload": {
+                  "kind": "leaf_node",
+                  "description": "Set overload for this topology",
+                  "valueless": true
+                }
+              },
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "list": {
+                    "name": "list",
+                    "args": {
+                      "values": "ipv6-unicast ipv4-multicast ipv6-multicast ipv4-management ipv6-management ipv6-dstsrc"
+                    }
+                  }
+                }
+              },
+              "choices": {
+                "ipv6-unicast": "IPv6 unicast reachability",
+                "ipv4-multicast": "ipv4-multicast",
+                "ipv6-multicast": "ipv6-multicast",
+                "ipv4-management": "ipv4-management",
+                "ipv6-management": "ipv6-management",
+                "ipv6-dstsrc": "ipv6-dstsrc"
+              }
+            },
+            "address-family": {
+              "kind": "node",
+              "description": "Address-family route policy",
+              "anchor": true,
+              "children": {
+                "ipv4-unicast": {
+                  "kind": "node",
+                  "description": "IPV4 unicast advertisements",
+                  "anchor": true,
+                  "children": {
+                    "default-originate": {
+                      "kind": "node",
+                      "description": "Originate a default route",
+                      "anchor": true,
+                      "children": {
+                        "always": {
+                          "kind": "leaf_node",
+                          "description": "Originate even without a default route",
+                          "valueless": true
+                        },
+                        "metric": {
+                          "kind": "leaf_node",
+                          "description": "Redistributed route metric",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 0,
+                                  "maximum": 16777215
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "0-16777215": "Redistributed route metric"
+                          }
+                        },
+                        "route-map": {
+                          "kind": "leaf_node",
+                          "description": "Redistribution route-map",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "name": "Redistribution route-map"
+                          },
+                          "depends": "policy-route-map",
+                          "suggestors": [
+                            {
+                              "name": "config-path",
+                              "args": {
+                                "path": "policy route-map"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "redistribute": {
+                      "kind": "tag_node",
+                      "description": "Protocol whose routes are imported",
+                      "anchor": true,
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "list": {
+                            "name": "list",
+                            "args": {
+                              "values": "babel bgp connected isis kernel local ospf rip static"
+                            }
+                          }
+                        }
+                      },
+                      "choices": {
+                        "babel": "Import babel routes",
+                        "bgp": "Import bgp routes",
+                        "connected": "Import connected routes",
+                        "isis": "Import isis routes",
+                        "kernel": "Import kernel routes",
+                        "local": "Import local routes",
+                        "ospf": "Import ospf routes",
+                        "rip": "Import rip routes",
+                        "static": "Import static routes"
+                      },
+                      "children": {
+                        "metric": {
+                          "kind": "leaf_node",
+                          "description": "Redistributed route metric",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 0,
+                                  "maximum": 16777215
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "0-16777215": "Redistributed route metric"
+                          }
+                        },
+                        "route-map": {
+                          "kind": "leaf_node",
+                          "description": "Redistribution route-map",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "name": "Redistribution route-map"
+                          },
+                          "depends": "policy-route-map",
+                          "suggestors": [
+                            {
+                              "name": "config-path",
+                              "args": {
+                                "path": "policy route-map"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                },
+                "ipv6-unicast": {
+                  "kind": "node",
+                  "description": "IPV6 unicast advertisements",
+                  "anchor": true,
+                  "children": {
+                    "default-originate": {
+                      "kind": "node",
+                      "description": "Originate a default route",
+                      "anchor": true,
+                      "children": {
+                        "always": {
+                          "kind": "leaf_node",
+                          "description": "Originate even without a default route",
+                          "valueless": true
+                        },
+                        "metric": {
+                          "kind": "leaf_node",
+                          "description": "Redistributed route metric",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 0,
+                                  "maximum": 16777215
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "0-16777215": "Redistributed route metric"
+                          }
+                        },
+                        "route-map": {
+                          "kind": "leaf_node",
+                          "description": "Redistribution route-map",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "name": "Redistribution route-map"
+                          },
+                          "depends": "policy-route-map",
+                          "suggestors": [
+                            {
+                              "name": "config-path",
+                              "args": {
+                                "path": "policy route-map"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "redistribute": {
+                      "kind": "tag_node",
+                      "description": "Protocol whose routes are imported",
+                      "anchor": true,
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "list": {
+                            "name": "list",
+                            "args": {
+                              "values": "babel bgp connected isis kernel local ospfv3 ripng static"
+                            }
+                          }
+                        }
+                      },
+                      "choices": {
+                        "babel": "Import babel routes",
+                        "bgp": "Import bgp routes",
+                        "connected": "Import connected routes",
+                        "isis": "Import isis routes",
+                        "kernel": "Import kernel routes",
+                        "local": "Import local routes",
+                        "ospfv3": "Import ospfv3 routes",
+                        "ripng": "Import ripng routes",
+                        "static": "Import static routes"
+                      },
+                      "children": {
+                        "metric": {
+                          "kind": "leaf_node",
+                          "description": "Redistributed route metric",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 0,
+                                  "maximum": 16777215
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "0-16777215": "Redistributed route metric"
+                          }
+                        },
+                        "route-map": {
+                          "kind": "leaf_node",
+                          "description": "Redistribution route-map",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "name": "Redistribution route-map"
+                          },
+                          "depends": "policy-route-map",
+                          "suggestors": [
+                            {
+                              "name": "config-path",
+                              "args": {
+                                "path": "policy route-map"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "interface": {
+              "kind": "tag_node",
+              "depends": "interface",
+              "description": "Participating interface",
+              "anchor": true,
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_.:-]{0,14}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "interface": "Participating interface"
+              },
+              "suggestors": [
+                {
+                  "name": "interfaces"
+                }
+              ],
+              "children": {
+                "address-family": {
+                  "kind": "leaf_node",
+                  "description": "Address family carried on this interface",
+                  "choices": {
+                    "ipv4-unicast": "IPv4 unicast reachability",
+                    "ipv6-unicast": "IPv6 unicast reachability"
+                  },
+                  "multi": true
+                },
+                "passive": {
+                  "kind": "node",
+                  "description": "Advertise prefixes without forming adjacencies",
+                  "anchor": true,
+                  "children": {
+                    "disable": {
+                      "kind": "leaf_node",
+                      "description": "Explicitly allow adjacency formation",
+                      "valueless": true
+                    }
+                  }
+                },
+                "authentication": {
+                  "kind": "node",
+                  "description": "OpenFabric authentication",
+                  "anchor": true,
+                  "children": {
+                    "mode": {
+                      "kind": "leaf_node",
+                      "description": "Authentication wire format",
+                      "choices": {
+                        "plaintext": "Plaintext authentication",
+                        "md5": "HMAC-MD5 authentication"
+                      }
+                    },
+                    "password": {
+                      "kind": "leaf_node",
+                      "description": "OpenFabric authentication secret",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[^\\s\"\\\\\\x00-\\x1f\\x7f]{1,254}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "secret": "Authentication password"
+                      },
+                      "secret": true
+                    }
+                  }
+                },
+                "topology": {
+                  "kind": "tag_node",
+                  "description": "Interface topology participation",
+                  "anchor": true,
+                  "children": {
+                    "disable": {
+                      "kind": "leaf_node",
+                      "description": "Disable this topology on the interface",
+                      "valueless": true
+                    }
+                  },
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "list": {
+                        "name": "list",
+                        "args": {
+                          "values": "standard ipv6-unicast ipv4-multicast ipv6-multicast ipv4-management ipv6-management ipv6-dstsrc"
+                        }
+                      }
+                    }
+                  },
+                  "choices": {
+                    "standard": "standard",
+                    "ipv6-unicast": "IPv6 unicast reachability",
+                    "ipv4-multicast": "ipv4-multicast",
+                    "ipv6-multicast": "ipv6-multicast",
+                    "ipv4-management": "ipv4-management",
+                    "ipv6-management": "ipv6-management",
+                    "ipv6-dstsrc": "ipv6-dstsrc"
+                  }
+                },
+                "metric": {
+                  "kind": "leaf_node",
+                  "description": "Outgoing interface metric",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 0,
+                          "maximum": 16777215
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "0-16777215": "Outgoing interface metric"
+                  }
+                },
+                "timers": {
+                  "kind": "node",
+                  "description": "Protocol packet intervals",
+                  "anchor": true,
+                  "children": {
+                    "hello-interval": {
+                      "kind": "leaf_node",
+                      "description": "Hello interval in seconds",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 1,
+                              "maximum": 600
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "1-600": "Hello interval in seconds"
+                      }
+                    },
+                    "hello-multiplier": {
+                      "kind": "leaf_node",
+                      "description": "Holding-time multiplier",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 2,
+                              "maximum": 100
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "2-100": "Holding-time multiplier"
+                      }
+                    },
+                    "csnp-interval": {
+                      "kind": "leaf_node",
+                      "description": "Complete SNP interval in seconds",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 1,
+                              "maximum": 600
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "1-600": "Complete SNP interval in seconds"
+                      }
+                    },
+                    "psnp-interval": {
+                      "kind": "leaf_node",
+                      "description": "Partial SNP interval in seconds",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 1,
+                              "maximum": 120
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "1-120": "Partial SNP interval in seconds"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "script": {
+            "name": "openfabric",
+            "priority": 48,
+            "watch-before": [
+              "interfaces",
+              "policy"
+            ]
           }
         },
         "bgp": {
@@ -173967,6 +175225,59 @@
                             }
                           }
                         },
+                        "openfabric": {
+                          "kind": "node",
+                          "description": "Import OpenFabric routes",
+                          "anchor": true,
+                          "children": {
+                            "route-map": {
+                              "kind": "leaf_node",
+                              "description": "Configured route-map",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "name": "Configured route-map"
+                              },
+                              "depends": "policy-route-map",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "policy route-map"
+                                  }
+                                }
+                              ]
+                            },
+                            "metric": {
+                              "kind": "leaf_node",
+                              "description": "Metric assigned to redistributed routes",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 0,
+                                      "maximum": 4294967295
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "0-4294967295": "Metric assigned to redistributed routes"
+                              }
+                            }
+                          }
+                        },
                         "babel": {
                           "kind": "node",
                           "description": "Import Babel routes",
@@ -174673,6 +175984,59 @@
                         "connected": {
                           "kind": "node",
                           "description": "Import connected routes",
+                          "anchor": true,
+                          "children": {
+                            "route-map": {
+                              "kind": "leaf_node",
+                              "description": "Configured route-map",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "name": "Configured route-map"
+                              },
+                              "depends": "policy-route-map",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "policy route-map"
+                                  }
+                                }
+                              ]
+                            },
+                            "metric": {
+                              "kind": "leaf_node",
+                              "description": "Metric assigned to redistributed routes",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 0,
+                                      "maximum": 4294967295
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "0-4294967295": "Metric assigned to redistributed routes"
+                              }
+                            }
+                          }
+                        },
+                        "openfabric": {
+                          "kind": "node",
+                          "description": "Import OpenFabric routes",
                           "anchor": true,
                           "children": {
                             "route-map": {
@@ -177840,6 +179204,78 @@
                     }
                   }
                 },
+                "openfabric": {
+                  "kind": "node",
+                  "description": "Redistribute OpenFabric routes",
+                  "anchor": true,
+                  "children": {
+                    "metric": {
+                      "kind": "leaf_node",
+                      "description": "Redistributed route metric",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 0,
+                              "maximum": 16777214
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "0-16777214": "Redistributed route metric"
+                      }
+                    },
+                    "metric-type": {
+                      "kind": "leaf_node",
+                      "description": "External route metric type",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "list": {
+                            "name": "list",
+                            "args": {
+                              "values": "1 2"
+                            }
+                          }
+                        }
+                      },
+                      "choices": {
+                        "1": "Add the internal cost to the external metric",
+                        "2": "Compare external metric before internal cost"
+                      }
+                    },
+                    "route-map": {
+                      "kind": "leaf_node",
+                      "description": "Configured route-map",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "name": "Configured route-map"
+                      },
+                      "depends": "policy-route-map",
+                      "suggestors": [
+                        {
+                          "name": "config-path",
+                          "args": {
+                            "path": "policy route-map"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
                 "babel": {
                   "kind": "node",
                   "description": "Redistribute Babel routes",
@@ -180502,6 +181938,78 @@
                 "local": {
                   "kind": "node",
                   "description": "Redistribute local routes",
+                  "anchor": true,
+                  "children": {
+                    "metric": {
+                      "kind": "leaf_node",
+                      "description": "Redistributed route metric",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 0,
+                              "maximum": 16777214
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "0-16777214": "Redistributed route metric"
+                      }
+                    },
+                    "metric-type": {
+                      "kind": "leaf_node",
+                      "description": "External route metric type",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "list": {
+                            "name": "list",
+                            "args": {
+                              "values": "1 2"
+                            }
+                          }
+                        }
+                      },
+                      "choices": {
+                        "1": "Add the internal cost to the external metric",
+                        "2": "Compare external metric before internal cost"
+                      }
+                    },
+                    "route-map": {
+                      "kind": "leaf_node",
+                      "description": "Configured route-map",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "name": "Configured route-map"
+                      },
+                      "depends": "policy-route-map",
+                      "suggestors": [
+                        {
+                          "name": "config-path",
+                          "args": {
+                            "path": "policy route-map"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                },
+                "openfabric": {
+                  "kind": "node",
+                  "description": "Redistribute OpenFabric routes",
                   "anchor": true,
                   "children": {
                     "metric": {
@@ -185607,6 +187115,59 @@
                                 }
                               }
                             },
+                            "openfabric": {
+                              "kind": "node",
+                              "description": "Redistribute OpenFabric routes",
+                              "anchor": true,
+                              "children": {
+                                "metric": {
+                                  "kind": "leaf_node",
+                                  "description": "Redistributed route metric",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "integer-range": {
+                                        "name": "integer-range",
+                                        "args": {
+                                          "minimum": 0,
+                                          "maximum": 16777215
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "0-16777215": "Redistributed route metric"
+                                  }
+                                },
+                                "route-map": {
+                                  "kind": "leaf_node",
+                                  "description": "Redistribution route-map",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "regex": {
+                                        "name": "regex",
+                                        "args": {
+                                          "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "name": "Redistribution route-map"
+                                  },
+                                  "depends": "policy-route-map",
+                                  "suggestors": [
+                                    {
+                                      "name": "config-path",
+                                      "args": {
+                                        "path": "policy route-map"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            },
                             "babel": {
                               "kind": "node",
                               "description": "Redistribute Babel routes",
@@ -186143,6 +187704,59 @@
                             "local": {
                               "kind": "node",
                               "description": "Redistribute local routes",
+                              "anchor": true,
+                              "children": {
+                                "metric": {
+                                  "kind": "leaf_node",
+                                  "description": "Redistributed route metric",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "integer-range": {
+                                        "name": "integer-range",
+                                        "args": {
+                                          "minimum": 0,
+                                          "maximum": 16777215
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "0-16777215": "Redistributed route metric"
+                                  }
+                                },
+                                "route-map": {
+                                  "kind": "leaf_node",
+                                  "description": "Redistribution route-map",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "regex": {
+                                        "name": "regex",
+                                        "args": {
+                                          "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,127}"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "name": "Redistribution route-map"
+                                  },
+                                  "depends": "policy-route-map",
+                                  "suggestors": [
+                                    {
+                                      "name": "config-path",
+                                      "args": {
+                                        "path": "policy route-map"
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            },
+                            "openfabric": {
+                              "kind": "node",
+                              "description": "Redistribute OpenFabric routes",
                               "anchor": true,
                               "children": {
                                 "metric": {
@@ -189365,6 +190979,24 @@
                       },
                       "hints": {
                         "peer": "Peer address, interface or peer-group name"
+                      }
+                    },
+                    "source-protocol": {
+                      "kind": "leaf_node",
+                      "description": "Routing protocol that supplied this route",
+                      "choices": {
+                        "kernel": "Match routes from kernel",
+                        "connected": "Match routes from connected",
+                        "local": "Match routes from local",
+                        "static": "Match routes from static",
+                        "rip": "Match routes from rip",
+                        "ripng": "Match routes from ripng",
+                        "ospf": "Match routes from ospf",
+                        "ospfv3": "Match routes from ospfv3",
+                        "isis": "Match routes from isis",
+                        "bgp": "Match routes from bgp",
+                        "babel": "Match routes from babel",
+                        "openfabric": "Match routes from openfabric"
                       }
                     },
                     "source-peer": {

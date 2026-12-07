@@ -202,3 +202,6 @@ The modified `ldpd/ldpe.c` is ISC-licensed, copyright Renato Westphal (2013,
 (2003, 2004); original notices remain in the source. This is a local fix.
 The shared routed tests switch IPv4/IPv6 preferences in both directions and
 check established sessions and labeled delivery without restarting daemons.
+
+
+`openfabric-reload.patch` uses fabricd's native reset syntax and removes circuit options before the final address-family binding. See [the reproduction](../../docs/dev/upstream-issues.md#frr-openfabric-reload-removal).

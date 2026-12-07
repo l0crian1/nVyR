@@ -21,6 +21,7 @@ COPY vendor/frr/keychain-reload.patch /opt/nvyr-build/vendor/frr/keychain-reload
 COPY vendor/frr/ospf-reload.patch /opt/nvyr-build/vendor/frr/ospf-reload.patch
 COPY vendor/frr/rip-reload.patch /opt/nvyr-build/vendor/frr/rip-reload.patch
 COPY vendor/frr/rip-vrf-routemap.patch /opt/nvyr-build/vendor/frr/rip-vrf-routemap.patch
+COPY vendor/frr/openfabric-reload.patch /opt/nvyr-build/vendor/frr/openfabric-reload.patch
 COPY vendor/frr/isis-reload.patch /opt/nvyr-build/vendor/frr/isis-reload.patch
 COPY vendor/frr/ldp-reload.patch /opt/nvyr-build/vendor/frr/ldp-reload.patch
 COPY vendor/frr/ldp-local-routes.patch /opt/nvyr-build/vendor/frr/ldp-local-routes.patch

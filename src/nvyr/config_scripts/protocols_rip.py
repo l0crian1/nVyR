@@ -2,6 +2,7 @@
 
 from nvyr.errors import ValidationError
 from nvyr.helpers import frr_reload, frr_rip, interfaces
+from nvyr.helpers.frr_policy import verify_igp_route_map
 from nvyr.helpers.template import render
 from nvyr.tree import lookup
 
@@ -109,9 +110,7 @@ def verify(configuration, context):
                         raise ValidationError(f'{where}: RIP MD5 key IDs must fit in 0-255')
 
         for name in references:
-            # Route-map names in interface and redistribution policies use the shared policy tree.
-            if name not in lookup(policies, ('route-map',), {}):
-                raise ValidationError(f'{path}: route-map {name!r} is not configured')
+            verify_igp_route_map(policies.get('route-map', {}), name, path)
 
 
 def generate(configuration, context):

@@ -19,6 +19,7 @@ KEYCHAIN_PATCH = ROOT / 'vendor/frr/keychain-reload.patch'
 OSPF_PATCH = ROOT / 'vendor/frr/ospf-reload.patch'
 RIP_PATCH = ROOT / 'vendor/frr/rip-reload.patch'
 RIP_VRF_PATCH = ROOT / 'vendor/frr/rip-vrf-routemap.patch'
+OPENFABRIC_PATCH = ROOT / 'vendor/frr/openfabric-reload.patch'
 ISIS_PATCH = ROOT / 'vendor/frr/isis-reload.patch'
 LDP_PATCH = ROOT / 'vendor/frr/ldp-reload.patch'
 LDP_LOCAL_PATCH = ROOT / 'vendor/frr/ldp-local-routes.patch'
@@ -41,7 +42,7 @@ def recipe_digest():
     checksum = hashlib.sha256()
     for path in (
         Path(__file__), LOCK, PATCH, KEYCHAIN_PATCH, OSPF_PATCH, RIP_PATCH,
-        RIP_VRF_PATCH, ISIS_PATCH, LDP_PATCH, LDP_LOCAL_PATCH, LDP_TRANSPORT_PATCH,
+        RIP_VRF_PATCH, ISIS_PATCH, OPENFABRIC_PATCH, LDP_PATCH, LDP_LOCAL_PATCH, LDP_TRANSPORT_PATCH,
         MPLS_NEXTHOP_PATCH,
         BGP_ADDPATH_PATCH, BGP_VPN_PATCH, BGP_VPN_REVIVAL_PATCH, BGP_VPN_RELOAD_PATCH,
     ):
@@ -112,6 +113,7 @@ def prepare_source(work, lock):
     run(['patch', '--batch', '--forward', '--fuzz=0', '-p1', '-i', str(BGP_VPN_PATCH)], cwd=source)
     run(['patch', '--batch', '--forward', '--fuzz=0', '-p1', '-i', str(BGP_VPN_REVIVAL_PATCH)], cwd=source)
     run(['patch', '--batch', '--forward', '--fuzz=0', '-p1', '-i', str(BGP_VPN_RELOAD_PATCH)], cwd=source)
+    run(['patch', '--batch', '--forward', '--fuzz=0', '-p1', '-i', str(OPENFABRIC_PATCH)], cwd=source)
 
     # Keep upstream's Debian options and package layout; change only our revision.
     date = format_datetime(datetime.fromtimestamp(lock['source_date_epoch'], timezone.utc))

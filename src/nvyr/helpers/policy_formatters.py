@@ -84,6 +84,10 @@ def matches(values):
             if field == 'next-hop' and 'address' in settings:
                 commands.append(f"match {keyword} next-hop address {ipaddress.ip_address(settings['address'])}")
 
+    if 'source-protocol' in values:
+        source = values['source-protocol']
+        commands.append('match source-protocol ' + ('ospf6' if source == 'ospfv3' else source))
+
     for key in ('interface', 'metric', 'tag'):
         if key in values:
             value = values[key] if key == 'interface' else int(values[key])

@@ -1,0 +1,4 @@
+set interfaces dummy dum986 address 198.18.186.1/32 address 2001:db8:186::1/128
+set protocols openfabric net 49.0001.0000.0000.0986.00
+set protocols openfabric options fabric-tier 0
+set protocols openfabric interface dum986 address-family ipv4-unicast address-family ipv6-unicast passive

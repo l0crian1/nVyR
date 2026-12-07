@@ -9,6 +9,21 @@ report has been filed or a fix merged unless the individual entry identifies it.
 Add report URLs, patch/commit IDs, affected versions,
 and retest results as they become available.
 
+## FRR OpenFabric reload removal
+
+On FRR 10.7.1, removing IPv4 Babel redistribution with a metric produced
+`no redistribute ipv4 babel metric 5`. fabricd accepts `no redistribute ipv4
+babel`. Default origination, domain authentication and IETF SPF backoff have
+similar shorter deletion forms. Removing a configured circuit also removed its
+last address-family binding before resetting the circuit metric and timers,
+causing the remaining commands to fail. Both failures reproduced with native
+vtysh configurations and frr-reload in an isolated namespace.
+
+`vendor/frr/openfabric-reload.patch` emits the native deletion forms and
+orders teardown from interface options to bindings to process. The Linux loopback
+is always passive. Removing its last binding clears the implicit passive setting. Retest with
+`smoketests/test_openfabric.py` before dropping the patch on an FRR upgrade.
+
 ## FRR Babel continues advertising routes after redistribution is disabled
 
 With the packaged FRR 10.7.1, deleting `redistribute ipv4 connected` and

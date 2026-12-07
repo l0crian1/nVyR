@@ -2,6 +2,7 @@
 
 from nvyr.errors import ValidationError
 from nvyr.helpers import frr_ospf, frr_reload, interfaces
+from nvyr.helpers.frr_policy import verify_igp_route_map
 from nvyr.helpers.ospf_formatters import area_id
 from nvyr.helpers.template import render
 from nvyr.tree import lookup
@@ -71,6 +72,10 @@ def verify_references(settings, policies, path):
         references.append((values['access-list'], ('access-list', 'ipv4')))
 
     for name, provider in references:
+        if provider == ('route-map',):
+            verify_igp_route_map(policies.get('route-map', {}), name, path)
+            continue
+
         # Validate only actual reference positions, never user-chosen tag names.
         if name not in lookup(policies, provider, {}):
             raise ValidationError(f'{path}: {" ".join(provider)} {name!r} is not configured')

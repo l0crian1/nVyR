@@ -411,6 +411,23 @@ route-map:
               hints:
                 peer: "Peer address, interface or peer-group name"
 
+            source-protocol:
+              kind: leaf_node
+              description: Routing protocol that supplied this route
+              choices:
+                kernel: Match routes from kernel
+                connected: Match routes from connected
+                local: Match routes from local
+                static: Match routes from static
+                rip: Match routes from rip
+                ripng: Match routes from ripng
+                ospf: Match routes from ospf
+                ospfv3: Match routes from ospfv3
+                isis: Match routes from isis
+                bgp: Match routes from bgp
+                babel: Match routes from babel
+                openfabric: Match routes from openfabric
+
             source-peer:
               kind: "leaf_node"
               depends: bgp-policy-peer

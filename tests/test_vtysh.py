@@ -71,6 +71,8 @@ def test_clear_passes_literal_star_without_shell_expansion(monkeypatch):
     ['clear', 'ip', 'ospf'], ['clear', 'ipv6', 'ospf6'],
     ['clear', 'ip', 'ospf', 'process;exit'],
     ['clear', 'ipv6', 'ospf6', 'interface', 'eth0\nconfigure terminal'],
+    ['clear', 'openfabric'], ['clear', 'openfabric', 'neighbor', '*'],
+    ['clear', 'openfabric', 'neighbor', 'leaf', 'extra'],
     ['clear', 'ip', 'rip', 'extra'], ['clear', 'ipv6', 'ripng', 'vrf'],
     ['clear', 'ip', 'rip', 'vrf', 'BLUE;exit'],
     ['clear', 'ipv6', 'ripng', 'vrf', 'BLUE\nconfigure terminal'],
@@ -80,7 +82,7 @@ def test_clear_passes_literal_star_without_shell_expansion(monkeypatch):
 ])
 def test_clear_rejects_other_commands_and_embedded_input(monkeypatch, words):
     monkeypatch.setattr(vtysh, 'cmd', lambda argv: pytest.fail('Unsafe reset executed'))
-    with pytest.raises(ValueError, match='single FRR clear bgp, ospf, isis, rip, ripng, evpn, mpls ldp, or route-map counters command'):
+    with pytest.raises(ValueError, match='single FRR clear bgp, ospf, isis, openfabric, rip, ripng, evpn, mpls ldp, or route-map counters command'):
         vtysh.clear(words)
 
 
@@ -107,6 +109,15 @@ def test_clear_ospf_preserves_native_token_order(monkeypatch, words):
 
     vtysh.clear(words)
 
+    assert calls == [['vtysh', '-c', ' '.join(words)]]
+
+
+@pytest.mark.parametrize('selector', [[], ['0000.0000.0001']])
+def test_clear_openfabric_neighbor(monkeypatch, selector):
+    calls = []
+    monkeypatch.setattr(vtysh, 'cmd', lambda argv: calls.append(argv) or '')
+    words = ['clear', 'openfabric', 'neighbor', *selector]
+    vtysh.clear(words)
     assert calls == [['vtysh', '-c', ' '.join(words)]]
 
 

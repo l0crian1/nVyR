@@ -9,6 +9,7 @@ protocols:
     - file: protocols/static.yaml.i
     - file: protocols/local-route.yaml.i
     - file: protocols/babel.yaml.i
+    - file: protocols/openfabric.yaml.i
     - file: protocols/bgp.yaml.i
     - file: protocols/ospf.yaml.i
     - file: protocols/ospfv3.yaml.i

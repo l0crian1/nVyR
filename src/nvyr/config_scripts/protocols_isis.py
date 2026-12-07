@@ -2,6 +2,7 @@
 
 from nvyr.errors import ValidationError
 from nvyr.helpers import frr_isis, frr_reload, interfaces
+from nvyr.helpers.frr_policy import verify_igp_route_map
 from nvyr.helpers.template import render
 from nvyr.helpers.verification import require_fields
 from nvyr.tree import lookup
@@ -106,9 +107,7 @@ def verify(configuration, context):
                 if topology != 'standard' and 'disable' not in mode and topology not in lookup(settings, ('topology',), {}):
                     raise ValidationError(f'{where}: topology {topology} must also be configured on the IS-IS process')
         for name in references:
-            # Redistribution and origination policies must resolve before FRR receives them.
-            if name not in lookup(policies, ('route-map',), {}):
-                raise ValidationError(f'{path}: route-map {name!r} is not configured')
+            verify_igp_route_map(policies.get('route-map', {}), name, path)
 
 
 def generate(configuration, context):

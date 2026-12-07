@@ -11,6 +11,14 @@ send/accept lifetimes for routing protocols. See [OSPF authentication](ospf.md)
 for configuration examples. Route-maps also support OSPF external metric types,
 route tags, and OSPFv3 forwarding addresses.
 
+BGP route-maps can match the protocol that supplied a route. For example:
+
+```text
+set policy route-map FABRIC rule 10 action permit match source-protocol openfabric
+```
+
+OpenFabric, IS-IS, OSPFv2, OSPFv3, RIP and RIPng skip this match in FRR. nVyR rejects a map containing it when any of these protocols references the map, including through a route-map call. To import a particular protocol into OpenFabric, select it under `redistribute` and use a prefix-list in the map for further filtering.
+
 ## Access lists
 
 ```text

@@ -34,7 +34,7 @@ def test_stage_complete_verified_cache(cache, tmp_path):
 
 @pytest.mark.parametrize('attribute', [
     'PATCH', 'KEYCHAIN_PATCH', 'OSPF_PATCH', 'RIP_PATCH', 'RIP_VRF_PATCH',
-    'ISIS_PATCH', 'LDP_PATCH', 'LDP_LOCAL_PATCH', 'LDP_TRANSPORT_PATCH', 'MPLS_NEXTHOP_PATCH',
+    'ISIS_PATCH', 'OPENFABRIC_PATCH', 'LDP_PATCH', 'LDP_LOCAL_PATCH', 'LDP_TRANSPORT_PATCH', 'MPLS_NEXTHOP_PATCH',
     'BGP_ADDPATH_PATCH', 'BGP_VPN_PATCH', 'BGP_VPN_REVIVAL_PATCH', 'BGP_VPN_RELOAD_PATCH',
 ])
 def test_changed_patch_invalidates_cached_build(cache, tmp_path, monkeypatch, attribute):

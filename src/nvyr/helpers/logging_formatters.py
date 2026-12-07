@@ -17,6 +17,7 @@ SERVICES = {
     'rip': ('ripd',),
     'ripng': ('ripngd',),
     'isis': ('isisd',),
+    'openfabric': ('fabricd',),
     'ntp': ('chronyd', 'nvyr-ntp'),
     'lldp': ('lldpd', 'lldpcli'),
     'ssh': ('sshd', 'sshd-session'),

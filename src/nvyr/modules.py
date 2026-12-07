@@ -114,7 +114,7 @@ def registry(schema):
     from nvyr.config_scripts import (
         container, firewall, logging, interface_ethernet, interface_dummy, interface_virtual_ethernet, interface_wireguard,
         interface_tunnel, interface_ipsec, interface_vti, vpn_ipsec,
-        interface_bridge, interface_bridge_ports, interface_vxlan, interface_bond, interface_loopback, interface_macsec, interface_macvlan, protocols_static, protocols_bgp, protocols_ospf, protocols_ospfv3, protocols_rip, protocols_isis, protocols_babel, policy,
+        interface_bridge, interface_bridge_ports, interface_vxlan, interface_bond, interface_loopback, interface_macsec, interface_macvlan, protocols_static, protocols_bgp, protocols_ospf, protocols_ospfv3, protocols_rip, protocols_isis, protocols_babel, protocols_openfabric, policy,
         service_ssh, service_dhcp, service_dns_forwarding, service_lldp, system_dns, system_login, system_service_account, system_hostname, system_configuration, system_ntp, system_cpu,
         system_qat, system_static_hosts, system_task, system_timezone, vrf, vrf_bind_to_all, evpn_vni, vrf_conntrack, protocols_mpls, protocols_ldp,
     )
@@ -157,6 +157,7 @@ def registry(schema):
         'rip': protocols_rip,
         'ripng': protocols_rip,
         'babel': protocols_babel,
+        'openfabric': protocols_openfabric,
         'policy': policy,
         'ssh': service_ssh,
         'dhcp-server': service_dhcp,

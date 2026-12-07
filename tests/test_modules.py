@@ -10,7 +10,7 @@ from nvyr.config_scripts import (
     interface_bridge, interface_bridge_ports, interface_vxlan, interface_bond, interface_loopback, interface_macsec, interface_macvlan, protocols_static, protocols_bgp, policy, logging,
     service_ssh, service_dhcp, system_dns, system_login, system_hostname, system_configuration, system_ntp, system_cpu,
     system_qat, system_static_hosts, system_task, system_timezone, vrf, vrf_bind_to_all, evpn_vni, vrf_conntrack,
-    protocols_ospf, protocols_ospfv3, protocols_rip, protocols_isis, protocols_mpls, protocols_ldp, service_dns_forwarding, service_lldp,
+    protocols_ospf, protocols_ospfv3, protocols_rip, protocols_isis, protocols_babel, protocols_openfabric, protocols_mpls, protocols_ldp, service_dns_forwarding, service_lldp,
 )
 from nvyr.modules import registry
 from nvyr.schema import Schema
@@ -53,6 +53,8 @@ def test_bundled_owners_use_scripts_directly_without_lifecycle_recording():
         'ospf': protocols_ospf,
         'ospfv3': protocols_ospfv3,
         'isis': protocols_isis,
+        'babel': protocols_babel,
+        'openfabric': protocols_openfabric,
         'mpls': protocols_mpls,
         'ldp': protocols_ldp,
         'rip': protocols_rip,

@@ -1679,3 +1679,15 @@ log:
           description: Follow new IS-IS log entries
           stream: true
           command: ['logs.nvyr.op', 'show', 'isis', '--follow']
+
+    openfabric:
+      kind: node
+      description: OpenFabric service logs
+      command: ['logs.nvyr.op', 'show', 'openfabric']
+      children:
+
+        follow:
+          kind: node
+          description: Follow new OpenFabric log entries
+          stream: true
+          command: ['logs.nvyr.op', 'show', 'openfabric', '--follow']

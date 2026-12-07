@@ -1,0 +1,38 @@
+--- a/tools/frr-reload.py
++++ b/tools/frr-reload.py
+@@ -840,6 +840,12 @@
+         # If we need to remove this line we do so by adding "bgp default ipv4-unicast",
+         # not by doing a "no no bgp default ipv4-unicast"
+         if delete:
++            # fabricd's delete forms identify the setting without its old options.
++            if len(ctx_keys) == 1 and ctx_keys[0].startswith("router openfabric "):
++                if line.startswith(("domain-password ", "spf-delay-ietf ")):
++                    line = line.split()[0]
++                elif line.startswith(("redistribute ", "default-information originate ")):
++                    line = " ".join(line.split()[:3])
+             # The negative padding command disables padding. Removing an
+             # explicit mode must instead restore IS-IS's implicit always mode.
+             if (len(ctx_keys) == 1 and ctx_keys[0].startswith("interface ")
+@@ -2184,16 +2190,19 @@
+             reset = passive if "passive-interface default" in target.lines else active
+             lines_to_add.append((ctx_keys, reset))
+ 
+-    # Removing the final IS-IS AF binding deletes its interface container.
++    # Removing the final IS-IS or OpenFabric AF binding deletes its circuit.
+     # Reset dependent circuit leaves before unbinding or deleting the process.
+     circuit_unbind = []
+     process_delete = []
+     other_deletions = []
+     for ctx_keys, line in lines_to_del:
++        # fabricd reports loopback as passive for the lifetime of the circuit.
++        if len(ctx_keys) == 1 and ctx_keys[0] == "interface lo" and line == "openfabric passive":
++            continue
+         if (len(ctx_keys) == 1 and ctx_keys[0].startswith("interface ")
+-                and line and re.fullmatch(r"(?:ip|ipv6) router isis \S+", line)):
++                and line and re.fullmatch(r"(?:ip|ipv6) router (?:isis|openfabric) \S+", line)):
+             circuit_unbind.append((ctx_keys, line))
+-        elif len(ctx_keys) == 1 and ctx_keys[0].startswith("router isis ") and not line:
++        elif len(ctx_keys) == 1 and ctx_keys[0].startswith(("router isis ", "router openfabric ")) and not line:
+             process_delete.append((ctx_keys, line))
+         else:
+             other_deletions.append((ctx_keys, line))
