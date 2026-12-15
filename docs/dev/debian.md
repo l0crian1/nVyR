@@ -209,7 +209,7 @@ than silently included. Rebuilding the builder normally fixes this without
 
 ## Kernel maintenance
 
-The image uses **Linux 6.18 LTS**, pinned to **6.18.67** in
+The image uses **Linux 6.18 LTS**, pinned to **6.18.68** in
 `images/kernel-sources.lock`. Debian remains the userspace distribution. The
 builder compiles upstream Linux with the general-purpose Debian amd64 kernel
 configuration, retaining hardware drivers, module support and BTF. It replaces
@@ -217,10 +217,8 @@ Debian-specific certificate paths and adds the `-nvyr-amd64` release suffix.
 Separate debug-symbol packages are not included in the image.
 
 The kernel tracks the [upstream 6.18 longterm branch](https://www.kernel.org/).
-The pinned source hash comes from the [upstream checksums](https://cdn.kernel.org/pub/linux/kernel/v6.x/sha256sums.asc).
-The [6.18.67 update](https://cdn.kernel.org/pub/linux/kernel/v6.x/ChangeLog-6.18.67)
-keeps the Debian configuration baseline and includes fixes for IPv4 conntrack
-fragment forwarding, nested GRE/IPIP decapsulation and network namespace teardown.
+For 6.18.68, the source lock pins the SHA-256 of the archive for the
+[upstream stable release commit](https://github.com/gregkh/linux/commit/a3c82e3f4eda6662daba4bc5b67b4078cc76aa60).
 The [IPv6 shared-nexthop cache issue](upstream-issues.md) is tracked separately.
 
 The ISO includes Debian's `firmware-realtek` package from `non-free-firmware`
