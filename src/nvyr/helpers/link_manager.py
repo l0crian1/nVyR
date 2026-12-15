@@ -24,7 +24,7 @@ from nvyr.helpers import service_vrf
 from nvyr.helpers.interface_names import AUDIT_INTERVAL
 from nvyr.helpers.netlink import Kernel, TYPES, interface_name, normalize, read_attributes
 from nvyr.helpers.dhcp_options import lease_routes, lease_spec
-from nvyr.helpers import bridge_netlink, interface_ip, ipv6_ra, kernel_settings, macsec, mpls, vxlan
+from nvyr.helpers import bridge_netlink, interface_ip, ipv6_ra, kernel_settings, macsec, mpls, qos_runtime, vxlan
 from nvyr.helpers.kernel_settings_map import SETTINGS
 
 log = logging.getLogger(__name__)
@@ -82,6 +82,7 @@ class Manager:
             self.save()
 
         self.observed = {}
+        self.qos_observed = {}
         self.failures = {}
         self._index()
 
@@ -199,6 +200,38 @@ class Manager:
                 self._index()
         return {}
 
+    def replace_qos(self, bindings):
+        previous = self.state.get('qos', {})
+        if 'qos-pending' in self.state:
+            self.reconcile_qos()
+        if bindings == previous:
+            return {}
+        self.state['qos-pending'] = bindings
+        self.save()
+        try:
+            qos_runtime.reconcile(bindings, previous, self.qos_observed, require=True)
+            self.state['qos'] = bindings
+            self.state.pop('qos-pending')
+            self.save()
+        except Exception as error:
+            self.state['qos'] = previous
+            self.state['qos-pending'] = bindings
+            try:
+                self.reconcile_qos()
+            except Exception as restore_error:
+                raise RecoveryError(f'QoS apply failed ({error}); restoration failed ({restore_error})') from restore_error
+            raise RouterError(f'QoS apply failed; previous policy restored: {error}') from error
+        return {}
+
+    def reconcile_qos(self, names=None):
+        desired = self.state.get('qos', {})
+        if 'qos-pending' in self.state:
+            qos_runtime.reconcile(desired, self.state['qos-pending'], self.qos_observed)
+            self.state.pop('qos-pending')
+            self.save()
+        elif desired:
+            qos_runtime.reconcile(desired, desired, self.qos_observed, changed=names)
+
     def replace_mpls(self, values):
         mpls.validate(values)
         self.reconcile_mpls()
@@ -294,7 +327,7 @@ class Manager:
             event = message.get('event', '')
             if event in ('RTM_NEWLINK', 'RTM_DELLINK'):
                 name = message.get_attr('IFLA_IFNAME')
-                if name in self.state.get('mpls', {}).get('interfaces', ()):
+                if name in self.state.get('mpls', {}).get('interfaces', ()) or name in self.state.get('qos', {}):
                     names.add(name)
                 if event == 'RTM_DELLINK' and self.ra:
                     self.ra.forget(message['index'])
@@ -337,7 +370,7 @@ class Manager:
                     names.add(child)
                     queue.append(child)
 
-        affected = names & (self.claims.keys() | set(self.state.get('mpls', {}).get('interfaces', ())))
+        affected = names & (self.claims.keys() | self.state.get('qos', {}).keys() | set(self.state.get('mpls', {}).get('interfaces', ())))
         if affected and log.isEnabledFor(logging.DEBUG):
             log.debug('Kernel notifications require drift check: %s', ', '.join(sorted(affected)))
 
@@ -948,7 +981,7 @@ class Manager:
 
         if names is None:
             self.failures = {name: message for name, message in self.failures.items()
-                             if name in self.claims or name in ('DNS', 'MPLS')}
+                             if name in self.claims or name in ('DNS', 'MPLS', 'QoS')}
 
         checked = set()
 
@@ -1016,6 +1049,12 @@ class Manager:
             self.failures.pop('MPLS', None)
         except Exception as error:
             self.failures['MPLS'] = str(error)
+
+        try:
+            self.reconcile_qos(names)
+            self.failures.pop('QoS', None)
+        except Exception as error:
+            self.failures['QoS'] = str(error)
 
         for name, message in self.failures.items():
             if name != 'DNS' and previous_failures.get(name) != message:

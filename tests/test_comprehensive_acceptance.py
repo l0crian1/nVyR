@@ -108,7 +108,8 @@ def test_comprehensive_configuration_and_restore(controller, engine, session, ke
 
     assert set(result['results']) >= {'firewall', 'static', 'bgp', 'policy', 'container', 'ipsec', 'vpn-ipsec',
                                       'dhcp-server', 'dhcpv6-server', 'bridge', 'bond', 'ethernet',
-                                      'dummy', 'virtual-ethernet', 'loopback', 'vrf', 'vrf_conntrack', 'ntp', 'lldp'}
+                                      'dummy', 'virtual-ethernet', 'loopback', 'vrf', 'vrf_conntrack', 'ntp', 'lldp',
+                                      'input', 'qos'}
 
     # Replay every owner from saved configuration with a new kernel boot identity.
     engine.save(session)

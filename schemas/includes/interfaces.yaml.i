@@ -6,6 +6,7 @@ interfaces:
     include_schema:
     - file: interfaces/ethernet.yaml.i
     - file: interfaces/dummy.yaml.i
+    - file: interfaces/input.yaml.i
     - file: interfaces/loopback.yaml.i
     - file: interfaces/virtual-ethernet.yaml.i
     - file: interfaces/bridge.yaml.i

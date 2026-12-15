@@ -1095,8 +1095,25 @@ def check_geneve(options):
                  ('198.18.192.1', 1975, 6081, [39000, 39031]))
 
 
+def check_qos(options):
+    """Check installed queues and both ingress actions on each side of the reboot."""
+    def statistics(kind, name):
+        result = cmd(['qos.nvyr.op', 'show', kind, '--interface', name, '--raw'])
+        return json.loads(result)[name]['statistics']
+
+    assert_link('ifb975', kind='ifb', up=True)
+    assert_equal(statistics('cake', 'ifb975')[0]['options']['bandwidth'], 1250000)
+    assert_equal(statistics('policer', 'dum994')['control_action']['type'], 'drop')
+    assert_equal([row['rate'] for row in statistics('shaper', 'dum994')], [2500000, 2500000])
+
+    filters = json.loads(cmd(['tc', '-j', 'filter', 'show', 'dev', 'dum992', 'ingress']))
+    redirects = [action['to_dev'] for row in filters for action in row.get('options', {}).get('actions', ())
+                 if action.get('mirred_action') == 'redirect']
+    assert_equal(redirects, ['ifb975'])
+
+
 CHECKS = (
-    check_geneve, check_tunnel_forwarding,
+    check_qos, check_geneve, check_tunnel_forwarding,
     check_macsec,
     check_ipsec,
     check_evpn,

@@ -22,6 +22,7 @@ if __name__ == '__main__':
 
 
 from nvyr.helpers.process import cmd
+from nvyr.helpers.qos import classid
 from functionaltests.routed_network import remove_firewall
 from smoketests.assertions import (
     assert_equal, assert_in, assert_connection_accounting,
@@ -66,7 +67,7 @@ def endpoint_socket(namespace, family, kind):
         yield endpoint
 
 
-def exchange_datagrams(family):
+def exchange_datagrams(family, count=6):
     """Reply on one UDP tuple, then send more packets without creating another flow."""
     ipv6 = family == 'ipv6'
     address_family = socket.AF_INET6 if ipv6 else socket.AF_INET
@@ -82,7 +83,7 @@ def exchange_datagrams(family):
         sender.bind((source, 0))
         receiver.bind((destination, 0))
 
-        for number in range(6):
+        for number in range(count):
             message = f'nvyr-flow-{number}'.encode()
             sender.sendto(message, receiver.getsockname())
             data, peer = receiver.recvfrom(128)
@@ -151,6 +152,34 @@ def test_ipv6_flowtable_packet_accounting(config):
     source_port, destination_port = exchange_datagrams('ipv6')
     assert_connection_accounting('ipv6', '2001:db8:5050::2', '2001:db8:5051::2', 6,
                                  source_port=source_port, destination_port=destination_port)
+
+
+def test_qos_marks_after_flowtable_enrollment(config):
+    """Observe marking on the normal path and classification after the fast path takes over."""
+    for line in (
+        'qos policy shaper FASTOUT bandwidth 100mbit default-class 20',
+        'qos policy shaper FASTOUT class 10 bandwidth 50mbit',
+        'qos policy shaper FASTOUT class 20 bandwidth 50mbit',
+        'qos policy shaper FASTOUT rule 1 match packet-mark 0x30 mask 0xf0',
+        'qos policy shaper FASTOUT rule 1 class 10',
+        'qos interface veth41052 egress FASTOUT',
+        'firewall ipv4 prerouting raw rule 1 inbound-interface veth41050 protocol udp action continue modify packet-mark 0x35',
+    ):
+        config.set('set ' + line)
+    config.commit()
+
+    def counts():
+        rows = json.loads(cmd(['qos.nvyr.op', 'show', 'shaper', '--interface', 'veth41052', '--raw']))
+        return {row['handle']: row['stats']['packets'] for row in rows['veth41052']['statistics']}
+
+    before = counts()
+    source, destination = exchange_datagrams('ipv4', count=64)
+    after = counts()
+    assert '[OFFLOAD]' in cmd(['conntrack', '-L', '-f', 'ipv4', '-p', 'udp', '-s', '198.18.50.2',
+                              '-d', '198.18.51.2', '--sport', str(source), '--dport', str(destination)])
+    marked = after[classid(10)] - before[classid(10)]
+    default = after[classid(20)] - before[classid(20)]
+    assert 0 < marked < 64 and marked + default >= 64, (marked, default)
 
 
 @pytest.mark.parametrize('family', ['ipv4', 'ipv6'])

@@ -11,6 +11,7 @@ children: # configuration
   - file: system.yaml.i
   - file: protocols.yaml.i
   - file: policy.yaml.i
+  - file: qos.yaml.i
   - file: service.yaml.i
   - file: nat.yaml.i
   - file: nat66.yaml.i

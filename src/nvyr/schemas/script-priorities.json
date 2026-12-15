@@ -102,6 +102,13 @@
     ]
   },
   {
+    "script": "input",
+    "priority": 10,
+    "paths": [
+      "interfaces input <name>"
+    ]
+  },
+  {
     "script": "loopback",
     "priority": 10,
     "paths": [
@@ -408,6 +415,13 @@
     "priority": 75,
     "paths": [
       "service lldp"
+    ]
+  },
+  {
+    "script": "qos",
+    "priority": 75,
+    "paths": [
+      "qos"
     ]
   },
   {

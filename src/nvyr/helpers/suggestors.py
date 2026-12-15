@@ -243,6 +243,25 @@ def ipsec_interfaces(context):
     return [*config_path(context, 'interfaces ipsec'), *config_path(context, 'interfaces vti')]
 
 
+@register('qos-egress-policies')
+def qos_egress_policies(context):
+    return [*config_path(context, 'qos policy cake'), *config_path(context, 'qos policy shaper')]
+
+
+@register('qos-classes')
+def qos_classes(context):
+    if context.path[:3] == ('qos', 'policy', 'shaper') and len(context.path) >= 4:
+        return config_path(context, f'qos policy shaper {context.path[3]} class')
+    return []
+
+
+@register('qos-dscp')
+def qos_dscp(context):
+    from nvyr.helpers.validators import DSCP_VALUES
+
+    return [Suggestion(name, f'DSCP {value}') for name, value in DSCP_VALUES.items()]
+
+
 @register('ipsec-children')
 def ipsec_children(context):
     if 'peer' not in context.path:

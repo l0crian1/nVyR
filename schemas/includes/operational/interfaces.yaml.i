@@ -29,6 +29,29 @@ interfaces:
         /hardware-statistics/command: ['interfaces.nvyr.op', 'hardware', 'hardware-statistics', '--intf_name', '@3']
         /transceiver/command: ['interfaces.nvyr.op', 'hardware', 'transceiver', '--intf_name', '@3']
 
+    input:
+      kind: tag_node
+      optional_value: true
+      description: Input interfaces for redirected traffic
+      command: ['interfaces.nvyr.op', 'show', '--intf_type', 'input', '--intf_name', '@4']
+      validators:
+        regex: {pattern: 'ifb[0-9]{1,12}'}
+      suggestors:
+        interfaces: {prefix: ifb}
+      hints:
+        ifbN: Input interface name
+      children:
+        detail:
+          kind: leaf_node
+          valueless: true
+          description: Detailed kernel interface information
+          command: ['interfaces.nvyr.op', 'show', '--intf_type', 'input', '--intf_name', '@4', '--detail']
+        statistics:
+          kind: leaf_node
+          valueless: true
+          description: Interface packet and byte counters
+          command: ['interfaces.nvyr.op', 'show', '--intf_type', 'input', '--intf_name', '@4', '--statistics']
+
     wireguard:
       kind: tag_node
       optional_value: true

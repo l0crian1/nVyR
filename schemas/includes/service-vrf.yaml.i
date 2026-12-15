@@ -12,6 +12,7 @@ service-vrf:
     - interfaces virtual-ethernet * service-vrf
     - interfaces virtual-ethernet * vif * service-vrf
     - interfaces dummy * service-vrf
+    - interfaces input * service-vrf
   children:
 
     name:

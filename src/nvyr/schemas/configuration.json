@@ -3278,6 +3278,91 @@
             "dumN": "Dummy interface name"
           }
         },
+        "input": {
+          "kind": "tag_node",
+          "dependency": "interface",
+          "anchor": true,
+          "description": "Input interface for queueing redirected traffic",
+          "validators": {
+            "mode": "AND",
+            "checks": {
+              "regex": {
+                "name": "regex",
+                "args": {
+                  "pattern": "ifb[0-9]{1,12}"
+                }
+              }
+            }
+          },
+          "hints": {
+            "ifbN": "Input interface name"
+          },
+          "script": {
+            "name": "input",
+            "priority": 10
+          },
+          "children": {
+            "description": {
+              "kind": "leaf_node",
+              "strip_kind": "private",
+              "description": "Description",
+              "hints": {
+                "text": "Description; quote spaces"
+              }
+            },
+            "disable": {
+              "kind": "leaf_node",
+              "description": "Disable this configuration",
+              "valueless": true
+            },
+            "mtu": {
+              "kind": "leaf_node",
+              "description": "Maximum transmission unit in bytes (default: 1500)",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "mtu": {
+                    "name": "mtu"
+                  }
+                }
+              },
+              "hints": {
+                "1280-65535": "MTU in bytes (subject to device limits)"
+              },
+              "default": {
+                "mode": "direct",
+                "value": "1500"
+              }
+            },
+            "service-vrf": {
+              "kind": "leaf_node",
+              "description": "Named service network namespace",
+              "depends": "service-vrf",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "(?!default$)[a-zA-Z][a-zA-Z0-9_.-]{0,14}"
+                    }
+                  }
+                }
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "service-vrf name"
+                  }
+                }
+              ],
+              "hints": {
+                "name": "Configured service VRF name"
+              }
+            }
+          }
+        },
         "loopback": {
           "kind": "tag_node",
           "dependency": "interface",
@@ -43375,7 +43460,8 @@
           "interfaces ethernet * vif * service-vrf",
           "interfaces virtual-ethernet * service-vrf",
           "interfaces virtual-ethernet * vif * service-vrf",
-          "interfaces dummy * service-vrf"
+          "interfaces dummy * service-vrf",
+          "interfaces input * service-vrf"
         ]
       },
       "children": {
@@ -316459,6 +316545,783 @@
                         "1-65535": "Continue at the first rule at or beyond this sequence"
                       }
                     }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "qos": {
+      "kind": "node",
+      "description": "Traffic shaping and policing",
+      "script": {
+        "name": "qos",
+        "priority": 75,
+        "watch": [
+          "interfaces"
+        ]
+      },
+      "children": {
+        "policy": {
+          "kind": "node",
+          "description": "Reusable QoS policies",
+          "children": {
+            "cake": {
+              "kind": "tag_node",
+              "description": "Fair queueing WAN shaper",
+              "anchor": true,
+              "dependency": "qos-policy",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "name": "Policy name"
+              },
+              "children": {
+                "description": {
+                  "kind": "leaf_node",
+                  "strip_kind": "private",
+                  "description": "Description",
+                  "hints": {
+                    "text": "Description; quote spaces"
+                  }
+                },
+                "bandwidth": {
+                  "kind": "leaf_node",
+                  "description": "Bandwidth in bits per second",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[1-9][0-9]{0,11}(bit|kbit|mbit|gbit)"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "rate": "Bandwidth in bits per second"
+                  }
+                },
+                "diffserv": {
+                  "kind": "leaf_node",
+                  "description": "DiffServ tin selection",
+                  "choices": {
+                    "besteffort": "One best-effort tin",
+                    "diffserv3": "Three traffic tins",
+                    "diffserv4": "Four traffic tins",
+                    "diffserv8": "Eight traffic tins"
+                  },
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "list": {
+                        "name": "list",
+                        "args": {
+                          "values": "besteffort diffserv3 diffserv4 diffserv8"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "choice": "DiffServ tin selection"
+                  }
+                },
+                "flow-isolation": {
+                  "kind": "leaf_node",
+                  "description": "Host and flow isolation",
+                  "choices": {
+                    "flowblind": "Use a single flow queue",
+                    "flows": "Isolate individual flows",
+                    "srchost": "Isolate source hosts",
+                    "dsthost": "Isolate destination hosts",
+                    "hosts": "Isolate source and destination host pairs",
+                    "dual-srchost": "Share bandwidth by source host and flow",
+                    "dual-dsthost": "Share bandwidth by destination host and flow",
+                    "triple-isolate": "Isolate flows and both source and destination hosts"
+                  },
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "list": {
+                        "name": "list",
+                        "args": {
+                          "values": "flowblind flows srchost dsthost hosts dual-srchost dual-dsthost triple-isolate"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "choice": "Host and flow isolation"
+                  }
+                },
+                "nat": {
+                  "kind": "leaf_node",
+                  "description": "Use translated host identities for flow isolation",
+                  "valueless": true
+                },
+                "wash": {
+                  "kind": "leaf_node",
+                  "description": "Clear DSCP after classification",
+                  "valueless": true
+                },
+                "rtt": {
+                  "kind": "leaf_node",
+                  "description": "Round trip time",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[1-9][0-9]{0,6}(us|ms|s)"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "duration": "Round trip time"
+                  }
+                },
+                "overhead": {
+                  "kind": "leaf_node",
+                  "description": "Per-packet overhead adjustment in bytes",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": -64,
+                          "maximum": 256
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "bytes": "Per-packet overhead adjustment in bytes"
+                  }
+                },
+                "minimum-packet-unit": {
+                  "kind": "leaf_node",
+                  "description": "Minimum on-wire packet size in bytes",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 0,
+                          "maximum": 256
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "bytes": "Minimum on-wire packet size in bytes"
+                  }
+                },
+                "framing": {
+                  "kind": "leaf_node",
+                  "description": "Link framing compensation",
+                  "choices": {
+                    "ethernet": "Ethernet overhead and minimum frame size",
+                    "atm": "Account for ATM cell framing",
+                    "ptm": "Account for PTM block framing"
+                  },
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "list": {
+                        "name": "list",
+                        "args": {
+                          "values": "ethernet atm ptm"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "choice": "Link framing compensation"
+                  }
+                }
+              }
+            },
+            "shaper": {
+              "kind": "tag_node",
+              "description": "Hierarchical class-based bandwidth shaper",
+              "anchor": true,
+              "dependency": "qos-policy",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "name": "Policy name"
+              },
+              "children": {
+                "description": {
+                  "kind": "leaf_node",
+                  "strip_kind": "private",
+                  "description": "Description",
+                  "hints": {
+                    "text": "Description; quote spaces"
+                  }
+                },
+                "bandwidth": {
+                  "kind": "leaf_node",
+                  "description": "Bandwidth in bits per second",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[1-9][0-9]{0,11}(bit|kbit|mbit|gbit)"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "rate": "Bandwidth in bits per second"
+                  }
+                },
+                "default-class": {
+                  "kind": "leaf_node",
+                  "description": "Leaf class for unmatched packets",
+                  "suggestors": [
+                    {
+                      "name": "qos-classes"
+                    }
+                  ],
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 65534
+                        }
+                      },
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[1-9][0-9]*"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "1-65534": "Leaf class for unmatched packets"
+                  }
+                },
+                "class": {
+                  "kind": "tag_node",
+                  "description": "HTB bandwidth class",
+                  "anchor": true,
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 65534
+                        }
+                      },
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[1-9][0-9]*"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "1-65534": "Class ID"
+                  },
+                  "children": {
+                    "description": {
+                      "kind": "leaf_node",
+                      "strip_kind": "private",
+                      "description": "Description",
+                      "hints": {
+                        "text": "Description; quote spaces"
+                      }
+                    },
+                    "parent": {
+                      "kind": "leaf_node",
+                      "description": "Parent class ID",
+                      "suggestors": [
+                        {
+                          "name": "qos-classes"
+                        }
+                      ],
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 1,
+                              "maximum": 65534
+                            }
+                          },
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[1-9][0-9]*"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "1-65534": "Parent class ID"
+                      }
+                    },
+                    "bandwidth": {
+                      "kind": "leaf_node",
+                      "description": "Bandwidth in bits per second",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[1-9][0-9]{0,11}(bit|kbit|mbit|gbit)"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "rate": "Bandwidth in bits per second"
+                      }
+                    },
+                    "ceiling": {
+                      "kind": "leaf_node",
+                      "description": "Maximum borrowed rate",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[1-9][0-9]{0,11}(bit|kbit|mbit|gbit)"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "rate": "Maximum borrowed rate"
+                      }
+                    },
+                    "priority": {
+                      "kind": "leaf_node",
+                      "description": "Borrowing priority (zero is highest)",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 0,
+                              "maximum": 7
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "0-7": "Borrowing priority (zero is highest)"
+                      }
+                    },
+                    "burst": {
+                      "kind": "leaf_node",
+                      "description": "Token bucket size",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[1-9][0-9]{0,9}(byte|kbyte|mbyte)"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "size": "Token bucket size"
+                      }
+                    },
+                    "ceiling-burst": {
+                      "kind": "leaf_node",
+                      "description": "Ceiling bucket size",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[1-9][0-9]{0,9}(byte|kbyte|mbyte)"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "size": "Ceiling bucket size"
+                      }
+                    },
+                    "queue": {
+                      "kind": "node",
+                      "description": "Leaf queue discipline",
+                      "children": {
+                        "fq-codel": {
+                          "kind": "leaf_node",
+                          "description": "Fair queueing with controlled delay",
+                          "valueless": true
+                        },
+                        "fifo": {
+                          "kind": "node",
+                          "description": "First-in first-out packet queue",
+                          "children": {
+                            "limit": {
+                              "kind": "leaf_node",
+                              "description": "Queue limit in packets",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 1,
+                                      "maximum": 2147483647
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "packets": "Queue limit in packets"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "rule": {
+                  "kind": "tag_node",
+                  "description": "First matching rule selects a leaf class",
+                  "anchor": true,
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 65534
+                        }
+                      },
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[1-9][0-9]*"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "1-65534": "Rule number"
+                  },
+                  "children": {
+                    "description": {
+                      "kind": "leaf_node",
+                      "strip_kind": "private",
+                      "description": "Description",
+                      "hints": {
+                        "text": "Description; quote spaces"
+                      }
+                    },
+                    "match": {
+                      "kind": "node",
+                      "description": "Class selector",
+                      "children": {
+                        "dscp": {
+                          "kind": "leaf_node",
+                          "description": "Differentiated services code point",
+                          "multi": true,
+                          "suggestors": [
+                            {
+                              "name": "qos-dscp"
+                            }
+                          ],
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "firewall-dscp": {
+                                "name": "firewall-dscp"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "codepoint": "DSCP name or value 0-63"
+                          }
+                        },
+                        "packet-mark": {
+                          "kind": "tag_node",
+                          "description": "Packet mark to match",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "firewall-mark": {
+                                "name": "firewall-mark"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "mark": "Unsigned decimal or hexadecimal packet mark"
+                          },
+                          "children": {
+                            "mask": {
+                              "kind": "leaf_node",
+                              "description": "Bits of the packet mark to compare",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "firewall-mark": {
+                                    "name": "firewall-mark"
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "mask": "Bits of the packet mark to compare"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "class": {
+                      "kind": "leaf_node",
+                      "description": "Destination leaf class",
+                      "suggestors": [
+                        {
+                          "name": "qos-classes"
+                        }
+                      ],
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 1,
+                              "maximum": 65534
+                            }
+                          },
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[1-9][0-9]*"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "1-65534": "Destination leaf class"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "policer": {
+              "kind": "tag_node",
+              "description": "Drop incoming traffic above the configured rate",
+              "anchor": true,
+              "dependency": "qos-policy",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "name": "Policy name"
+              },
+              "children": {
+                "description": {
+                  "kind": "leaf_node",
+                  "strip_kind": "private",
+                  "description": "Description",
+                  "hints": {
+                    "text": "Description; quote spaces"
+                  }
+                },
+                "bandwidth": {
+                  "kind": "leaf_node",
+                  "description": "Bandwidth in bits per second",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[1-9][0-9]{0,11}(bit|kbit|mbit|gbit)"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "rate": "Bandwidth in bits per second"
+                  }
+                },
+                "burst": {
+                  "kind": "leaf_node",
+                  "description": "Permitted burst size",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[1-9][0-9]{0,9}(byte|kbyte|mbyte)"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "size": "Permitted burst size"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "interface": {
+          "kind": "tag_node",
+          "description": "QoS attachments by interface",
+          "depends": "interface",
+          "validators": {
+            "mode": "AND",
+            "checks": {
+              "static-interface": {
+                "name": "static-interface"
+              }
+            }
+          },
+          "suggestors": [
+            {
+              "name": "interfaces"
+            }
+          ],
+          "hints": {
+            "interface": "Network interface name"
+          },
+          "children": {
+            "egress": {
+              "kind": "leaf_node",
+              "description": "Attached QoS policy",
+              "depends": "qos-policy",
+              "suggestors": [
+                {
+                  "name": "qos-egress-policies"
+                }
+              ],
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "name": "QoS policy name"
+              }
+            },
+            "ingress": {
+              "kind": "node",
+              "description": "Incoming traffic treatment",
+              "children": {
+                "policer": {
+                  "kind": "leaf_node",
+                  "description": "Attached QoS policy",
+                  "depends": "qos-policy",
+                  "suggestors": [
+                    {
+                      "name": "config-path",
+                      "args": {
+                        "path": "qos policy policer"
+                      }
+                    }
+                  ],
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "name": "QoS policy name"
+                  }
+                },
+                "redirect": {
+                  "kind": "leaf_node",
+                  "description": "Redirect incoming traffic to an input interface",
+                  "depends": "interface",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "ifb[0-9]{1,12}"
+                        }
+                      }
+                    }
+                  },
+                  "suggestors": [
+                    {
+                      "name": "config-path",
+                      "args": {
+                        "path": "interfaces input"
+                      }
+                    }
+                  ],
+                  "hints": {
+                    "ifbN": "Configured input interface"
                   }
                 }
               }

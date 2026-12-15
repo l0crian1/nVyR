@@ -1,6 +1,5 @@
 """Routed service namespaces using the public CLI and the packaged daemons."""
 
-from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import socket
@@ -9,11 +8,10 @@ import time
 
 import pytest
 
-from nvyr.protocol import Client
 from nvyr.helpers.process import cmd
 from nvyr.helpers import service_vrf
 from smoketests.interface_support import interface_test, spare_ethernet
-from smoketests.support import wait_for
+from smoketests.support import operational, wait_for
 
 
 @pytest.fixture(autouse=True)
@@ -25,13 +23,6 @@ def restore_case(config):
         config.discard()
         config.load(previous)
         config.commit()
-
-
-def operational(line):
-    with closing(Client('/run/nvyr/configd.sock')) as client:
-        result = client.request('execute', text=line)
-    assert result.get('returncode', 0) == 0, result
-    return result['text']
 
 
 def test_routed_service_namespaces(config):

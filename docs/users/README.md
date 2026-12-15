@@ -34,6 +34,7 @@ Configure and operate nVyR. For implementation and maintenance, use the
 - [RIP and RIPng](rip.md)
 - [Babel](babel.md)
 - [Policy-based routing](pbr.md)
+- [Traffic shaping and policing](qos.md)
 - [Bidirectional Forwarding Detection](bfd.md)
 - [OpenFabric](openfabric.md)
 - [MPLS and LDP](mpls.md)

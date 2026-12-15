@@ -140,6 +140,9 @@ def dispatch(manager, request):
     if operation == 'replace-mpls':
         return manager.replace_mpls(request.get('values'))
 
+    if operation == 'replace-qos':
+        return manager.replace_qos(request['bindings'])
+
     if operation == 'dns-status':
         if manager.resolver is None:
             raise RouterError('System resolver management is unavailable')

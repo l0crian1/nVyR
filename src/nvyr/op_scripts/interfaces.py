@@ -18,6 +18,7 @@ from nvyr.errors import OperationalError
 INTF_TYPES = {
     'ethernet': 'eth',
     'dummy': 'dum',
+    'input': 'ifb',
     'wireguard': 'wg',
     'ipsec': 'ipsec',
     'vti': 'vti',

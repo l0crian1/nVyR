@@ -319,6 +319,10 @@ class Dummy(LinkType):
         kernel.delete_links({name: kernel.device(name) for name in names})
 
 
+class Input(Dummy):
+    kernel_kind = 'ifb'
+
+
 class VirtualEthernet(LinkType):
     virtual = True
     kernel_kind = 'veth'
@@ -760,6 +764,7 @@ class Bridge(LinkType):
 
 
 TYPES = {'ethernet': LinkType(), 'dummy': Dummy(), 'loopback': Loopback(), 'vrf': VRF(),
+         'input': Input(),
          'virtual-ethernet': VirtualEthernet(), 'vlan': VLAN(), 'bridge': Bridge(), 'bond': Bond(),
          'wireguard': WireGuard(), 'macsec': Macsec(), 'macvlan': Macvlan(), 'vxlan': VXLAN(), 'geneve': Geneve(),
          **{kind: IPsecLink(kind) for kind in ('xfrm', 'vti', 'vti6')},
@@ -827,7 +832,7 @@ def normalize(links, types=None):
         if 'service-vrf' in spec:
             scope = spec['service-vrf']
             service_vrf.identifier(scope)
-            if kind not in {'dummy', 'ethernet', 'vlan', 'virtual-ethernet'} or attrs.get('vrf') or item['dhcp4'] or spec.get('dhcp6'):
+            if kind not in {'dummy', 'ethernet', 'input', 'vlan', 'virtual-ethernet'} or attrs.get('vrf') or item['dhcp4'] or spec.get('dhcp6'):
                 raise ValidationError(f'{name}: invalid service VRF attachment')
             item['service-vrf'] = scope
         if spec.get('dhcp6'):

@@ -113,7 +113,7 @@ def registry(schema):
     """Bind every schema owner to its trusted configuration script."""
     from nvyr.config_scripts import (
         container, firewall, logging, interface_ethernet, interface_dummy, interface_virtual_ethernet, interface_wireguard,
-        interface_tunnel, interface_ipsec, interface_vti, vpn_ipsec,
+        interface_tunnel, interface_ipsec, interface_vti, vpn_ipsec, interface_input, qos,
         interface_bridge, interface_bridge_ports, interface_geneve, interface_vxlan, interface_bond, interface_loopback, interface_macsec, interface_macvlan, protocols_static, protocols_bgp, protocols_ospf, protocols_ospfv3, protocols_rip, protocols_isis, protocols_babel, protocols_bfd, protocols_openfabric, policy, policy_pbr,
         service_ssh, service_dhcp, service_dns_forwarding, service_lldp, system_dns, system_login, system_service_account, system_hostname, system_configuration, system_ntp, system_cpu,
         system_qat, system_static_hosts, system_task, system_timezone, vrf, vrf_bind_to_all, evpn_vni, vrf_conntrack, protocols_mpls, protocols_ldp,
@@ -131,6 +131,8 @@ def registry(schema):
         'firewall': firewall,
         'ethernet': interface_ethernet,
         'dummy': interface_dummy,
+        'input': interface_input,
+        'qos': qos,
         'loopback': interface_loopback,
         'virtual-ethernet': interface_virtual_ethernet,
         'bridge': interface_bridge,

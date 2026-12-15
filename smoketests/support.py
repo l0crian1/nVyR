@@ -1,6 +1,6 @@
 """Snapshot restoration and bounded observations shared by live smoketests."""
 
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import json
 import os
 from pathlib import Path
@@ -9,7 +9,16 @@ import tempfile
 import time
 
 from nvyr.config_session import ConfigurationSession
+from nvyr.protocol import Client
 from nvyr.tree import changes
+
+
+def operational(line):
+    """Execute a public operational command and return its successful output."""
+    with closing(Client('/run/nvyr/configd.sock')) as client:
+        result = client.request('execute', text=line)
+    assert result.get('returncode', 0) == 0, result
+    return result['text']
 
 
 def assert_configuration_restored(original, actual):

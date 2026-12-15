@@ -8496,6 +8496,11 @@ set
 │   │   ├── ttl <auto|inherit|1-255>
 │   │   ├── vni <0-16777215>
 │   │   └── vrf <name>
+│   ├── input <ifbN>
+│   │   ├── description <text>
+│   │   ├── disable
+│   │   ├── mtu <1280-65535>
+│   │   └── service-vrf <name>
 │   ├── ipsec <ipsecN>
 │   │   ├── address <x.x.x.x/x|x:x:x:x:x:x/x>
 │   │   ├── description <text>
@@ -11605,6 +11610,52 @@ set
 │                       ├── distance <1-255>
 │                       ├── metric <0-4294967295>
 │                       └── tag <1-4294967295>
+├── qos
+│   ├── interface <interface>
+│   │   ├── egress <name>
+│   │   └── ingress
+│   │       ├── policer <name>
+│   │       └── redirect <ifbN>
+│   └── policy
+│       ├── cake <name>
+│       │   ├── bandwidth <rate>
+│       │   ├── description <text>
+│       │   ├── diffserv <besteffort|diffserv3|diffserv4|diffserv8|choice>
+│       │   ├── flow-isolation <flowblind|flows|srchost|dsthost|hosts|dual-srchost|dual-dsthost|
+│       │   │                   triple-isolate|choice>
+│       │   ├── framing <ethernet|atm|ptm|choice>
+│       │   ├── minimum-packet-unit <bytes>
+│       │   ├── nat
+│       │   ├── overhead <bytes>
+│       │   ├── rtt <duration>
+│       │   └── wash
+│       ├── policer <name>
+│       │   ├── bandwidth <rate>
+│       │   ├── burst <size>
+│       │   └── description <text>
+│       └── shaper <name>
+│           ├── bandwidth <rate>
+│           ├── class <1-65534>
+│           │   ├── bandwidth <rate>
+│           │   ├── burst <size>
+│           │   ├── ceiling <rate>
+│           │   ├── ceiling-burst <size>
+│           │   ├── description <text>
+│           │   ├── parent <1-65534>
+│           │   ├── priority <0-7>
+│           │   └── queue
+│           │       ├── fifo
+│           │       │   └── limit <packets>
+│           │       └── fq-codel
+│           ├── default-class <1-65534>
+│           ├── description <text>
+│           └── rule <1-65534>
+│               ├── class <1-65534>
+│               ├── description <text>
+│               └── match
+│                   ├── dscp <codepoint>
+│                   └── packet-mark <mark>
+│                       └── mask <mask>
 ├── service
 │   ├── dhcp-server
 │   │   ├── description <text>
@@ -24395,6 +24446,9 @@ operational mode
 │   │   │   └── transceiver
 │   │   ├── geneve [<geneveN>]
 │   │   ├── hardware-statistics
+│   │   ├── input [<ifbN>]
+│   │   │   ├── detail
+│   │   │   └── statistics
 │   │   ├── ipsec [<ipsecN>]
 │   │   │   ├── detail
 │   │   │   └── statistics
@@ -25450,6 +25504,28 @@ operational mode
 │   │       └── <name>
 │   │           └── json
 │   ├── poweroff
+│   ├── qos
+│   │   ├── cake
+│   │   │   ├── detail
+│   │   │   ├── interface <interface>
+│   │   │   │   ├── detail
+│   │   │   │   └── json
+│   │   │   └── json
+│   │   ├── policer
+│   │   │   ├── detail
+│   │   │   ├── interface <interface>
+│   │   │   │   ├── detail
+│   │   │   │   └── json
+│   │   │   └── json
+│   │   └── shaper
+│   │       ├── detail
+│   │       ├── interface <interface>
+│   │       │   ├── class <1-65534>
+│   │       │   │   ├── detail
+│   │       │   │   └── json
+│   │       │   ├── detail
+│   │       │   └── json
+│   │       └── json
 │   ├── reboot
 │   ├── route-map
 │   │   └── <name>
