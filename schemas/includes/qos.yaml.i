@@ -6,6 +6,8 @@ qos:
     priority: 75
     watch:
     - interfaces
+    - vrf name * table
+    - container network * vrf
   children:
 
     policy:
@@ -352,6 +354,11 @@ qos:
           kind: node
           description: Incoming traffic treatment
           children:
+
+            restore-connection-mark:
+              kind: leaf_node
+              description: Copy the connection mark to incoming packets before policing or redirection
+              valueless: true
 
             policer:
               kind: leaf_node

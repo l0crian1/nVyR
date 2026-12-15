@@ -48,7 +48,20 @@ set qos interface eth1 egress BRANCH
 
 Rules run in numeric order. The first match selects the class. DSCP matches apply to both IP families and preserve the ECN bits. Packet marks accept decimal or hexadecimal values, and omitting the mask compares all 32 bits. Use `class <id> parent <id>` to nest classes. The default class and the destinations of classification rules must be leaves. Each class's ceiling defaults to its configured bandwidth.
 
-**Software flow offload.** Egress shaping still applies to packets forwarded by a software flowtable. The fast path bypasses ordinary nftables prerouting and forward rules. In a forwarding test, the initial packets matched a mark set in prerouting, then offloaded packets used the default class. For consistent classification, use DSCP already present on the arriving packets or keep flows that rely on the firewall mark on the normal forwarding path.
+### Classifying offloaded connections
+
+Egress shaping still applies to packets forwarded by a software flowtable. Those packets bypass nftables prerouting and forward, so a firewall rule that sets a packet mark there only classifies packets on the normal forwarding path.
+
+For example, with clients on `eth0` and the `BRANCH` shaper above on `eth1`, these commands send outgoing UDP traffic for port 5060 to class 10, including after masquerade and software offload:
+
+```text
+set firewall ipv4 forward filter rule 10 inbound-interface eth0 protocol udp destination-port 5060 action continue modify packet-mark 0x35 connection-mark 0x35
+set qos interface eth0 ingress restore-connection-mark
+```
+
+The firewall marks the first packet and saves the same value on the connection. On subsequent packets, the input interface copies the saved mark before software flow offload, ingress policing, or redirection. The egress rule matches `0x35` with its configured mask of `0xf0`. Use the corresponding IPv6 firewall rule to classify IPv6 connections.
+
+Restoration replaces all 32 packet-mark bits, including when the saved connection mark is zero. A packet without a matching connection keeps its mark. Both directions share the connection mark. To classify return traffic the same way, also enable restoration on its input interface and configure a matching shaper on its output interface. Attach restoration to the receiving L3 interface when using a network VRF so it looks up connections in that VRF's zone.
 
 ## Ingress policing
 
@@ -58,7 +71,7 @@ set qos policy policer CUSTOMER burst 128kbyte
 set qos interface eth2 ingress policer CUSTOMER
 ```
 
-The policer accepts traffic while it has tokens and drops excess packets. Burst sizes use bytes, with 1024 bytes per `kbyte`. An interface can have one ingress action and an independent egress policy.
+The policer accepts traffic while it has tokens and drops excess packets. Burst sizes use bytes, with 1024 bytes per `kbyte`. Choose either a policer or a redirect on ingress. Either can follow mark restoration and coexist with an egress policy.
 
 ## Inspecting live traffic
 

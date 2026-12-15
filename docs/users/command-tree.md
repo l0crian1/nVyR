@@ -11615,7 +11615,8 @@ set
 │   │   ├── egress <name>
 │   │   └── ingress
 │   │       ├── policer <name>
-│   │       └── redirect <ifbN>
+│   │       ├── redirect <ifbN>
+│   │       └── restore-connection-mark
 │   └── policy
 │       ├── cake <name>
 │       │   ├── bandwidth <rate>

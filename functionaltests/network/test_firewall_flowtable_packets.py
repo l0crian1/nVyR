@@ -67,7 +67,7 @@ def endpoint_socket(namespace, family, kind):
         yield endpoint
 
 
-def exchange_datagrams(family, count=6):
+def exchange_datagrams(family, count=6, *, expected_source=None):
     """Reply on one UDP tuple, then send more packets without creating another flow."""
     ipv6 = family == 'ipv6'
     address_family = socket.AF_INET6 if ipv6 else socket.AF_INET
@@ -88,6 +88,8 @@ def exchange_datagrams(family, count=6):
             sender.sendto(message, receiver.getsockname())
             data, peer = receiver.recvfrom(128)
             assert_equal(data, message)
+            if expected_source is not None:
+                assert_equal(peer[0], expected_source)
             receiver.sendto(data, peer)
             assert_equal(sender.recv(128), message)
 
@@ -154,7 +156,9 @@ def test_ipv6_flowtable_packet_accounting(config):
                                  source_port=source_port, destination_port=destination_port)
 
 
-def test_qos_marks_after_flowtable_enrollment(config):
+@pytest.mark.parametrize(('family', 'restore'), [('ipv4', False), ('ipv4', True), ('ipv6', True)],
+                         ids=['packet-mark-only', 'restore-ipv4-masquerade', 'restore-ipv6-masquerade'])
+def test_qos_marks_after_flowtable_enrollment(config, family, restore):
     """Observe marking on the normal path and classification after the fast path takes over."""
     for line in (
         'qos policy shaper FASTOUT bandwidth 100mbit default-class 20',
@@ -163,9 +167,24 @@ def test_qos_marks_after_flowtable_enrollment(config):
         'qos policy shaper FASTOUT rule 1 match packet-mark 0x30 mask 0xf0',
         'qos policy shaper FASTOUT rule 1 class 10',
         'qos interface veth41052 egress FASTOUT',
-        'firewall ipv4 prerouting raw rule 1 inbound-interface veth41050 protocol udp action continue modify packet-mark 0x35',
     ):
         config.set('set ' + line)
+
+    source = '198.18.50.2' if family == 'ipv4' else '2001:db8:5050::2'
+    destination = '198.18.51.2' if family == 'ipv4' else '2001:db8:5051::2'
+    expected_source = source
+    config.set(f'set firewall {family} prerouting raw rule 1 inbound-interface veth41050 '
+               f'source-address {source} destination-address {destination} protocol udp counter action continue')
+    if restore:
+        expected_source = '198.18.51.1' if family == 'ipv4' else '2001:db8:5051::1'
+        nat = 'nat' if family == 'ipv4' else 'nat66'
+        config.set(f'set {nat} source rule 1 outbound-interface veth41052 source-address {source} '
+                   'translation address masquerade')
+        config.set(f'set firewall {family} forward filter rule 1 inbound-interface veth41050 protocol udp '
+                   'action continue modify packet-mark 0x35 connection-mark 0x35')
+        config.set('set qos interface veth41050 ingress restore-connection-mark')
+    else:
+        config.set(f'set firewall {family} prerouting raw rule 1 modify packet-mark 0x35')
     config.commit()
 
     def counts():
@@ -173,13 +192,20 @@ def test_qos_marks_after_flowtable_enrollment(config):
         return {row['handle']: row['stats']['packets'] for row in rows['veth41052']['statistics']}
 
     before = counts()
-    source, destination = exchange_datagrams('ipv4', count=64)
+    chain = f'{family}_prerouting'
+    slow_before = firewall_rule_packets(chain, 1)
+    sport, dport = exchange_datagrams(family, count=64, expected_source=expected_source)
     after = counts()
-    assert '[OFFLOAD]' in cmd(['conntrack', '-L', '-f', 'ipv4', '-p', 'udp', '-s', '198.18.50.2',
-                              '-d', '198.18.51.2', '--sport', str(source), '--dport', str(destination)])
+    slow_packets = firewall_rule_packets(chain, 1) - slow_before
+    assert 0 < slow_packets < 64, slow_packets
+    assert '[OFFLOAD]' in cmd(['conntrack', '-L', '-f', family, '-p', 'udp', '-s', source,
+                              '-d', destination, '--sport', str(sport), '--dport', str(dport)])
     marked = after[classid(10)] - before[classid(10)]
     default = after[classid(20)] - before[classid(20)]
-    assert 0 < marked < 64 and marked + default >= 64, (marked, default)
+    if restore:
+        assert marked == 64, (marked, slow_packets)
+    else:
+        assert marked == slow_packets and marked + default >= 64, (marked, default, slow_packets)
 
 
 @pytest.mark.parametrize('family', ['ipv4', 'ipv6'])

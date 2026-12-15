@@ -2,7 +2,6 @@
 
 import ipaddress
 
-from nvyr.errors import RouterError
 from nvyr.helpers.container_config import bridge_name, network_driver
 from nvyr.helpers.nftables_singletons import included_members
 from nvyr.tree import lookup
@@ -90,19 +89,8 @@ def zone_numbers(configuration, directory):
     from nvyr.helpers import vrf_conntrack
 
     names = {lookup(rule, ('vrf',), 'default') for _, rule in enabled(configuration)} - {'default'}
-    result = {'default': 0}
-    if not names:
-        return result
-    _, boot, ledger = vrf_conntrack.read_ledger(directory)
-    if lookup(ledger, ('boot',), None) != boot:
-        raise RouterError('CGN requires the current VRF conntrack allocations to be installed first')
-    for name in names:
-        table = lookup(configuration, ('vrf', 'name', name, 'table'))
-        identity = f'{name}:{int(table)}'
-        if identity not in ledger['zones']:
-            raise RouterError(f'CGN requires a conntrack zone for VRF {name}')
-        result[name] = ledger['zones'][identity]
-    return result
+    vrfs = lookup(configuration, ('vrf', 'name'), {})
+    return {'default': 0, **vrf_conntrack.installed_zones(vrfs, names, directory)}
 
 
 def segments(configuration, rule):

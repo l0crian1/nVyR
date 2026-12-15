@@ -136,7 +136,7 @@ def verify(configuration):
         if 'egress' in entry and policies.get(entry['egress']) not in ('cake', 'shaper'):
             raise ValidationError(f'{name}: egress requires a shaper or CAKE policy')
         # Policing and redirection each consume the incoming packet.
-        if len(ingress) > 1:
+        if 'policer' in ingress and 'redirect' in ingress:
             raise ValidationError(f'{name}: choose one ingress action')
         # A direct ingress policy must be a policer; shaping requires redirecting to input.
         if 'policer' in ingress and policies.get(ingress['policer']) != 'policer':
@@ -206,7 +206,23 @@ def cake_commands(policy):
     return [command]
 
 
-def bindings(configuration):
+def ingress_commands(ingress, policies, zone):
+    actions = []
+    if 'restore-connection-mark' in ingress:
+        actions.extend(['action', 'ctinfo', 'cpmark', 'zone', str(zone)])
+        actions.append('pipe' if 'redirect' in ingress or 'policer' in ingress else 'continue')
+
+    if 'redirect' in ingress:
+        actions.extend(['action', 'mirred', 'egress', 'redirect', 'dev', ingress['redirect']])
+    elif 'policer' in ingress:
+        policer = policies['policer'][ingress['policer']]
+        actions.extend(['action', 'police', 'rate', policer['bandwidth'], 'burst', str(quantity(policer['burst'])),
+                        'conform-exceed', 'drop/ok'])
+
+    return [['filter', 'ingress', 'protocol', 'all', 'pref', INGRESS_PREF, 'handle', '1', 'matchall', *actions]]
+
+
+def bindings(configuration, *, ingress_zones=None):
     qos = configuration.get('qos', {})
     inventory = dict(interfaces.configured(configuration))
     policies = qos.get('policy', {})
@@ -219,14 +235,7 @@ def bindings(configuration):
             else:
                 directions['egress'] = shaper_commands(policies['shaper'][policy])
         if ingress := entry.get('ingress'):
-            if 'redirect' in ingress:
-                action = ['mirred', 'egress', 'redirect', 'dev', ingress['redirect']]
-            else:
-                policer = policies['policer'][ingress['policer']]
-                action = ['police', 'rate', policer['bandwidth'], 'burst', str(quantity(policer['burst'])),
-                          'conform-exceed', 'drop/ok']
-            directions['ingress'] = [['filter', 'ingress', 'protocol', 'all', 'pref', INGRESS_PREF,
-                                      'handle', '1', 'matchall', 'action', *action]]
+            directions['ingress'] = ingress_commands(ingress, policies, (ingress_zones or {}).get(name, 0))
         if directions:
             result[name] = {'scope': scope_for(inventory, name), **directions}
     return result

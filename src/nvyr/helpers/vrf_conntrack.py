@@ -4,9 +4,25 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 
+from nvyr.errors import RouterError
+from nvyr.helpers import interfaces
+from nvyr.helpers.container_config import bridge_name
 from nvyr.storage import atomic_json
 
 BOOT_ID = Path('/proc/sys/kernel/random/boot_id')
+
+
+def members(vrfs, devices, networks):
+    """Map L3 interfaces, container bridges and VRF masters to their conntrack domains."""
+    result = {name: name for name in vrfs}
+    for name, options in interfaces.configured({'interfaces': devices}):
+        if options.get('vrf') in vrfs:
+            result[name] = options['vrf']
+
+    for name, options in networks.items():
+        if options.get('vrf') in vrfs:
+            result[bridge_name(name)] = options['vrf']
+    return result
 
 
 def map_elements(members, zones):
@@ -33,6 +49,24 @@ def read_ledger(directory):
     boot = BOOT_ID.read_text().strip()
     ledger = json.loads(path.read_text()) if path.exists() else {}
     return path, boot, ledger
+
+
+def installed_zones(vrfs, names, directory):
+    """Look up the zones installed for named network VRFs in this boot."""
+    if not names:
+        return {}
+
+    _, boot, ledger = read_ledger(directory)
+    if ledger.get('boot') != boot:
+        raise RouterError('Install the current VRF conntrack allocations first')
+
+    result = {}
+    for name in names:
+        identity = f'{name}:{int(vrfs[name]["table"])}'
+        if identity not in ledger['zones']:
+            raise RouterError(f'Missing conntrack zone for VRF {name}')
+        result[name] = ledger['zones'][identity]
+    return result
 
 
 def reserve(allocation):

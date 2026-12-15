@@ -57,6 +57,7 @@ def test_classification_redirect_and_policing(config, request):
             'qos policy cake DOWN bandwidth 3mbit diffserv diffserv4',
             'qos policy policer LIMIT bandwidth 1mbit burst 4kbyte',
             f'qos interface {dev} egress UP',
+            f'qos interface {peer} ingress restore-connection-mark',
             f'qos interface {peer} ingress redirect {target}',
             f'qos interface {target} egress DOWN',
         ):

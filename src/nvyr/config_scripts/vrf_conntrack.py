@@ -1,8 +1,7 @@
 """Automatic conntrack isolation for every configured routing domain."""
 
 from nvyr.errors import ValidationError
-from nvyr.helpers import interfaces, nftables, vrf_conntrack
-from nvyr.helpers.container_config import bridge_name
+from nvyr.helpers import nftables, vrf_conntrack
 from nvyr.helpers.template import render
 from nvyr.tree import lookup
 
@@ -55,21 +54,7 @@ def verify(configuration, context):
 
 
 def members(configuration):
-    """Resolve L3 devices, including independently assigned VIFs and container bridges.
-
-    Bridge ports use their bridge's L3 device. Include VRF masters for the
-    preliminary locally generated OUTPUT pass as well as their member links.
-    """
-    vrfs = configuration['vrfs']
-    result = {name: name for name in vrfs}
-    for name, options in interfaces.configured({'interfaces': configuration['interfaces']}):
-        if lookup(options, ('vrf',), None) in vrfs:
-            result[name] = options['vrf']
-
-    for name, options in configuration['networks'].items():
-        if lookup(options, ('vrf',), None) in vrfs:
-            result[bridge_name(name)] = options['vrf']
-    return result
+    return vrf_conntrack.members(configuration['vrfs'], configuration['interfaces'], configuration['networks'])
 
 
 def generate(configuration, context):

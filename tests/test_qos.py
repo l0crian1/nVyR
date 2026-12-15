@@ -1,9 +1,13 @@
 """QoS class graph, direction and namespace checks before kernel application."""
 
+from types import SimpleNamespace
+
 import pytest
 
+from nvyr.config_scripts import qos as qos_config
 from nvyr.errors import ValidationError
 from nvyr.helpers import qos
+from nvyr.helpers import vrf_conntrack
 
 
 def configuration():
@@ -57,3 +61,21 @@ def test_redirect_same_namespace():
     binding = qos.bindings(config)['dum8']
     assert binding['scope'] == 'blue'
     assert binding['ingress'][0][-3:] == ['redirect', 'dev', 'ifb8']
+
+
+def test_restore_looks_up_vrf_zone_before_redirect(tmp_path, monkeypatch):
+    config = configuration()
+    config['vrf'] = {'name': {'BLUE': {'table': '500'}}}
+    config['interfaces']['dummy']['dum8']['vrf'] = 'BLUE'
+    config['qos']['interface']['dum8']['ingress']['restore-connection-mark'] = {}
+    boot_id = tmp_path / 'boot-id'
+    boot_id.write_text('test')
+    monkeypatch.setattr(vrf_conntrack, 'BOOT_ID', boot_id)
+    (tmp_path / 'vrf-conntrack.json').write_text('{"boot":"test","zones":{"BLUE:500":17}}')
+
+    context = SimpleNamespace(effective=config, state_directory=tmp_path)
+    bindings = qos_config.generate(qos_config.get_config(context), context)
+    command, = bindings['dum8']['ingress']
+    assert command[command.index('action'):] == [
+        'action', 'ctinfo', 'cpmark', 'zone', '17', 'pipe', 'action', 'mirred', 'egress', 'redirect', 'dev', 'ifb8',
+    ]
