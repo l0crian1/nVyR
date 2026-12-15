@@ -251,7 +251,7 @@ def diagnostics(directory):
         'links': ['ip', '-j', '-d', 'address', 'show'],
         'routes4': ['ip', '-4', '-j', 'route', 'show', 'table', 'all'],
         'routes6': ['ip', '-6', '-j', 'route', 'show', 'table', 'all'],
-        'firewall': ['nft', '-j', 'list', 'ruleset'],
+        'firewall': ['nft', 'list', 'ruleset'],
         'frr': ['vtysh', '-c', 'show running-config'],
         'containers': ['podman', 'ps', '-a', '--format', 'json'],
         'container_journal': ['journalctl', '-b', '--no-pager', '-n', '200',

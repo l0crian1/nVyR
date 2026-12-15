@@ -28097,6 +28097,79 @@
             "strip_private": true
           },
           "children": {
+            "port-mirroring": {
+              "kind": "node",
+              "description": "Mirror rules, interface bindings and packet counters",
+              "command": {
+                "argv": [
+                  "port_mirroring.nvyr.op",
+                  "show"
+                ]
+              },
+              "children": {
+                "interface": {
+                  "kind": "tag_node",
+                  "description": "Source interface",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "static-interface": {
+                        "name": "static-interface"
+                      }
+                    }
+                  },
+                  "hints": {
+                    "name": "Source interface"
+                  },
+                  "suggestors": [
+                    {
+                      "name": "config-path",
+                      "args": {
+                        "path": "firewall port-mirroring interface"
+                      }
+                    }
+                  ],
+                  "command": {
+                    "argv": [
+                      "port_mirroring.nvyr.op",
+                      "show",
+                      "--interface",
+                      "@5"
+                    ]
+                  },
+                  "children": {
+                    "ingress": {
+                      "kind": "node",
+                      "description": "Ingress rules",
+                      "command": {
+                        "argv": [
+                          "port_mirroring.nvyr.op",
+                          "show",
+                          "--interface",
+                          "@5",
+                          "--direction",
+                          "ingress"
+                        ]
+                      }
+                    },
+                    "egress": {
+                      "kind": "node",
+                      "description": "Egress rules",
+                      "command": {
+                        "argv": [
+                          "port_mirroring.nvyr.op",
+                          "show",
+                          "--interface",
+                          "@5",
+                          "--direction",
+                          "egress"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            },
             "service-vrf": {
               "kind": "tag_node",
               "description": "Installed firewall policy and counters in a service namespace",

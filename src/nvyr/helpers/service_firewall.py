@@ -18,7 +18,8 @@ def policy(tree, name):
     if INHERIT in result.get('firewall', {}):
         if len(result['firewall']) != 1:
             raise ValidationError(f'Service VRF {name}: {INHERIT} is exclusive with local firewall policy')
-        result['firewall'] = tree.get('firewall', {})
+        result['firewall'] = {key: value for key, value in tree.get('firewall', {}).items()
+                              if key != 'port-mirroring'}
     return result
 
 

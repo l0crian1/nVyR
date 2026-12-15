@@ -24,7 +24,7 @@ RULE_HEADERS = ['Rule', 'Action', 'Packets', 'Bytes', 'Last used', 'Description'
 
 
 def _load_table(*, read_configuration=True, table_family='inet', namespace=None):
-    """Read installed objects once; running configuration supplies group column names."""
+    """Read the filtering families; running configuration supplies group column names."""
     configuration = None
     if read_configuration:
         try:
@@ -45,13 +45,14 @@ def _load_table(*, read_configuration=True, table_family='inet', namespace=None)
         if namespace and configuration is not None:
             from nvyr.helpers.service_firewall import policy
             configuration = policy(configuration, namespace)
-        argv = ['nft', '-j', 'list', 'ruleset']
-        document = json.loads(cmd(service_vrf.command(namespace, argv) if namespace else argv))
-        normalized = normalize(document, configuration=configuration)
+        tables = {}
+        for family in (('inet', 'bridge') if table_family == 'inet' else (table_family,)):
+            argv = ['nft', '-j', 'list', 'ruleset', family]
+            document = json.loads(cmd(service_vrf.command(namespace, argv) if namespace else argv))
+            tables.update(normalize(document, configuration=configuration)['tables'])
     except (ValueError, KeyError, TypeError) as error:
         raise OperationalError(f'Cannot interpret firewall data: {error}') from None
 
-    tables = normalized['tables']
     table = tables.get(table_family, {}).get('nvyr_filter', {})
     if table_family == 'inet' and 'nvyr_filter' in tables.get('bridge', {}):
         table = {**table, 'bridge-table': tables['bridge']['nvyr_filter']}

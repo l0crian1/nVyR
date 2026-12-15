@@ -143,6 +143,17 @@ def dispatch(manager, request):
     if operation == 'replace-qos':
         return manager.replace_qos(request['bindings'])
 
+    if operation == 'check-port-mirroring':
+        from nvyr.helpers import port_mirroring as mirror
+
+        configuration = request['configuration']
+        manager.validate(mirror.OWNER, mirror.links(configuration), recovery=request.get('recovery', False))
+        mirror.install(configuration, {}, check=True)
+        return {}
+
+    if operation == 'replace-port-mirroring':
+        return manager.replace_mirror(request['configuration'], recovery=request.get('recovery', False))
+
     if operation == 'dns-status':
         if manager.resolver is None:
             raise RouterError('System resolver management is unavailable')

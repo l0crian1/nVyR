@@ -3,6 +3,35 @@ firewall:
   description: Installed firewall rules, groups, and flowtables
   command: ['firewall.nvyr.op', 'show']
   children: # firewall
+
+    port-mirroring:
+      kind: node
+      description: Mirror rules, interface bindings and packet counters
+      command: ['port_mirroring.nvyr.op', 'show']
+      children:
+
+        interface:
+          kind: tag_node
+          description: Source interface
+          validators:
+            static-interface: {}
+          hints:
+            name: Source interface
+          suggestors:
+            config-path: {path: firewall port-mirroring interface}
+          command: ['port_mirroring.nvyr.op', 'show', '--interface', '@5']
+          children:
+
+            ingress:
+              kind: node
+              description: Ingress rules
+              command: ['port_mirroring.nvyr.op', 'show', '--interface', '@5', '--direction', 'ingress']
+
+            egress:
+              kind: node
+              description: Egress rules
+              command: ['port_mirroring.nvyr.op', 'show', '--interface', '@5', '--direction', 'egress']
+
     service-vrf:
       kind: tag_node
       description: Installed firewall policy and counters in a service namespace

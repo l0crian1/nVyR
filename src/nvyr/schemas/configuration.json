@@ -281694,6 +281694,2277 @@
               }
             }
           }
+        },
+        "port-mirroring": {
+          "kind": "node",
+          "description": "Port mirroring and redirection",
+          "script": {
+            "name": "port-mirroring",
+            "priority": 80
+          },
+          "children": {
+            "interface": {
+              "kind": "tag_node",
+              "description": "Interface on which to select traffic",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "static-interface": {
+                    "name": "static-interface"
+                  }
+                }
+              },
+              "hints": {
+                "name": "Interface on which to select traffic"
+              },
+              "depends": "interface",
+              "suggestors": [
+                {
+                  "name": "interfaces"
+                }
+              ],
+              "children": {
+                "ingress": {
+                  "kind": "node",
+                  "description": "Port mirroring rules",
+                  "children": {
+                    "rule": {
+                      "kind": "tag_node",
+                      "description": "Numbered mirror rule",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 1,
+                              "maximum": 999999
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "name": "Numbered mirror rule"
+                      },
+                      "anchor": true,
+                      "children": {
+                        "disable": {
+                          "kind": "leaf_node",
+                          "description": "Disable this rule",
+                          "valueless": true
+                        },
+                        "protocol": {
+                          "kind": "leaf_node",
+                          "description": "IP protocol",
+                          "multi": true,
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "ip-protocol": {
+                                "name": "ip-protocol"
+                              }
+                            }
+                          },
+                          "choices": {
+                            "ip": "IP protocol 0 (IPv6 Hop-by-Hop Options)",
+                            "icmp": "Internet Control Message Protocol",
+                            "igmp": "Internet Group Management Protocol",
+                            "ggp": "Gateway-to-Gateway Protocol",
+                            "ipencap": "IPv4 encapsulation (IP protocol 4)",
+                            "st": "Internet Stream Protocol",
+                            "tcp": "Transmission Control Protocol",
+                            "egp": "Exterior Gateway Protocol",
+                            "igp": "Private interior gateway protocol (including Cisco IGRP)",
+                            "pup": "PARC Universal Packet protocol",
+                            "udp": "User Datagram Protocol",
+                            "hmp": "Host Monitoring Protocol",
+                            "xns-idp": "Xerox Network Systems Internet Datagram Protocol",
+                            "rdp": "Reliable Data Protocol",
+                            "iso-tp4": "ISO Transport Protocol Class 4",
+                            "dccp": "Datagram Congestion Control Protocol",
+                            "xtp": "Xpress Transport Protocol",
+                            "ddp": "AppleTalk Datagram Delivery Protocol",
+                            "idpr-cmtp": "Inter-Domain Policy Routing Control Message Transport Protocol",
+                            "ipv6": "IPv6 encapsulation",
+                            "ipv6-route": "IPv6 routing header",
+                            "ipv6-frag": "IPv6 fragment header",
+                            "idrp": "Inter-Domain Routing Protocol",
+                            "rsvp": "Resource Reservation Protocol",
+                            "gre": "Generic Routing Encapsulation",
+                            "esp": "IPsec Encapsulating Security Payload",
+                            "ah": "IPsec Authentication Header",
+                            "skip": "Simple Key-Management for Internet Protocols",
+                            "ipv6-icmp": "Internet Control Message Protocol for IPv6",
+                            "ipv6-nonxt": "IPv6 no-next-header indicator",
+                            "ipv6-opts": "IPv6 destination options header",
+                            "rspf": "Radio Shortest Path First",
+                            "vmtp": "Versatile Message Transaction Protocol",
+                            "eigrp": "Enhanced Interior Gateway Routing Protocol",
+                            "ospf": "Open Shortest Path First",
+                            "ax.25": "AX.25 amateur packet-radio frames",
+                            "ipip": "IP-within-IP Encapsulation Protocol (IP protocol 94)",
+                            "etherip": "Ethernet-within-IP encapsulation",
+                            "encap": "Encapsulation Header",
+                            "pim": "Protocol Independent Multicast",
+                            "ipcomp": "IP Payload Compression Protocol",
+                            "vrrp": "Virtual Router Redundancy Protocol",
+                            "l2tp": "Layer Two Tunneling Protocol",
+                            "isis": "Intermediate System to Intermediate System over IPv4",
+                            "sctp": "Stream Control Transmission Protocol",
+                            "fc": "Fibre Channel",
+                            "mobility-header": "IPv6 mobility header",
+                            "udplite": "Lightweight User Datagram Protocol",
+                            "mpls-in-ip": "Multiprotocol Label Switching encapsulated in IP",
+                            "manet": "Mobile Ad Hoc Network protocols",
+                            "hip": "Host Identity Protocol",
+                            "shim6": "IPv6 multihoming shim protocol",
+                            "wesp": "Wrapped Encapsulating Security Payload",
+                            "rohc": "Robust Header Compression",
+                            "ethernet": "Ethernet encapsulation in IP"
+                          }
+                        },
+                        "counter": {
+                          "kind": "node",
+                          "anchor": true,
+                          "description": "Count matching packets and bytes"
+                        },
+                        "description": {
+                          "kind": "leaf_node",
+                          "strip_kind": "private",
+                          "description": "Rule description (at most 121 characters and UTF-8 bytes)",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "text": {
+                                "name": "text"
+                              },
+                              "length": {
+                                "name": "length",
+                                "args": {
+                                  "maximum": 121
+                                }
+                              },
+                              "byte-length": {
+                                "name": "byte-length",
+                                "args": {
+                                  "maximum": 121
+                                }
+                              },
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "[^\"]*"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "text": "Rule description; quote spaces, no embedded double quotes"
+                          }
+                        },
+                        "source-port": {
+                          "kind": "leaf_node",
+                          "description": "Source transport port or range",
+                          "multi": true,
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "port": {
+                                "name": "port",
+                                "args": {
+                                  "allow_range": true
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "1-65535": "Port number",
+                            "start-end": "Inclusive ascending port range"
+                          }
+                        },
+                        "destination-port": {
+                          "kind": "leaf_node",
+                          "description": "Destination transport port or range",
+                          "multi": true,
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "port": {
+                                "name": "port",
+                                "args": {
+                                  "allow_range": true
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "1-65535": "Port number",
+                            "start-end": "Inclusive ascending port range"
+                          }
+                        },
+                        "ether-type": {
+                          "kind": "leaf_node",
+                          "description": "Ethernet payload protocol",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "(ipv4|ipv6|arp|vlan|802\\.1ad|0x[0-9A-Fa-f]{4})"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "ether-type": "ipv4, ipv6, arp, vlan, 802.1ad or a hexadecimal EtherType"
+                          }
+                        },
+                        "vlan": {
+                          "kind": "node",
+                          "anchor": true,
+                          "description": "Match the outer VLAN tag at ingress",
+                          "children": {
+                            "id": {
+                              "kind": "leaf_node",
+                              "description": "VLAN identifier",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 0,
+                                      "maximum": 4095
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "0-4095": "VLAN identifier (including priority and reserved tags)"
+                              }
+                            },
+                            "priority": {
+                              "kind": "leaf_node",
+                              "description": "VLAN priority code point",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 0,
+                                      "maximum": 7
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "0-7": "VLAN priority code point"
+                              }
+                            },
+                            "ether-type": {
+                              "kind": "leaf_node",
+                              "description": "Ethernet payload protocol",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "(ipv4|ipv6|arp|vlan|802\\.1ad|0x[0-9A-Fa-f]{4})"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "ether-type": "ipv4, ipv6, arp, vlan, 802.1ad or a hexadecimal EtherType"
+                              },
+                              "negatable": true
+                            }
+                          }
+                        },
+                        "dup": {
+                          "kind": "node",
+                          "description": "Destination for matching frames",
+                          "children": {
+                            "interface": {
+                              "kind": "leaf_node",
+                              "description": "Destination interface",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "static-interface": {
+                                    "name": "static-interface"
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Destination interface"
+                              },
+                              "depends": "interface",
+                              "suggestors": [
+                                {
+                                  "name": "interfaces"
+                                }
+                              ]
+                            },
+                            "erspan": {
+                              "kind": "leaf_node",
+                              "description": "Named ERSPAN tunnel",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Named ERSPAN tunnel"
+                              },
+                              "depends": "mirror-tunnel",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "firewall port-mirroring erspan"
+                                  }
+                                }
+                              ]
+                            },
+                            "erspan-map": {
+                              "kind": "leaf_node",
+                              "description": "Map selecting an ERSPAN tunnel",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Map selecting an ERSPAN tunnel"
+                              },
+                              "depends": "mirror-map",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "firewall port-mirroring erspan-map"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "fwd-target": {
+                          "kind": "node",
+                          "description": "Destination for matching frames",
+                          "children": {
+                            "interface": {
+                              "kind": "leaf_node",
+                              "description": "Destination interface",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "static-interface": {
+                                    "name": "static-interface"
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Destination interface"
+                              },
+                              "depends": "interface",
+                              "suggestors": [
+                                {
+                                  "name": "interfaces"
+                                }
+                              ]
+                            },
+                            "erspan": {
+                              "kind": "leaf_node",
+                              "description": "Named ERSPAN tunnel",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Named ERSPAN tunnel"
+                              },
+                              "depends": "mirror-tunnel",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "firewall port-mirroring erspan"
+                                  }
+                                }
+                              ]
+                            },
+                            "erspan-map": {
+                              "kind": "leaf_node",
+                              "description": "Map selecting an ERSPAN tunnel",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Map selecting an ERSPAN tunnel"
+                              },
+                              "depends": "mirror-map",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "firewall port-mirroring erspan-map"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "source-address": {
+                          "kind": "leaf_node",
+                          "description": "IP source address",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "address": {
+                                "name": "address"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "IP source address"
+                          },
+                          "multi": true
+                        },
+                        "destination-address": {
+                          "kind": "leaf_node",
+                          "description": "IP destination address",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "address": {
+                                "name": "address"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "IP destination address"
+                          },
+                          "multi": true
+                        },
+                        "source-mac": {
+                          "kind": "leaf_node",
+                          "description": "Source Ethernet address",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "mac": {
+                                "name": "mac",
+                                "args": {
+                                  "unicast": false
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "Source Ethernet address"
+                          },
+                          "multi": true
+                        },
+                        "destination-mac": {
+                          "kind": "leaf_node",
+                          "description": "Destination Ethernet address",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "mac": {
+                                "name": "mac",
+                                "args": {
+                                  "unicast": false
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "Destination Ethernet address"
+                          },
+                          "multi": true
+                        },
+                        "packet-mark": {
+                          "kind": "leaf_node",
+                          "description": "Packet mark",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 0,
+                                  "maximum": 4294967295
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "Packet mark"
+                          },
+                          "multi": true
+                        },
+                        "dscp": {
+                          "kind": "leaf_node",
+                          "description": "Differentiated services code point",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 0,
+                                  "maximum": 63
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "Differentiated services code point"
+                          },
+                          "multi": true
+                        },
+                        "sample": {
+                          "kind": "node",
+                          "description": "Sample matching packets",
+                          "children": {
+                            "every": {
+                              "kind": "leaf_node",
+                              "description": "Select every Nth packet",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 1,
+                                      "maximum": 4294967295
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Select every Nth packet"
+                              }
+                            }
+                          }
+                        },
+                        "limit": {
+                          "kind": "node",
+                          "description": "Match packets within or over an allowance",
+                          "anchor": true,
+                          "children": {
+                            "per": {
+                              "kind": "leaf_node",
+                              "joinable": true,
+                              "description": "Separate allowance for each unique combination of packet fields",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "list": {
+                                    "name": "list",
+                                    "args": {
+                                      "values": "source-address destination-address source-port destination-port protocol inbound-interface outbound-interface inbound-link-group outbound-link-group source-mac destination-mac packet-mark connection-mark",
+                                      "separator": ","
+                                    }
+                                  }
+                                }
+                              },
+                              "choices": {
+                                "source-address": "Source IPv4 or IPv6 address",
+                                "destination-address": "Destination IPv4 or IPv6 address",
+                                "source-port": "Source port (TCP, UDP, UDP-Lite, SCTP or DCCP)",
+                                "destination-port": "Destination port (TCP, UDP, UDP-Lite, SCTP or DCCP)",
+                                "protocol": "Transport protocol",
+                                "inbound-interface": "Incoming interface name",
+                                "outbound-interface": "Outgoing interface name",
+                                "inbound-link-group": "Incoming Linux interface link group",
+                                "outbound-link-group": "Outgoing Linux interface link group",
+                                "source-mac": "Source Ethernet address",
+                                "destination-mac": "Destination Ethernet address",
+                                "packet-mark": "Packet mark",
+                                "connection-mark": "Connection tracking mark"
+                              }
+                            },
+                            "source-prefix-length": {
+                              "kind": "leaf_node",
+                              "description": "Share an allowance within each source subnet; requires per source-address",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 0,
+                                      "maximum": 128
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "length": "IPv4 prefix length 0-32 or IPv6 prefix length 0-128"
+                              }
+                            },
+                            "destination-prefix-length": {
+                              "kind": "leaf_node",
+                              "description": "Share an allowance within each destination subnet; requires per destination-address",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 0,
+                                      "maximum": 128
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "length": "IPv4 prefix length 0-32 or IPv6 prefix length 0-128"
+                              }
+                            },
+                            "rate": {
+                              "kind": "node",
+                              "description": "Packet or byte rate per second, minute, hour or day",
+                              "children": {
+                                "packets": {
+                                  "kind": "leaf_node",
+                                  "description": "Packet rate",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "limit-rate": {
+                                        "name": "limit-rate",
+                                        "args": {
+                                          "unit": "packets"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "rate": "Whole packets per s, m, h or d; for example 10/s or 60/m"
+                                  }
+                                },
+                                "bytes": {
+                                  "kind": "leaf_node",
+                                  "description": "Byte rate (k, m and g use multiples of 1024)",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "limit-rate": {
+                                        "name": "limit-rate",
+                                        "args": {
+                                          "unit": "bytes"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "rate": "Whole bytes with optional k, m or g suffix per s, m, h or d; for example 1g/s"
+                                  }
+                                }
+                              }
+                            },
+                            "burst": {
+                              "kind": "node",
+                              "description": "Packet bucket capacity or additional byte allowance (native defaults when omitted)",
+                              "children": {
+                                "packets": {
+                                  "kind": "leaf_node",
+                                  "description": "Packet bucket capacity (native default 5)",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "limit-burst": {
+                                        "name": "limit-burst",
+                                        "args": {
+                                          "unit": "packets"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "packets": "Positive whole packet count"
+                                  }
+                                },
+                                "bytes": {
+                                  "kind": "leaf_node",
+                                  "description": "Additional byte allowance (native default 0)",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "limit-burst": {
+                                        "name": "limit-burst",
+                                        "args": {
+                                          "unit": "bytes"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "bytes": "Whole bytes with optional k, m or g suffix; for example 64k"
+                                  }
+                                }
+                              }
+                            },
+                            "over": {
+                              "kind": "leaf_node",
+                              "valueless": true,
+                              "description": "Match traffic exceeding the allowance instead of traffic within it"
+                            },
+                            "size": {
+                              "kind": "leaf_node",
+                              "description": "Maximum per-key allowances (default 65536; requires per)",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 1,
+                                      "maximum": 4294967295
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "1-4294967295": "Maximum number of tracked keys"
+                              }
+                            },
+                            "timeout": {
+                              "kind": "leaf_node",
+                              "description": "Idle lifetime of a per-key allowance; must cover its full refill time",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "duration": {
+                                    "name": "duration",
+                                    "args": {
+                                      "maximum": 18446744073
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "duration": "Time in s, m, h or d; default at least 1m and one full refill"
+                              }
+                            }
+                          }
+                        },
+                        "action": {
+                          "kind": "leaf_node",
+                          "description": "Disposition of the original frame",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "list": {
+                                "name": "list",
+                                "args": {
+                                  "values": "continue accept drop fwd"
+                                }
+                              }
+                            }
+                          },
+                          "choices": {
+                            "continue": "Continue to the next rule",
+                            "accept": "Finish this chain",
+                            "drop": "Discard the frame",
+                            "fwd": "Redirect the frame to fwd-target"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "egress": {
+                  "kind": "node",
+                  "description": "Port mirroring rules",
+                  "children": {
+                    "rule": {
+                      "kind": "tag_node",
+                      "description": "Numbered mirror rule",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 1,
+                              "maximum": 999999
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "name": "Numbered mirror rule"
+                      },
+                      "anchor": true,
+                      "children": {
+                        "disable": {
+                          "kind": "leaf_node",
+                          "description": "Disable this rule",
+                          "valueless": true
+                        },
+                        "protocol": {
+                          "kind": "leaf_node",
+                          "description": "IP protocol",
+                          "multi": true,
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "ip-protocol": {
+                                "name": "ip-protocol"
+                              }
+                            }
+                          },
+                          "choices": {
+                            "ip": "IP protocol 0 (IPv6 Hop-by-Hop Options)",
+                            "icmp": "Internet Control Message Protocol",
+                            "igmp": "Internet Group Management Protocol",
+                            "ggp": "Gateway-to-Gateway Protocol",
+                            "ipencap": "IPv4 encapsulation (IP protocol 4)",
+                            "st": "Internet Stream Protocol",
+                            "tcp": "Transmission Control Protocol",
+                            "egp": "Exterior Gateway Protocol",
+                            "igp": "Private interior gateway protocol (including Cisco IGRP)",
+                            "pup": "PARC Universal Packet protocol",
+                            "udp": "User Datagram Protocol",
+                            "hmp": "Host Monitoring Protocol",
+                            "xns-idp": "Xerox Network Systems Internet Datagram Protocol",
+                            "rdp": "Reliable Data Protocol",
+                            "iso-tp4": "ISO Transport Protocol Class 4",
+                            "dccp": "Datagram Congestion Control Protocol",
+                            "xtp": "Xpress Transport Protocol",
+                            "ddp": "AppleTalk Datagram Delivery Protocol",
+                            "idpr-cmtp": "Inter-Domain Policy Routing Control Message Transport Protocol",
+                            "ipv6": "IPv6 encapsulation",
+                            "ipv6-route": "IPv6 routing header",
+                            "ipv6-frag": "IPv6 fragment header",
+                            "idrp": "Inter-Domain Routing Protocol",
+                            "rsvp": "Resource Reservation Protocol",
+                            "gre": "Generic Routing Encapsulation",
+                            "esp": "IPsec Encapsulating Security Payload",
+                            "ah": "IPsec Authentication Header",
+                            "skip": "Simple Key-Management for Internet Protocols",
+                            "ipv6-icmp": "Internet Control Message Protocol for IPv6",
+                            "ipv6-nonxt": "IPv6 no-next-header indicator",
+                            "ipv6-opts": "IPv6 destination options header",
+                            "rspf": "Radio Shortest Path First",
+                            "vmtp": "Versatile Message Transaction Protocol",
+                            "eigrp": "Enhanced Interior Gateway Routing Protocol",
+                            "ospf": "Open Shortest Path First",
+                            "ax.25": "AX.25 amateur packet-radio frames",
+                            "ipip": "IP-within-IP Encapsulation Protocol (IP protocol 94)",
+                            "etherip": "Ethernet-within-IP encapsulation",
+                            "encap": "Encapsulation Header",
+                            "pim": "Protocol Independent Multicast",
+                            "ipcomp": "IP Payload Compression Protocol",
+                            "vrrp": "Virtual Router Redundancy Protocol",
+                            "l2tp": "Layer Two Tunneling Protocol",
+                            "isis": "Intermediate System to Intermediate System over IPv4",
+                            "sctp": "Stream Control Transmission Protocol",
+                            "fc": "Fibre Channel",
+                            "mobility-header": "IPv6 mobility header",
+                            "udplite": "Lightweight User Datagram Protocol",
+                            "mpls-in-ip": "Multiprotocol Label Switching encapsulated in IP",
+                            "manet": "Mobile Ad Hoc Network protocols",
+                            "hip": "Host Identity Protocol",
+                            "shim6": "IPv6 multihoming shim protocol",
+                            "wesp": "Wrapped Encapsulating Security Payload",
+                            "rohc": "Robust Header Compression",
+                            "ethernet": "Ethernet encapsulation in IP"
+                          }
+                        },
+                        "counter": {
+                          "kind": "node",
+                          "anchor": true,
+                          "description": "Count matching packets and bytes"
+                        },
+                        "description": {
+                          "kind": "leaf_node",
+                          "strip_kind": "private",
+                          "description": "Rule description (at most 121 characters and UTF-8 bytes)",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "text": {
+                                "name": "text"
+                              },
+                              "length": {
+                                "name": "length",
+                                "args": {
+                                  "maximum": 121
+                                }
+                              },
+                              "byte-length": {
+                                "name": "byte-length",
+                                "args": {
+                                  "maximum": 121
+                                }
+                              },
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "[^\"]*"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "text": "Rule description; quote spaces, no embedded double quotes"
+                          }
+                        },
+                        "source-port": {
+                          "kind": "leaf_node",
+                          "description": "Source transport port or range",
+                          "multi": true,
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "port": {
+                                "name": "port",
+                                "args": {
+                                  "allow_range": true
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "1-65535": "Port number",
+                            "start-end": "Inclusive ascending port range"
+                          }
+                        },
+                        "destination-port": {
+                          "kind": "leaf_node",
+                          "description": "Destination transport port or range",
+                          "multi": true,
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "port": {
+                                "name": "port",
+                                "args": {
+                                  "allow_range": true
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "1-65535": "Port number",
+                            "start-end": "Inclusive ascending port range"
+                          }
+                        },
+                        "ether-type": {
+                          "kind": "leaf_node",
+                          "description": "Ethernet payload protocol",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "(ipv4|ipv6|arp|vlan|802\\.1ad|0x[0-9A-Fa-f]{4})"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "ether-type": "ipv4, ipv6, arp, vlan, 802.1ad or a hexadecimal EtherType"
+                          }
+                        },
+                        "vlan": {
+                          "kind": "node",
+                          "anchor": true,
+                          "description": "Match the outer VLAN tag at ingress",
+                          "children": {
+                            "id": {
+                              "kind": "leaf_node",
+                              "description": "VLAN identifier",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 0,
+                                      "maximum": 4095
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "0-4095": "VLAN identifier (including priority and reserved tags)"
+                              }
+                            },
+                            "priority": {
+                              "kind": "leaf_node",
+                              "description": "VLAN priority code point",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 0,
+                                      "maximum": 7
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "0-7": "VLAN priority code point"
+                              }
+                            },
+                            "ether-type": {
+                              "kind": "leaf_node",
+                              "description": "Ethernet payload protocol",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "(ipv4|ipv6|arp|vlan|802\\.1ad|0x[0-9A-Fa-f]{4})"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "ether-type": "ipv4, ipv6, arp, vlan, 802.1ad or a hexadecimal EtherType"
+                              },
+                              "negatable": true
+                            }
+                          }
+                        },
+                        "dup": {
+                          "kind": "node",
+                          "description": "Destination for matching frames",
+                          "children": {
+                            "interface": {
+                              "kind": "leaf_node",
+                              "description": "Destination interface",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "static-interface": {
+                                    "name": "static-interface"
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Destination interface"
+                              },
+                              "depends": "interface",
+                              "suggestors": [
+                                {
+                                  "name": "interfaces"
+                                }
+                              ]
+                            },
+                            "erspan": {
+                              "kind": "leaf_node",
+                              "description": "Named ERSPAN tunnel",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Named ERSPAN tunnel"
+                              },
+                              "depends": "mirror-tunnel",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "firewall port-mirroring erspan"
+                                  }
+                                }
+                              ]
+                            },
+                            "erspan-map": {
+                              "kind": "leaf_node",
+                              "description": "Map selecting an ERSPAN tunnel",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Map selecting an ERSPAN tunnel"
+                              },
+                              "depends": "mirror-map",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "firewall port-mirroring erspan-map"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "fwd-target": {
+                          "kind": "node",
+                          "description": "Destination for matching frames",
+                          "children": {
+                            "interface": {
+                              "kind": "leaf_node",
+                              "description": "Destination interface",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "static-interface": {
+                                    "name": "static-interface"
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Destination interface"
+                              },
+                              "depends": "interface",
+                              "suggestors": [
+                                {
+                                  "name": "interfaces"
+                                }
+                              ]
+                            },
+                            "erspan": {
+                              "kind": "leaf_node",
+                              "description": "Named ERSPAN tunnel",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Named ERSPAN tunnel"
+                              },
+                              "depends": "mirror-tunnel",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "firewall port-mirroring erspan"
+                                  }
+                                }
+                              ]
+                            },
+                            "erspan-map": {
+                              "kind": "leaf_node",
+                              "description": "Map selecting an ERSPAN tunnel",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "regex": {
+                                    "name": "regex",
+                                    "args": {
+                                      "pattern": "[A-Za-z_][A-Za-z0-9_-]{0,62}"
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Map selecting an ERSPAN tunnel"
+                              },
+                              "depends": "mirror-map",
+                              "suggestors": [
+                                {
+                                  "name": "config-path",
+                                  "args": {
+                                    "path": "firewall port-mirroring erspan-map"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        },
+                        "source-address": {
+                          "kind": "leaf_node",
+                          "description": "IP source address",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "address": {
+                                "name": "address"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "IP source address"
+                          },
+                          "multi": true
+                        },
+                        "destination-address": {
+                          "kind": "leaf_node",
+                          "description": "IP destination address",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "address": {
+                                "name": "address"
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "IP destination address"
+                          },
+                          "multi": true
+                        },
+                        "source-mac": {
+                          "kind": "leaf_node",
+                          "description": "Source Ethernet address",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "mac": {
+                                "name": "mac",
+                                "args": {
+                                  "unicast": false
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "Source Ethernet address"
+                          },
+                          "multi": true
+                        },
+                        "destination-mac": {
+                          "kind": "leaf_node",
+                          "description": "Destination Ethernet address",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "mac": {
+                                "name": "mac",
+                                "args": {
+                                  "unicast": false
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "Destination Ethernet address"
+                          },
+                          "multi": true
+                        },
+                        "packet-mark": {
+                          "kind": "leaf_node",
+                          "description": "Packet mark",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 0,
+                                  "maximum": 4294967295
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "Packet mark"
+                          },
+                          "multi": true
+                        },
+                        "dscp": {
+                          "kind": "leaf_node",
+                          "description": "Differentiated services code point",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 0,
+                                  "maximum": 63
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "Differentiated services code point"
+                          },
+                          "multi": true
+                        },
+                        "sample": {
+                          "kind": "node",
+                          "description": "Sample matching packets",
+                          "children": {
+                            "every": {
+                              "kind": "leaf_node",
+                              "description": "Select every Nth packet",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 1,
+                                      "maximum": 4294967295
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "value": "Select every Nth packet"
+                              }
+                            }
+                          }
+                        },
+                        "limit": {
+                          "kind": "node",
+                          "description": "Match packets within or over an allowance",
+                          "anchor": true,
+                          "children": {
+                            "per": {
+                              "kind": "leaf_node",
+                              "joinable": true,
+                              "description": "Separate allowance for each unique combination of packet fields",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "list": {
+                                    "name": "list",
+                                    "args": {
+                                      "values": "source-address destination-address source-port destination-port protocol inbound-interface outbound-interface inbound-link-group outbound-link-group source-mac destination-mac packet-mark connection-mark",
+                                      "separator": ","
+                                    }
+                                  }
+                                }
+                              },
+                              "choices": {
+                                "source-address": "Source IPv4 or IPv6 address",
+                                "destination-address": "Destination IPv4 or IPv6 address",
+                                "source-port": "Source port (TCP, UDP, UDP-Lite, SCTP or DCCP)",
+                                "destination-port": "Destination port (TCP, UDP, UDP-Lite, SCTP or DCCP)",
+                                "protocol": "Transport protocol",
+                                "inbound-interface": "Incoming interface name",
+                                "outbound-interface": "Outgoing interface name",
+                                "inbound-link-group": "Incoming Linux interface link group",
+                                "outbound-link-group": "Outgoing Linux interface link group",
+                                "source-mac": "Source Ethernet address",
+                                "destination-mac": "Destination Ethernet address",
+                                "packet-mark": "Packet mark",
+                                "connection-mark": "Connection tracking mark"
+                              }
+                            },
+                            "source-prefix-length": {
+                              "kind": "leaf_node",
+                              "description": "Share an allowance within each source subnet; requires per source-address",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 0,
+                                      "maximum": 128
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "length": "IPv4 prefix length 0-32 or IPv6 prefix length 0-128"
+                              }
+                            },
+                            "destination-prefix-length": {
+                              "kind": "leaf_node",
+                              "description": "Share an allowance within each destination subnet; requires per destination-address",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 0,
+                                      "maximum": 128
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "length": "IPv4 prefix length 0-32 or IPv6 prefix length 0-128"
+                              }
+                            },
+                            "rate": {
+                              "kind": "node",
+                              "description": "Packet or byte rate per second, minute, hour or day",
+                              "children": {
+                                "packets": {
+                                  "kind": "leaf_node",
+                                  "description": "Packet rate",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "limit-rate": {
+                                        "name": "limit-rate",
+                                        "args": {
+                                          "unit": "packets"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "rate": "Whole packets per s, m, h or d; for example 10/s or 60/m"
+                                  }
+                                },
+                                "bytes": {
+                                  "kind": "leaf_node",
+                                  "description": "Byte rate (k, m and g use multiples of 1024)",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "limit-rate": {
+                                        "name": "limit-rate",
+                                        "args": {
+                                          "unit": "bytes"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "rate": "Whole bytes with optional k, m or g suffix per s, m, h or d; for example 1g/s"
+                                  }
+                                }
+                              }
+                            },
+                            "burst": {
+                              "kind": "node",
+                              "description": "Packet bucket capacity or additional byte allowance (native defaults when omitted)",
+                              "children": {
+                                "packets": {
+                                  "kind": "leaf_node",
+                                  "description": "Packet bucket capacity (native default 5)",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "limit-burst": {
+                                        "name": "limit-burst",
+                                        "args": {
+                                          "unit": "packets"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "packets": "Positive whole packet count"
+                                  }
+                                },
+                                "bytes": {
+                                  "kind": "leaf_node",
+                                  "description": "Additional byte allowance (native default 0)",
+                                  "validators": {
+                                    "mode": "AND",
+                                    "checks": {
+                                      "limit-burst": {
+                                        "name": "limit-burst",
+                                        "args": {
+                                          "unit": "bytes"
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "hints": {
+                                    "bytes": "Whole bytes with optional k, m or g suffix; for example 64k"
+                                  }
+                                }
+                              }
+                            },
+                            "over": {
+                              "kind": "leaf_node",
+                              "valueless": true,
+                              "description": "Match traffic exceeding the allowance instead of traffic within it"
+                            },
+                            "size": {
+                              "kind": "leaf_node",
+                              "description": "Maximum per-key allowances (default 65536; requires per)",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "integer-range": {
+                                    "name": "integer-range",
+                                    "args": {
+                                      "minimum": 1,
+                                      "maximum": 4294967295
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "1-4294967295": "Maximum number of tracked keys"
+                              }
+                            },
+                            "timeout": {
+                              "kind": "leaf_node",
+                              "description": "Idle lifetime of a per-key allowance; must cover its full refill time",
+                              "validators": {
+                                "mode": "AND",
+                                "checks": {
+                                  "duration": {
+                                    "name": "duration",
+                                    "args": {
+                                      "maximum": 18446744073
+                                    }
+                                  }
+                                }
+                              },
+                              "hints": {
+                                "duration": "Time in s, m, h or d; default at least 1m and one full refill"
+                              }
+                            }
+                          }
+                        },
+                        "action": {
+                          "kind": "leaf_node",
+                          "description": "Disposition of the original frame",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "list": {
+                                "name": "list",
+                                "args": {
+                                  "values": "continue accept drop fwd"
+                                }
+                              }
+                            }
+                          },
+                          "choices": {
+                            "continue": "Continue to the next rule",
+                            "accept": "Finish this chain",
+                            "drop": "Discard the frame",
+                            "fwd": "Redirect the frame to fwd-target"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "erspan-interface": {
+              "kind": "tag_node",
+              "description": "Externally controlled ERSPAN transmitter",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "static-interface": {
+                    "name": "static-interface"
+                  }
+                }
+              },
+              "hints": {
+                "name": "Externally controlled ERSPAN transmitter"
+              },
+              "anchor": true,
+              "dependency": "interface",
+              "children": {
+                "outer-family": {
+                  "kind": "leaf_node",
+                  "description": "Transport address family",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "list": {
+                        "name": "list",
+                        "args": {
+                          "values": "ipv4 ipv6"
+                        }
+                      }
+                    }
+                  },
+                  "choices": {
+                    "ipv4": "IPv4 underlay",
+                    "ipv6": "IPv6 underlay"
+                  }
+                },
+                "mtu": {
+                  "kind": "leaf_node",
+                  "description": "Device MTU",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 68,
+                          "maximum": 65535
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "value": "Device MTU"
+                  }
+                }
+              }
+            },
+            "erspan": {
+              "kind": "tag_node",
+              "description": "Named ERSPAN tunnel",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_-]{0,62}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "name": "Named ERSPAN tunnel"
+              },
+              "anchor": true,
+              "dependency": "mirror-tunnel",
+              "children": {
+                "description": {
+                  "kind": "leaf_node",
+                  "strip_kind": "private",
+                  "description": "Description",
+                  "hints": {
+                    "text": "Description; quote spaces"
+                  }
+                },
+                "source-address": {
+                  "kind": "leaf_node",
+                  "description": "Tunnel source IP address",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "inet-address": {
+                        "name": "inet-address"
+                      }
+                    }
+                  },
+                  "hints": {
+                    "value": "Tunnel source IP address"
+                  }
+                },
+                "remote-address": {
+                  "kind": "leaf_node",
+                  "description": "Collector IP address",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "inet-address": {
+                        "name": "inet-address"
+                      }
+                    }
+                  },
+                  "hints": {
+                    "value": "Collector IP address"
+                  }
+                },
+                "session-id": {
+                  "kind": "leaf_node",
+                  "description": "ERSPAN session ID",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 0,
+                          "maximum": 1023
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "value": "ERSPAN session ID"
+                  }
+                },
+                "ttl": {
+                  "kind": "leaf_node",
+                  "description": "Outer TTL or hop limit",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 255
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "value": "Outer TTL or hop limit"
+                  }
+                },
+                "type-ii": {
+                  "kind": "node",
+                  "description": "Type II ERSPAN header",
+                  "anchor": true,
+                  "children": {
+                    "index": {
+                      "kind": "leaf_node",
+                      "description": "ERSPAN port index",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 0,
+                              "maximum": 1048575
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "ERSPAN port index"
+                      }
+                    }
+                  }
+                },
+                "type-iii": {
+                  "kind": "node",
+                  "description": "Type III ERSPAN header",
+                  "anchor": true,
+                  "children": {
+                    "direction": {
+                      "kind": "leaf_node",
+                      "description": "Direction reported in the ERSPAN header",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "list": {
+                            "name": "list",
+                            "args": {
+                              "values": "ingress egress"
+                            }
+                          }
+                        }
+                      },
+                      "choices": {
+                        "ingress": "Ingress",
+                        "egress": "Egress"
+                      }
+                    },
+                    "hardware-id": {
+                      "kind": "leaf_node",
+                      "description": "ERSPAN hardware ID",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 0,
+                              "maximum": 63
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "ERSPAN hardware ID"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "erspan-map": {
+              "kind": "tag_node",
+              "description": "Named tunnel selection map",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_-]{0,62}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "name": "Named tunnel selection map"
+              },
+              "dependency": "mirror-map",
+              "children": {
+                "description": {
+                  "kind": "leaf_node",
+                  "strip_kind": "private",
+                  "description": "Description",
+                  "hints": {
+                    "text": "Description; quote spaces"
+                  }
+                },
+                "match": {
+                  "kind": "node",
+                  "description": "Fields forming the lookup key",
+                  "anchor": true,
+                  "children": {
+                    "source-address": {
+                      "kind": "leaf_node",
+                      "valueless": true,
+                      "description": "IP source address"
+                    },
+                    "destination-address": {
+                      "kind": "leaf_node",
+                      "valueless": true,
+                      "description": "IP destination address"
+                    },
+                    "source-mac": {
+                      "kind": "leaf_node",
+                      "valueless": true,
+                      "description": "Source Ethernet address"
+                    },
+                    "destination-mac": {
+                      "kind": "leaf_node",
+                      "valueless": true,
+                      "description": "Destination Ethernet address"
+                    },
+                    "packet-mark": {
+                      "kind": "leaf_node",
+                      "valueless": true,
+                      "description": "Packet mark"
+                    },
+                    "dscp": {
+                      "kind": "leaf_node",
+                      "valueless": true,
+                      "description": "Differentiated services code point"
+                    },
+                    "protocol": {
+                      "kind": "leaf_node",
+                      "valueless": true,
+                      "description": "IP protocol"
+                    },
+                    "source-port": {
+                      "kind": "leaf_node",
+                      "valueless": true,
+                      "description": "Source transport port"
+                    },
+                    "destination-port": {
+                      "kind": "leaf_node",
+                      "valueless": true,
+                      "description": "Destination transport port"
+                    },
+                    "ether-type": {
+                      "kind": "leaf_node",
+                      "valueless": true,
+                      "description": "Ethernet payload protocol"
+                    },
+                    "inbound-interface": {
+                      "kind": "leaf_node",
+                      "valueless": true,
+                      "description": "Incoming device"
+                    },
+                    "outbound-interface": {
+                      "kind": "leaf_node",
+                      "valueless": true,
+                      "description": "Outgoing device"
+                    },
+                    "vlan": {
+                      "kind": "node",
+                      "description": "Outer VLAN tag",
+                      "anchor": true,
+                      "children": {
+                        "id": {
+                          "kind": "leaf_node",
+                          "valueless": true,
+                          "description": "VLAN identifier"
+                        },
+                        "priority": {
+                          "kind": "leaf_node",
+                          "valueless": true,
+                          "description": "VLAN priority"
+                        }
+                      }
+                    }
+                  }
+                },
+                "entry": {
+                  "kind": "tag_node",
+                  "description": "Unordered entry",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z0-9_][A-Za-z0-9_.-]{0,62}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "name": "Unordered entry"
+                  },
+                  "anchor": true,
+                  "children": {
+                    "source-address": {
+                      "kind": "leaf_node",
+                      "description": "IP source address",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "address": {
+                            "name": "address"
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "IP source address"
+                      }
+                    },
+                    "destination-address": {
+                      "kind": "leaf_node",
+                      "description": "IP destination address",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "address": {
+                            "name": "address"
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "IP destination address"
+                      }
+                    },
+                    "source-mac": {
+                      "kind": "leaf_node",
+                      "description": "Source Ethernet address",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "mac": {
+                            "name": "mac",
+                            "args": {
+                              "unicast": false
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Source Ethernet address"
+                      }
+                    },
+                    "destination-mac": {
+                      "kind": "leaf_node",
+                      "description": "Destination Ethernet address",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "mac": {
+                            "name": "mac",
+                            "args": {
+                              "unicast": false
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Destination Ethernet address"
+                      }
+                    },
+                    "packet-mark": {
+                      "kind": "leaf_node",
+                      "description": "Packet mark",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 0,
+                              "maximum": 4294967295
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Packet mark"
+                      }
+                    },
+                    "dscp": {
+                      "kind": "leaf_node",
+                      "description": "Differentiated services code point",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 0,
+                              "maximum": 63
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Differentiated services code point"
+                      }
+                    },
+                    "protocol": {
+                      "kind": "leaf_node",
+                      "description": "IP protocol",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "ip-protocol": {
+                            "name": "ip-protocol"
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "IP protocol"
+                      }
+                    },
+                    "source-port": {
+                      "kind": "leaf_node",
+                      "description": "Source transport port",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "port": {
+                            "name": "port"
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Source transport port"
+                      }
+                    },
+                    "destination-port": {
+                      "kind": "leaf_node",
+                      "description": "Destination transport port",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "port": {
+                            "name": "port"
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Destination transport port"
+                      }
+                    },
+                    "ether-type": {
+                      "kind": "leaf_node",
+                      "description": "Ethernet payload protocol",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "(ipv4|ipv6|arp|vlan|802\\.1ad|0x[0-9A-Fa-f]{4})"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Ethernet payload protocol"
+                      }
+                    },
+                    "inbound-interface": {
+                      "kind": "leaf_node",
+                      "description": "Incoming device",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "static-interface": {
+                            "name": "static-interface"
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Incoming device"
+                      }
+                    },
+                    "outbound-interface": {
+                      "kind": "leaf_node",
+                      "description": "Outgoing device",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "static-interface": {
+                            "name": "static-interface"
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Outgoing device"
+                      }
+                    },
+                    "vlan": {
+                      "kind": "node",
+                      "description": "Outer VLAN tag",
+                      "anchor": true,
+                      "children": {
+                        "id": {
+                          "kind": "leaf_node",
+                          "description": "VLAN identifier",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 0,
+                                  "maximum": 4095
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "VLAN identifier"
+                          }
+                        },
+                        "priority": {
+                          "kind": "leaf_node",
+                          "description": "VLAN priority",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 0,
+                                  "maximum": 7
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "VLAN priority"
+                          }
+                        }
+                      }
+                    },
+                    "result": {
+                      "kind": "node",
+                      "description": "Tunnel returned by this lookup",
+                      "children": {
+                        "erspan": {
+                          "kind": "leaf_node",
+                          "description": "Named ERSPAN tunnel",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "regex": {
+                                "name": "regex",
+                                "args": {
+                                  "pattern": "[A-Za-z_][A-Za-z0-9_-]{0,62}"
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "value": "Named ERSPAN tunnel"
+                          },
+                          "depends": "mirror-tunnel",
+                          "suggestors": [
+                            {
+                              "name": "config-path",
+                              "args": {
+                                "path": "firewall port-mirroring erspan"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                },
+                "default-result": {
+                  "kind": "node",
+                  "description": "Tunnel returned by this lookup",
+                  "children": {
+                    "erspan": {
+                      "kind": "leaf_node",
+                      "description": "Named ERSPAN tunnel",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z_][A-Za-z0-9_-]{0,62}"
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "value": "Named ERSPAN tunnel"
+                      },
+                      "depends": "mirror-tunnel",
+                      "suggestors": [
+                        {
+                          "name": "config-path",
+                          "args": {
+                            "path": "firewall port-mirroring erspan"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },

@@ -4,28 +4,15 @@ import json
 
 import pytest
 
-from functionaltests.native_network import native_namespace
+from functionaltests.native_network import native_namespace, peer, peer_tunnel, veth_underlay
 from nvyr.helpers.process import cmd, rc_cmd
 from smoketests.support import configuration_case
 
 
-def peer(namespace, *args):
-    return cmd(['ip', 'netns', 'exec', namespace, *args])
-
-
 @pytest.fixture(scope='module')
 def underlay(native_namespace):
-    host, remote = 'vx-test-u', 'vx-test-peer'
-    cmd(['ip', 'link', 'add', host, 'type', 'veth', 'peer', 'name', remote, 'netns', native_namespace])
-    try:
-        for ns, name, suffix in ((None, host, 1), (native_namespace, remote, 2)):
-            ip = ['ip', '-n', ns] if ns else ['ip']
-            cmd([*ip, 'link', 'set', name, 'up'])
-            cmd([*ip, 'address', 'add', f'198.18.251.{suffix}/30', 'dev', name])
-            cmd([*ip, 'address', 'add', f'2001:db8:251::{suffix}/64', 'dev', name, 'nodad'])
-        yield native_namespace
-    finally:
-        cmd(['ip', 'link', 'del', host])
+    with veth_underlay(native_namespace, 'vx-test-u', 'vx-test-peer', '198.18.251.', '2001:db8:251::') as namespace:
+        yield namespace
 
 
 @pytest.fixture(autouse=True)
@@ -38,13 +25,6 @@ def ping_both(namespace, subnet):
     args = ['ping', '-n', '-c', '1', '-W', '2']
     cmd([*args, subnet + '.2'])
     peer(namespace, *args, subnet + '.1')
-
-
-def peer_tunnel(namespace, name, vni, local, remote, subnet):
-    peer(namespace, 'ip', 'link', 'add', name, 'type', 'vxlan', 'id', str(vni), 'dstport', '4789',
-         'local', local, 'remote', remote)
-    peer(namespace, 'ip', 'link', 'set', name, 'up')
-    peer(namespace, 'ip', 'address', 'add', subnet + '.2/24', 'dev', name)
 
 
 @pytest.mark.parametrize('family', [4, 6])

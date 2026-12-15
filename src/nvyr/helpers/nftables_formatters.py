@@ -969,7 +969,7 @@ def nft_fib(configuration):
     return ' '.join(parts)
 
 
-def _nft_parts(family, rule, log_prefix, match_groups=None, limits=(), icmp_groups=None,
+def nft_match_statements(family, rule, log_prefix, match_groups=None, limits=(), icmp_groups=None,
                interface_context=None, log_groups=None, *, qualified=False):
     """Shared match/statement rendering for filtering and NAT."""
     parts = []
@@ -1237,7 +1237,7 @@ def nft_rule(family, hook, number, rule, global_options=None, maps=None, match_g
     action = 'map' if 'map' in rule else rule['action']
     owner = chain_family or family
     limits = nft_rule_limits(family, hook, number, rule, limit_groups, chain_family=chain_family)
-    parts = _nft_parts(family, rule, nft_log_prefix(owner, hook, number, action), match_groups,
+    parts = nft_match_statements(family, rule, nft_log_prefix(owner, hook, number, action), match_groups,
                        limits, icmp_groups, interface_context, log_groups, qualified=chain_family is not None)
     if action == 'map':
         configuration = maps[rule['map']]
@@ -1347,7 +1347,7 @@ def nft_nat_rule(direction, number, rule, maps=None, match_groups=None, log_grou
 
     hook = NFT_NAT_HOOK_LABELS[direction]
     prefix = f'"[{family}-{hook}-{number}-{label}]"'
-    parts = _nft_parts(family, rule, prefix, match_groups, log_groups=log_groups)
+    parts = nft_match_statements(family, rule, prefix, match_groups, log_groups=log_groups)
     if 'map' in rule:
         guard = nft_group_guard(family, nft_group_fields(configuration), configuration.get('result-type')).rstrip()
         if guard:
@@ -1377,7 +1377,7 @@ def nft_cgnat_rule(configuration, number, rule, zones, log_groups=None):
         devices = sorted(name for name, owner in members.items() if owner != 'default')
         if devices:
             parts.append('oifname != { ' + ', '.join(f'"{device}"' for device in devices) + ' }')
-    parts.extend(_nft_parts('ipv4', matches, f'"[ipv4-CGN-{number}]"', match_groups, log_groups=log_groups))
+    parts.extend(nft_match_statements('ipv4', matches, f'"[ipv4-CGN-{number}]"', match_groups, log_groups=log_groups))
     parts.append('snat ip to ip saddr map @' + cgnat.map_name(number))
     port_mapping = lookup(rule, ('port-mapping',), 'default')
     if port_mapping != 'default':

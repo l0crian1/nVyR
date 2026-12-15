@@ -11,6 +11,7 @@ lookups, their benefit over long rule lists, and how to inspect matching traffic
 - [Family-neutral inet rules](#family-neutral-inet-rules), [rules and negation](#configuration), [named chains](#named-chains-and-jumps),
   [zones](firewall-zones.md), and [VRF/link-group matching](#linux-link-groups-and-vrf-ingress-interfaces).
 - [Bridge filtering](#bridge-filtering) for Ethernet frames switched between bridge ports.
+- [Port mirroring](#port-mirroring) for local SPAN, remote ERSPAN and frame redirection.
 - [Maps](#named-maps), [match-groups](#match-groups), [single-field groups](#single-field-groups),
   [ICMP groups](#icmp-groups), [dynamic groups](#dynamic-address-and-match-groups),
   [list/CSV-backed groups](firewall-lists.md), and [GeoIP groups](firewall-geoip.md).
@@ -22,6 +23,63 @@ lookups, their benefit over long rule lists, and how to inspect matching traffic
 - [Flowtables](#flowtables), [global enrollment](#global-flowtable-enrollment),
   [global kernel settings](#global-kernel-settings),
   and [operational views](nftables-operational-data.md#cli-display).
+
+## Port mirroring
+
+Choose the source interface and the direction to observe. For example, this sends every
+hundredth inbound TCP frame destined for port 443 on `eth0` to an analyzer on `eth3`.
+The original follows its normal path.
+
+```text
+set firewall port-mirroring interface eth0 ingress rule 10 protocol tcp destination-port 443
+set firewall port-mirroring interface eth0 ingress rule 10 sample every 100
+set firewall port-mirroring interface eth0 ingress rule 10 dup interface eth3 counter
+```
+
+Rules run in numeric order. A `dup` copies the whole matching frame and proceeds to the
+next rule unless you configure an action. To *redirect the original* to a port, use
+`action fwd` and `fwd-target interface eth3` on the same rule. The redirected frame
+leaves through that port and skips the remaining source rules. `drop` discards the
+original. `accept` finishes this chain and allows subsequent hooks to process it.
+
+For a remote collector, configure an external transmitter for its underlay address
+family and define a named tunnel. The following example sends ingress VLAN 95 traffic
+to an IPv4 collector. Each source rule selects its own tunnel or map. Multiple
+collectors with the same outer family share the transmitter.
+
+```text
+set firewall port-mirroring erspan-interface erspan1 outer-family ipv4
+set firewall port-mirroring erspan ANALYZER remote-address 192.0.2.50 session-id 42 type-ii index 7
+set firewall port-mirroring erspan-map BY-VLAN match vlan id
+set firewall port-mirroring erspan-map BY-VLAN entry VOICE vlan id 95 result erspan ANALYZER
+set firewall port-mirroring interface eth1 ingress rule 10 dup erspan-map BY-VLAN counter
+```
+
+For a single destination use `dup erspan ANALYZER`. For IPv6 configure a transmitter
+with `outer-family ipv6` and a tunnel with an IPv6 collector. Type III uses
+`type-iii direction ingress|egress` and `hardware-id` in place of the Type II index.
+The direction in the Type III header is metadata reported to the collector. The
+source rule determines which traffic is copied. Allow room for the outer headers
+when sizing the underlay MTU.
+
+A map miss skips the remainder of that rule and continues with the next rule.
+Use `default-result erspan <name>` to select a fallback for unmatched keys.
+All results in a map must use the same outer address family. For IP-header fields
+such as DSCP, specify the IP family with an address or an IP EtherType.
+
+`sample every N` counts frames after the packet matches. The Nth, 2Nth and subsequent
+Nth frames advance to the optional packet or byte rate limit. An enabled counter
+counts frames reaching the selected operation. Use `show firewall port-mirroring`
+or `show firewall port-mirroring interface eth0 ingress` to inspect bindings and
+counters. To inspect the native mirroring table use `nft list table netdev nvyr_mirror`
+in the Linux shell. The nftables 1.1.7 JSON formatter can fail when listing an
+entire table containing ERSPAN objects.
+
+Mirroring has its own nftables netdev table in the default namespace. A missing
+analyzer port leaves the destination unbound. During that time a `dup` sends no copy
+and a `fwd` consumes the original. When the named device appears or is recreated,
+nVyR rebinds the table to the new interface index. Replacing the mirroring table
+resets its counters, samplers and rate buckets.
 
 ## Packet tracing
 

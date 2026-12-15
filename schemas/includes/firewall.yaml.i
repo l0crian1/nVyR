@@ -22,3 +22,4 @@ firewall:
     - file: firewall/ipv6.yaml.i
     - file: firewall/inet.yaml.i
     - file: firewall/bridge.yaml.i
+    - file: firewall/port-mirroring.yaml.i

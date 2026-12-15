@@ -7740,6 +7740,162 @@ set
 │   │       ├── default <strict|loose|disabled>
 │   │       └── interface <name>
 │   │           └── mode <strict|loose|disabled>
+│   ├── port-mirroring
+│   │   ├── erspan <name>
+│   │   │   ├── description <text>
+│   │   │   ├── remote-address <value>
+│   │   │   ├── session-id <value>
+│   │   │   ├── source-address <value>
+│   │   │   ├── ttl <value>
+│   │   │   ├── type-ii
+│   │   │   │   └── index <value>
+│   │   │   └── type-iii
+│   │   │       ├── direction <ingress|egress>
+│   │   │       └── hardware-id <value>
+│   │   ├── erspan-interface <name>
+│   │   │   ├── mtu <value>
+│   │   │   └── outer-family <ipv4|ipv6>
+│   │   ├── erspan-map <name>
+│   │   │   ├── default-result
+│   │   │   │   └── erspan <value>
+│   │   │   ├── description <text>
+│   │   │   ├── entry <name>
+│   │   │   │   ├── destination-address <value>
+│   │   │   │   ├── destination-mac <value>
+│   │   │   │   ├── destination-port <value>
+│   │   │   │   ├── dscp <value>
+│   │   │   │   ├── ether-type <value>
+│   │   │   │   ├── inbound-interface <value>
+│   │   │   │   ├── outbound-interface <value>
+│   │   │   │   ├── packet-mark <value>
+│   │   │   │   ├── protocol <value>
+│   │   │   │   ├── result
+│   │   │   │   │   └── erspan <value>
+│   │   │   │   ├── source-address <value>
+│   │   │   │   ├── source-mac <value>
+│   │   │   │   ├── source-port <value>
+│   │   │   │   └── vlan
+│   │   │   │       ├── id <value>
+│   │   │   │       └── priority <value>
+│   │   │   └── match
+│   │   │       ├── destination-address
+│   │   │       ├── destination-mac
+│   │   │       ├── destination-port
+│   │   │       ├── dscp
+│   │   │       ├── ether-type
+│   │   │       ├── inbound-interface
+│   │   │       ├── outbound-interface
+│   │   │       ├── packet-mark
+│   │   │       ├── protocol
+│   │   │       ├── source-address
+│   │   │       ├── source-mac
+│   │   │       ├── source-port
+│   │   │       └── vlan
+│   │   │           ├── id
+│   │   │           └── priority
+│   │   └── interface <name>
+│   │       ├── egress
+│   │       │   └── rule <name>
+│   │       │       ├── action <continue|accept|drop|fwd>
+│   │       │       ├── counter
+│   │       │       ├── description <text>
+│   │       │       ├── destination-address <value>
+│   │       │       ├── destination-mac <value>
+│   │       │       ├── destination-port <1-65535|start-end>
+│   │       │       ├── disable
+│   │       │       ├── dscp <value>
+│   │       │       ├── dup
+│   │       │       │   ├── erspan <value>
+│   │       │       │   ├── erspan-map <value>
+│   │       │       │   └── interface <value>
+│   │       │       ├── ether-type <ether-type>
+│   │       │       ├── fwd-target
+│   │       │       │   ├── erspan <value>
+│   │       │       │   ├── erspan-map <value>
+│   │       │       │   └── interface <value>
+│   │       │       ├── limit
+│   │       │       │   ├── burst
+│   │       │       │   │   ├── bytes <bytes>
+│   │       │       │   │   └── packets <packets>
+│   │       │       │   ├── destination-prefix-length <length>
+│   │       │       │   ├── over
+│   │       │       │   ├── per <source-address|destination-address|source-port|destination-port|
+│   │       │       │   │        protocol|inbound-interface|outbound-interface|inbound-link-group|
+│   │       │       │   │        outbound-link-group|source-mac|destination-mac|packet-mark|
+│   │       │       │   │        connection-mark> [and <value> ...]
+│   │       │       │   ├── rate
+│   │       │       │   │   ├── bytes <rate>
+│   │       │       │   │   └── packets <rate>
+│   │       │       │   ├── size <1-4294967295>
+│   │       │       │   ├── source-prefix-length <length>
+│   │       │       │   └── timeout <duration>
+│   │       │       ├── packet-mark <value>
+│   │       │       ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|xns-idp|rdp|
+│   │       │       │             iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|ipv6-route|ipv6-frag|idrp|
+│   │       │       │             rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│   │       │       │             eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│   │       │       │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│   │       │       │             rohc|ethernet>
+│   │       │       ├── sample
+│   │       │       │   └── every <value>
+│   │       │       ├── source-address <value>
+│   │       │       ├── source-mac <value>
+│   │       │       ├── source-port <1-65535|start-end>
+│   │       │       └── vlan
+│   │       │           ├── ether-type [not] <ether-type>
+│   │       │           ├── id <0-4095>
+│   │       │           └── priority <0-7>
+│   │       └── ingress
+│   │           └── rule <name>
+│   │               ├── action <continue|accept|drop|fwd>
+│   │               ├── counter
+│   │               ├── description <text>
+│   │               ├── destination-address <value>
+│   │               ├── destination-mac <value>
+│   │               ├── destination-port <1-65535|start-end>
+│   │               ├── disable
+│   │               ├── dscp <value>
+│   │               ├── dup
+│   │               │   ├── erspan <value>
+│   │               │   ├── erspan-map <value>
+│   │               │   └── interface <value>
+│   │               ├── ether-type <ether-type>
+│   │               ├── fwd-target
+│   │               │   ├── erspan <value>
+│   │               │   ├── erspan-map <value>
+│   │               │   └── interface <value>
+│   │               ├── limit
+│   │               │   ├── burst
+│   │               │   │   ├── bytes <bytes>
+│   │               │   │   └── packets <packets>
+│   │               │   ├── destination-prefix-length <length>
+│   │               │   ├── over
+│   │               │   ├── per <source-address|destination-address|source-port|destination-port|
+│   │               │   │        protocol|inbound-interface|outbound-interface|inbound-link-group|
+│   │               │   │        outbound-link-group|source-mac|destination-mac|packet-mark|
+│   │               │   │        connection-mark> [and <value> ...]
+│   │               │   ├── rate
+│   │               │   │   ├── bytes <rate>
+│   │               │   │   └── packets <rate>
+│   │               │   ├── size <1-4294967295>
+│   │               │   ├── source-prefix-length <length>
+│   │               │   └── timeout <duration>
+│   │               ├── packet-mark <value>
+│   │               ├── protocol <ip|icmp|igmp|ggp|ipencap|st|tcp|egp|igp|pup|udp|hmp|xns-idp|rdp|
+│   │               │             iso-tp4|dccp|xtp|ddp|idpr-cmtp|ipv6|ipv6-route|ipv6-frag|idrp|
+│   │               │             rsvp|gre|esp|ah|skip|ipv6-icmp|ipv6-nonxt|ipv6-opts|rspf|vmtp|
+│   │               │             eigrp|ospf|ax.25|ipip|etherip|encap|pim|ipcomp|vrrp|l2tp|isis|
+│   │               │             sctp|fc|mobility-header|udplite|mpls-in-ip|manet|hip|shim6|wesp|
+│   │               │             rohc|ethernet>
+│   │               ├── sample
+│   │               │   └── every <value>
+│   │               ├── source-address <value>
+│   │               ├── source-mac <value>
+│   │               ├── source-port <1-65535|start-end>
+│   │               └── vlan
+│   │                   ├── ether-type [not] <ether-type>
+│   │                   ├── id <0-4095>
+│   │                   └── priority <0-7>
 │   ├── zone <name>
 │   │   ├── default-action <accept|drop>
 │   │   ├── description <text>
@@ -24405,6 +24561,10 @@ operational mode
 │   │   │               ├── detail
 │   │   │               ├── limit
 │   │   │               └── quota
+│   │   ├── port-mirroring
+│   │   │   └── interface <name>
+│   │   │       ├── egress
+│   │   │       └── ingress
 │   │   ├── service-vrf <name>
 │   │   ├── state-policy
 │   │   │   ├── detail

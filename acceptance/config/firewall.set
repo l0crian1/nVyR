@@ -283,3 +283,9 @@ set firewall group map ipv4 BOOTFEED from-csv LOCAL column source-address 1 dest
 # Deterministic CGN allocations recover with the ordinary NAT hooks.
 set nat cgnat pool BOOTCGN public-address 203.0.113.240 block-size 512 port-range 4096-8191 description "Acceptance CGN pool"
 set nat cgnat rule 41991 source-address 100.127.255.1-100.127.255.3 outbound-interface dum995 pool BOOTCGN counter description "Acceptance CGN"
+
+# Replay a mirror to a late interface alongside an active ERSPAN rule.
+set firewall port-mirroring erspan-interface er491 outer-family ipv4
+set firewall port-mirroring erspan BOOT remote-address 192.0.2.81 session-id 91 type-ii index 4
+set firewall port-mirroring interface dum998 ingress rule 10 dup interface span-late counter
+set firewall port-mirroring interface dum998 egress rule 10 destination-address 198.51.100.243 dup erspan BOOT counter

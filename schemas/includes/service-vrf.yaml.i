@@ -32,6 +32,7 @@ service-vrf:
         - file: generic/description.yaml.i
         - file: firewall.yaml.i
           remove:
+          - /children/port-mirroring
           - /children/global-options/children/connection-tracking/children/hash-size
           - /children/global-options/children/connection-tracking/children/maximum-entries
           - /children/global-options/children/connection-tracking/children/maximum-expectations

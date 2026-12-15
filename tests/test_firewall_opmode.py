@@ -210,8 +210,9 @@ def test_unlabelled_group_does_not_guess_packet_fields(installed, capsys):
     assert 'Configured match fields unavailable' in output
 
 
-def test_load_uses_read_only_rpc_and_one_ruleset_query(monkeypatch):
+def test_load_reads_only_the_firewall_families(monkeypatch):
     requests = []
+    families = []
 
     class Client:
         def __init__(self, path):
@@ -225,12 +226,14 @@ def test_load_uses_read_only_rpc_and_one_ruleset_query(monkeypatch):
             requests.append('closed')
 
     def command(argv):
-        assert argv == ['nft', '-j', 'list', 'ruleset']
+        assert argv[:-1] == ['nft', '-j', 'list', 'ruleset']
+        families.append(argv[-1])
         return '{"nftables": []}'
 
     monkeypatch.setattr(firewall, 'Client', Client)
     monkeypatch.setattr(firewall, 'cmd', command)
     assert firewall._load_table() == {}
+    assert families == ['inet', 'bridge']
     assert requests == [('execute', {'text': 'show running-configuration'}), 'closed']
 
     monkeypatch.setattr(firewall, 'cmd', lambda argv: 'not json')

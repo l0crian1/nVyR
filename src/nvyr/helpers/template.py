@@ -17,6 +17,7 @@ from jinja2 import Environment, FileSystemLoader, PackageLoader, StrictUndefined
 from nvyr.errors import RouterError
 from nvyr.helpers import nftables_formatters as nft
 from nvyr.helpers import nftables_helpers
+from nvyr.helpers import port_mirroring
 from nvyr.helpers import cgnat
 from nvyr.helpers import nftables_zones as zones
 from nvyr.helpers import nftables_source_validation as source_validation
@@ -139,6 +140,10 @@ class TemplateRenderer:
                            'ip_address': ipaddress.ip_address,
                            'ip_network': ipaddress.ip_network,
                            'nft_cleanup': nft.nft_cleanup,
+                           'mirror_tunnel': port_mirroring.tunnel_definition,
+                           'mirror_meters': port_mirroring.meters,
+                           'mirror_chains': port_mirroring.chains,
+                           'mirror_rule': port_mirroring.rule_expression,
                            'nft_chain_declarations': nft.nft_chain_declarations,
                            'nft_limit_sets': nft.nft_limit_sets,
                            'nft_named_state': nft.nft_named_state,

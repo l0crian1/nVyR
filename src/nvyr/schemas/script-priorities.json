@@ -425,6 +425,13 @@
     ]
   },
   {
+    "script": "port-mirroring",
+    "priority": 80,
+    "paths": [
+      "firewall port-mirroring"
+    ]
+  },
+  {
     "script": "service-vrf-cleanup",
     "priority": 95,
     "paths": [

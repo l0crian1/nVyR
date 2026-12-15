@@ -663,6 +663,11 @@ def check_firewall_named_state(options):
     assert_equal(Path('/proc/sys/net/netfilter/nf_conntrack_acct').read_text().strip(), '1')
 
 
+def check_port_mirroring(options):
+    assert_operational_output('show firewall port-mirroring interface dum998 ingress', 'Unbound: span-late')
+    assert_operational_output('show firewall port-mirroring interface dum998 egress', 'dup erspan BOOT', 'Installed')
+
+
 def check_firewall_flowtable(options):
     """Global enrollment remains ahead of state-policy acceptance and has its counter."""
     assert_firewall_object('flowtable', 'flowtable_BOOTFAST', r'veth995\*', r'veth997\*', 'counter')
@@ -1143,7 +1148,7 @@ CHECKS = (
     check_firewall_table, check_bridge_firewall_packets,
     check_firewall_ipv4_rules, check_firewall_ipv6_rules, check_firewall_ipv4_dynamic,
     check_firewall_ipv6_dynamic, check_firewall_zones_ipv4, check_firewall_zones_ipv6,
-    check_firewall_raw, check_firewall_named_state, check_firewall_flowtable, check_nat,
+    check_firewall_raw, check_firewall_named_state, check_firewall_flowtable, check_port_mirroring, check_nat,
     check_firewall_ipv4_learning_packets, check_firewall_ipv6_learning_packets,
     check_firewall_imports, check_firewall_ipv4_inclusions, check_firewall_ipv6_inclusions, check_firewall_singleton_inclusions,
     check_firewall_ipv4_prefixes, check_firewall_ipv6_prefixes,

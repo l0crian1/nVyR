@@ -323,6 +323,18 @@ class Input(Dummy):
     kernel_kind = 'ifb'
 
 
+class Erspan(LinkType):
+    virtual = True
+
+    def __init__(self, kind):
+        self.kernel_kind = kind
+
+    def create(self, kernel, spec):
+        from nvyr.helpers.bridge_netlink import write
+
+        write('ip', 'link', 'add', 'dev', spec['name'], 'type', self.kernel_kind, 'external')
+
+
 class VirtualEthernet(LinkType):
     virtual = True
     kernel_kind = 'veth'
@@ -765,6 +777,7 @@ class Bridge(LinkType):
 
 TYPES = {'ethernet': LinkType(), 'dummy': Dummy(), 'loopback': Loopback(), 'vrf': VRF(),
          'input': Input(),
+         **{kind: Erspan(kind) for kind in ('erspan', 'ip6erspan')},
          'virtual-ethernet': VirtualEthernet(), 'vlan': VLAN(), 'bridge': Bridge(), 'bond': Bond(),
          'wireguard': WireGuard(), 'macsec': Macsec(), 'macvlan': Macvlan(), 'vxlan': VXLAN(), 'geneve': Geneve(),
          **{kind: IPsecLink(kind) for kind in ('xfrm', 'vti', 'vti6')},

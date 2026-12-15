@@ -1,0 +1,19 @@
+destroy table {{ table }}
+{% if configuration %}
+table {{ table }} {
+{% for name, profile in configuration.get('erspan', {}).items() %}
+    {{ mirror_tunnel(name, profile) }}
+{% endfor %}
+{% for meter in mirror_meters(configuration) %}
+    {{ meter }}
+{% endfor %}
+{% for interface, direction, chain, rules in mirror_chains(configuration) %}
+    chain {{ chain }} {
+        type filter hook {{ direction }} device "{{ interface }}" priority -500; policy accept;
+{% for number, rule in rules if 'disable' not in rule %}
+        {{ mirror_rule(configuration, indices, chain, number, rule) }}
+{% endfor %}
+    }
+{% endfor %}
+}
+{% endif %}

@@ -177,6 +177,7 @@ cross-VRF static-route coverage; the base routing transit is in the default inst
 | Map default results | `firewall.set` | IPv4/IPv6/inet verdict defaults and address/port NAT defaults remain native catch-all entries. |
 | Source validation | `firewall.set` | IPv4/IPv6 strict and loose overrides are scoped to lab links. |
 | Packet tracing and modification | `firewall.set` | nftrace, packet/connection marks, DSCP, TTL/hop limit, fixed MSS and route-based MSS statements are checked. |
+| Port mirroring | `firewall.set` | An active ERSPAN rule and an absent local analyzer are checked together before and after reboot. |
 | Timeout groups | `firewall.set` | IPv4/IPv6 TCP and inet UDP objects and assignments are checked. All TCP and UDP state options are explicitly configured. |
 | Conntrack helpers | `firewall.set` | FTP, TFTP and both SIP transports are selected through the shared map in INPUT/FORWARD/OUTPUT, in the expected order. |
 | Flowtable accounting | `firewall.set` | Native counter flag, the global enrollment counter and prefix hook attachments are checked. |

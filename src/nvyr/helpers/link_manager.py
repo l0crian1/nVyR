@@ -21,6 +21,7 @@ import uuid
 from nvyr.errors import RecoveryError, RouterError, ValidationError
 from nvyr.storage import atomic_json, sync_directory
 from nvyr.helpers import service_vrf
+from nvyr.helpers import port_mirroring as mirror
 from nvyr.helpers.interface_names import AUDIT_INTERVAL
 from nvyr.helpers.netlink import Kernel, TYPES, interface_name, normalize, read_attributes
 from nvyr.helpers.dhcp_options import lease_routes, lease_spec
@@ -83,6 +84,8 @@ class Manager:
 
         self.observed = {}
         self.qos_observed = {}
+        self.mirror_devices = mirror.destinations(self.state.get('mirror', {}))
+        self.mirror_indices = {}
         self.failures = {}
         self._index()
 
@@ -199,6 +202,51 @@ class Manager:
             finally:
                 self._index()
         return {}
+
+    def _mirror_indices(self, names):
+        return {name: (self.kernel.device(name) or {}).get('index', 0) for name in names}
+
+    def apply_mirror(self, configuration, *, recovery=False):
+        devices = mirror.destinations(configuration)
+        links = mirror.links(configuration)
+        if links or self.state['owners'].get(mirror.OWNER) or mirror.OWNER in self.state['pending']:
+            self.replace(mirror.OWNER, links, recovery=recovery)
+        indices = self._mirror_indices(devices)
+        mirror.install(configuration, indices)
+        self.mirror_devices, self.mirror_indices = devices, indices
+
+    def replace_mirror(self, configuration, *, recovery=False):
+        previous = self.state.get('mirror', {})
+        self.state['mirror-pending'] = True
+        self.save()
+        try:
+            self.apply_mirror(configuration, recovery=recovery)
+            self.state['mirror'] = configuration
+            self.state.pop('mirror-pending')
+            self.save()
+        except Exception as error:
+            self.state['mirror'] = previous
+            self.state['mirror-pending'] = True
+            try:
+                self.apply_mirror(previous, recovery=True)
+                self.state.pop('mirror-pending')
+                self.save()
+            except Exception as restore_error:
+                raise RecoveryError(f'Port mirroring failed ({error}); restoration failed ({restore_error})') from restore_error
+            raise RouterError(f'Port mirroring failed; prior policy restored: {error}') from error
+        return {}
+
+    def reconcile_mirror(self, names):
+        configuration = self.state.get('mirror', {})
+        if self.state.get('mirror-pending'):
+            self.apply_mirror(configuration, recovery=True)
+            self.state.pop('mirror-pending')
+            self.save()
+        elif self.mirror_devices and (names is None or self.mirror_devices.intersection(names)):
+            indices = self._mirror_indices(self.mirror_devices)
+            if indices != self.mirror_indices:
+                mirror.install(configuration, indices)
+                self.mirror_indices = indices
 
     def replace_qos(self, bindings):
         previous = self.state.get('qos', {})
@@ -327,6 +375,10 @@ class Manager:
             event = message.get('event', '')
             if event in ('RTM_NEWLINK', 'RTM_DELLINK'):
                 name = message.get_attr('IFLA_IFNAME')
+                if name in self.mirror_devices:
+                    names.add(name)
+                elif message['index'] in self.mirror_indices.values():
+                    names.update(dev for dev, index in self.mirror_indices.items() if index == message['index'])
                 if name in self.state.get('mpls', {}).get('interfaces', ()) or name in self.state.get('qos', {}):
                     names.add(name)
                 if event == 'RTM_DELLINK' and self.ra:
@@ -370,7 +422,7 @@ class Manager:
                     names.add(child)
                     queue.append(child)
 
-        affected = names & (self.claims.keys() | self.state.get('qos', {}).keys() | set(self.state.get('mpls', {}).get('interfaces', ())))
+        affected = names & (self.claims.keys() | self.mirror_devices | self.state.get('qos', {}).keys() | set(self.state.get('mpls', {}).get('interfaces', ())))
         if affected and log.isEnabledFor(logging.DEBUG):
             log.debug('Kernel notifications require drift check: %s', ', '.join(sorted(affected)))
 
@@ -981,7 +1033,7 @@ class Manager:
 
         if names is None:
             self.failures = {name: message for name, message in self.failures.items()
-                             if name in self.claims or name in ('DNS', 'MPLS', 'QoS')}
+                             if name in self.claims or name in ('DNS', 'MPLS', 'QoS', 'port-mirroring')}
 
         checked = set()
 
@@ -1055,6 +1107,12 @@ class Manager:
             self.failures.pop('QoS', None)
         except Exception as error:
             self.failures['QoS'] = str(error)
+
+        try:
+            self.reconcile_mirror(names)
+            self.failures.pop('port-mirroring', None)
+        except Exception as error:
+            self.failures['port-mirroring'] = str(error)
 
         for name, message in self.failures.items():
             if name != 'DNS' and previous_failures.get(name) != message:
