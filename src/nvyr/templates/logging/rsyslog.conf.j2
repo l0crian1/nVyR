@@ -2,7 +2,7 @@ global(workDirectory="/run/nvyr-logging")
 module(load="imuxsock" SysSock.RateLimit.Interval="0")
 module(load="imklog")
 template(name="nvyr" type="string" string="%timereported:::date-rfc3339% %syslogseverity-text% %programname%: %msg:::drop-last-lf%\n")
-template(name="nvyrfile" type="string" string="/var/log/nvyr/%$!nvyrpath%")
+template(name="nvyrfile" type="string" string="{{ logging_root }}/%$.nvyrpath%")
 $FileOwner root
 $FileGroup nvyr-access
 $FileCreateMode 0640
@@ -10,55 +10,46 @@ $DirOwner root
 $DirGroup nvyr-access
 $DirCreateMode 0750
 
-# Explicit firewall logging must not be discarded by the system threshold.
+{% if remotes %}
+{% include 'logging/remote.conf.j2' %}
+{% endif %}
+
+# Classify once. Both outputs see exactly the records accepted for this file.
 if $syslogfacility-text == "kern" and re_match($msg, "\\[(ipv[46]|inet|bridge)-") then {
-    action(type="omfile" file="{{ logging_root }}/firewall/default.log" template="nvyr")
-    stop
-}
-if $syslogfacility-text == "kern" then {
-    if $syslogseverity <= {{ logging_severity(configuration, 'kernel') }} then action(type="omfile" file="{{ logging_root }}/kernel.log" template="nvyr")
-    stop
-}
+    set $.source = "firewall";
+    set $.nvyrpath = "firewall/default.log";
+} else if $syslogfacility-text == "kern" then {
+    if $syslogseverity > {{ logging_severity(configuration, 'kernel') }} then stop
+    set $.source = "kernel";
 {% for service, identifiers in logging_services.items() if not service.startswith('dhcp') %}
-if ({{ logging_program_condition(identifiers) }}) then {
-    if $syslogseverity <= {{ logging_severity(configuration, service) }} then action(type="omfile" file="{{ logging_root }}/{{ service }}.log" template="nvyr")
-    stop
-}
+} else if ({{ logging_program_condition(identifiers) }}) then {
+    if $syslogseverity > {{ logging_severity(configuration, service) }} then stop
+    set $.source = "{{ service }}";
 {% endfor %}
-# Only hexadecimal instance identifiers enter dynamic paths, never message text.
-if (re_match($programname, "^nvyr-dns-([0-9a-f]+)\$")) then {
-    set $!nvyrpath = "dns-forwarding/" & re_extract($programname, "^nvyr-dns-([0-9a-f]+)\$", 0, 1, "") & ".log";
-    if $syslogseverity <= {{ logging_severity(configuration, 'dns-forwarding') }} then action(type="omfile" dynaFile="nvyrfile" template="nvyr")
-    stop
-}
+} else if re_match($programname, "^nvyr-dns-[0-9a-f]+\$") then {
+    if $syslogseverity > {{ logging_severity(configuration, 'dns-forwarding') }} then stop
+    set $.source = "dns-forwarding";
+    set $.nvyrpath = "dns-forwarding/" & re_extract($programname, "^nvyr-dns-([0-9a-f]+)", 0, 1, "") & ".log";
 {% for family, service in [(4, 'dhcp-server'), (6, 'dhcpv6-server')] %}
-if ($programname == "kea-dhcp{{ family }}" and re_match($msg, "nvyr-kea-{{ family }}-([0-9a-f]+)")) then {
-    set $!nvyrpath = "{{ service }}/" & re_extract($msg, "nvyr-kea-{{ family }}-([0-9a-f]+)", 0, 1, "") & ".log";
-    if $syslogseverity <= {{ logging_severity(configuration, service) }} then action(type="omfile" dynaFile="nvyrfile" template="nvyr")
-    stop
-}
-if (1 == 1 and re_match($programname, "nvyr-kea-{{ family }}-([0-9a-f]+)")) then {
-    set $!nvyrpath = "{{ service }}/" & re_extract($programname, "nvyr-kea-{{ family }}-([0-9a-f]+)", 0, 1, "") & ".log";
-    if $syslogseverity <= {{ logging_severity(configuration, service) }} then action(type="omfile" dynaFile="nvyrfile" template="nvyr")
-    stop
-}
+} else if ($programname == "kea-dhcp{{ family }}" and re_match($msg, "nvyr-kea-{{ family }}-[0-9a-f]+")) or re_match($programname, "nvyr-kea-{{ family }}-[0-9a-f]+") then {
+    if $syslogseverity > {{ logging_severity(configuration, service) }} then stop
+    set $.source = "{{ service }}";
+    set $.nvyrpath = "{{ service }}/" & re_extract($programname & " " & $msg, "nvyr-kea-{{ family }}-([0-9a-f]+)", 0, 1, "") & ".log";
 {% endfor %}
-if re_match($programname, "^nvyr-container-([0-9a-f]+)\$") then {
-    set $!nvyrpath = "containers/" & re_extract($programname, "nvyr-container-([0-9a-f]+)", 0, 1, "") & ".service.log";
-    action(type="omfile" dynaFile="nvyrfile" template="nvyr")
-    stop
-}
-if $programname == "systemd" and re_match($msg, "nvyr-container-([0-9a-f]+)\\.service") then {
-    set $!nvyrpath = "containers/" & re_extract($msg, "nvyr-container-([0-9a-f]+)", 0, 1, "") & ".service.log";
-    action(type="omfile" dynaFile="nvyrfile" template="nvyr")
-    stop
+} else if re_match($programname, "^nvyr-container-[0-9a-f]+\$") or ($programname == "systemd" and re_match($msg, "nvyr-container-[0-9a-f]+\\.service")) then {
+    set $.source = "container";
+    set $.nvyrpath = "containers/" & re_extract($programname & " " & $msg, "nvyr-container-([0-9a-f]+)", 0, 1, "") & ".service.log";
+} else if $syslogfacility-text == "auth" or $syslogfacility-text == "authpriv" then {
+    if $syslogseverity > {{ logging_severity(configuration, 'authentication') }} then stop
+    set $.source = "authentication";
+} else {
+    if $syslogseverity > {{ logging_severity(configuration, 'system') }} then stop
+    set $.source = "system";
 }
 
-if $syslogfacility-text == "auth" or $syslogfacility-text == "authpriv" then {
-    if $syslogseverity <= {{ logging_severity(configuration, 'authentication') }} then action(type="omfile" file="{{ logging_root }}/authentication.log" template="nvyr")
-    stop
-}
-if 1 == 1 then {
-    if $syslogseverity <= {{ logging_severity(configuration, 'system') }} then action(type="omfile" file="{{ logging_root }}/system.log" template="nvyr")
-    stop
-}
+if $.nvyrpath == "" then set $.nvyrpath = $.source & ".log";
+action(type="omfile" dynaFile="nvyrfile" template="nvyr")
+{% if remotes %}
+call nvyr_forward
+{% endif %}
+stop

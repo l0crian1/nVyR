@@ -1,0 +1,5 @@
+[Unit]
+Description=Watch for nVyR container log directory for UID %i
+
+[Path]
+PathExists=/var/lib/nvyr-workloads/%i/logs

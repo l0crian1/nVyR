@@ -1,0 +1,9 @@
+global(workDirectory="/var/lib/nvyr-log-reader-{{ uid }}")
+module(load="imfile")
+module(load="omuxsock")
+input(type="imfile" File="/var/lib/nvyr-workloads/{{ uid }}/logs/*.log" Tag="container:" Severity="info"
+      Facility="local0" addMetadata="on" freshStartTail="on" reopenOnTruncate="on" PersistStateInterval="100")
+set $.name = re_extract($!metadata!filename, "/([^/]+)\\.log\$", 0, 1, "");
+template(name="account_record" type="string" string="<%pri%>1 %timereported:::date-rfc3339% %hostname% container - - - {{ account }}/%$.name%: %msg:::drop-last-lf%")
+$OMUxSockSocket /run/nvyr-logging/container.sock
+*.* :omuxsock:;account_record

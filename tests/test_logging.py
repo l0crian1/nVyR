@@ -179,8 +179,8 @@ def test_rotation_and_service_thresholds_are_global():
                                            'rotation': {'size': '64m', 'count': '7'}}}}
     files = logging_formatters.render(configuration['system']['logging'])
     collector = files['rsyslog']
-    assert 'if $syslogseverity <= 7 then action(type="omfile" file="/var/log/nvyr/bgp.log"' in collector
-    assert 'if $syslogseverity <= 4 then action(type="omfile" file="/var/log/nvyr/ntp.log"' in collector
+    assert 'if $syslogseverity > 7 then stop\n    set $.source = "bgp"' in collector
+    assert 'if $syslogseverity > 4 then stop\n    set $.source = "ntp"' in collector
     rotation = files['logrotate']
     assert 'size 64M' in rotation and 'rotate 7' in rotation
     assert 'copytruncate' not in rotation
@@ -382,8 +382,8 @@ def test_failed_logging_apply_restores_previous_collector_configuration(monkeypa
     def reject(*args, **kwargs):
         raise RouterError('FRR reload failed')
 
-    prepared = logging_script.generate({'logging': desired['system']['logging'],
-                                        'previous': previous['system']['logging']}, None)
+    prepared = logging_script.generate(logging_script.get_config(SimpleNamespace(
+        effective=desired, previous_effective=previous)), None)
     monkeypatch.setattr(frr_reload.manager, 'apply', reject)
 
     with pytest.raises(RouterError, match='previous configuration restored'):
@@ -421,13 +421,50 @@ def test_logging_lifecycle_prepares_files_before_apply(monkeypatch, tmp_path):
     assert installed == [prepared['files']]
     assert contributions == [('logging', {'global': ['log syslog']}, tmp_path)]
     assert prepared == original
-    assert '$syslogseverity <= 7' in prepared['files']['rsyslog']
-    assert '$syslogseverity <= 4' in prepared['previous_files']['rsyslog']
+    assert '$syslogseverity > 7' in prepared['files']['rsyslog']
+    assert '$syslogseverity > 4' in prepared['previous_files']['rsyslog']
 
 
 def test_logging_rejects_empty_service_override():
     with pytest.raises(ValidationError, match='system logging service bgp: level is required'):
-        logging_script.verify({'logging': {'service': {'bgp': {}}}}, None)
+        logging_script.verify({'logging': {'options': {'service': {'bgp': {}}}}}, None)
+
+
+@pytest.mark.parametrize('remote, error', [
+    ({'source': ['firewall']}, 'address is required'),
+    ({'address': '192.0.2.1', 'tls': {'server-name': 'log.example'}}, 'require transport tls'),
+    ({'address': '192.0.2.1', 'transport': 'tls', 'tls': {'ca-certificate': '/no/log/ca'}}, 'PEM file'),
+])
+def test_remote_configuration_errors(remote, error):
+    with pytest.raises(ValidationError, match=error):
+        logging_script.verify({'logging': {'options': {'remote': {'CENTRAL': remote}}}}, None)
+
+
+def test_collector_defaults_and_selected_sources():
+    def render(**remote):
+        return logging_formatters.render({'remote': {'CENTRAL': {'address': '192.0.2.1', **remote}}},
+                                         namespaces=['BLUE'], accounts={'apps': {'uid': '60100'}})
+
+    everything = render()
+    assert 'port="514"' in everything['rsyslog'] and 'protocol="tcp"' in everything['rsyslog']
+    assert '/var/log/nvyr/firewall/svrf-424c5545-group-*.log' in everything['file_inputs']
+    assert list(everything['readers']) == [60100]
+    filtered = render(transport='tls', source=['bgp', 'ssh'])
+    assert not filtered['file_inputs'] and not filtered['readers']
+    assert 'port="6514"' in filtered['rsyslog']
+    assert 'StreamDriverPermittedPeers="192.0.2.1"' in filtered['rsyslog']
+    assert 'StreamDriver.CAFile="/etc/ssl/certs/ca-certificates.crt"' in filtered['rsyslog']
+
+
+def test_disabling_file_source_resets_only_its_cursor(tmp_path, monkeypatch):
+    monkeypatch.setattr(logging_runtime, 'STATE', tmp_path)
+    directory = tmp_path / 'remote-inputs'
+    directory.mkdir()
+    for name in ('firewall/group-TEST', 'conntrack'):
+        (directory / ('imfile-state:' + name.split('/')[-1])).write_text(
+            json.dumps({'filename': '/var/log/nvyr/' + name + '.log'}))
+    logging_runtime.forget_disabled_inputs(['/var/log/nvyr/firewall/group-*.log'])
+    assert [p.name for p in directory.iterdir()] == ['imfile-state:group-TEST']
 
 
 def test_logging_install_validates_before_replacing_files(monkeypatch, tmp_path):
@@ -470,7 +507,7 @@ def test_logging_install_avoids_restart_for_rotation_only_change(monkeypatch, tm
 
 
 def test_logging_reports_failed_restoration(monkeypatch, tmp_path):
-    prepared = logging_script.generate({'logging': {'level': 'debug'}, 'previous': {}}, None)
+    prepared = logging_script.generate({'logging': {'options': {'level': 'debug'}}, 'previous': {'options': {}}}, None)
     attempts = []
 
     def reject(files):

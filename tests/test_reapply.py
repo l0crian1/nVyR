@@ -70,6 +70,17 @@ def test_conntrack_watches_cover_all_interface_vrf_assignments():
     assert watched == expected
 
 
+def test_private_log_reader_stops_before_removing_its_account():
+    schema = Schema.bundled()
+    before = {'system': {'logging': {'remote': {'CENTRAL': {'address': '192.0.2.1'}}},
+                         'service-account': {'apps': {'uid': '60100'}}}}
+    after = deepcopy(before)
+    del after['system']['service-account']
+
+    plan = reapply.plan(Dependencies(schema), before, after)
+    assert plan.order({'service-account', 'logging'}, schema) == ['logging', 'service-account']
+
+
 def test_check_includes_reapplied_script_without_apply(controller, session, engine):
     initial(controller, session, engine)
     controller.execute('set interfaces dummy dum0 vrf BLUE', session)

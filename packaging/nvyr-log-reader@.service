@@ -1,0 +1,15 @@
+[Unit]
+Description=Forward nVyR container output for UID %i
+After=rsyslog.service
+PartOf=nvyr-log-reader@%i.path
+
+[Service]
+User=%i
+Group=%i
+StateDirectory=nvyr-log-reader-%i
+StateDirectoryMode=0700
+ExecStart=/usr/sbin/rsyslogd -n -iNONE -f /run/nvyr-logging/account-%i.conf
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX

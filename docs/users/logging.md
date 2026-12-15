@@ -1,4 +1,4 @@
-# Local logging
+# Logging
 
 For implementation and testing, see the [developer guide](../dev/logging.md).
 
@@ -35,6 +35,55 @@ firewall groups and containers; there are no per-group rotation overrides.
 Logs are stored under `/var/log/nvyr`. Rotated archives use numbered suffixes and
 compression; the newest archive remains uncompressed until the next rotation.
 Writers reopen their files without restarting routing daemons or containers.
+
+## Remote collectors
+
+One command sends all enabled sources to a collector over TCP port 514. Local
+files, rotation and the `show log` commands continue to work as usual.
+
+```text
+set system logging remote CENTRAL address 192.0.2.50
+```
+
+Each named collector can subscribe to a different set of sources. For example,
+send firewall packet logs, connection events and authentication messages to a
+second collector over TLS. Its certificate identifies it as `logs.example.net`.
+
+```text
+set system logging remote SECURITY address 192.0.2.60
+set system logging remote SECURITY transport tls
+set system logging remote SECURITY tls server-name logs.example.net
+set system logging remote SECURITY tls ca-certificate /config/certs/logging-ca.pem
+set system logging remote SECURITY source firewall
+set system logging remote SECURITY source conntrack
+set system logging remote SECURITY source authentication
+```
+
+The destination accepts IPv4, IPv6 or a hostname. TCP and UDP default to port
+514. TLS defaults to port 6514, trusts the system CA bundle and checks the
+collector identity against the configured address. Use `port` to override the
+destination port. Use `tls server-name` when the destination and certificate
+names differ. With an IP destination, use a collector certificate with a DNS
+name and set `tls server-name` to that name. The packaged TLS driver checks DNS
+names and does not match an IP-address Subject Alternative Name.
+
+`source` accepts every `system logging service` name plus `firewall`,
+`conntrack`, `container` and `task`. Selecting `firewall` includes named packet
+groups and NAT rule logs. Select `firewall-lists` for feed update messages.
+Forwarding respects the configured service thresholds. Enable packet logging,
+conntrack events or protocol debugging separately to produce those records.
+
+The collector receives RFC 5424 messages with the nVyR source in the MSGID
+field. File-backed messages include the group, service VRF, task or container
+identity as applicable. Container output retains Podman's stream designation.
+File-backed records use informational severity. Service messages retain their
+original severity.
+
+Forwarding starts with new records and remembers file positions across normal
+restarts. Each collector has its own bounded in-memory queue. A collector can
+be offline at commit time. A prolonged outage can fill its queue, and restarting
+rsyslog loses records still queued for transmission. UDP has no delivery
+acknowledgment.
 
 ## Connection events
 

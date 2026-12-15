@@ -84,6 +84,7 @@ class TemplateRenderer:
                            'logging_program_condition': logging_formatters.program_condition,
                            'logging_services': logging_formatters.SERVICES,
                            'logging_root': logging_formatters.ROOT,
+                           'rsyslog_string': logging_formatters.rsyslog_string,
                            'conntrack_filters': logging_formatters.conntrack_filters,
                            'container_attachment': container_formatters.attachment,
                            'container_dependencies': container_formatters.DEPENDENCY_DIRECTIVES,

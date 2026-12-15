@@ -5,6 +5,9 @@ independent loopback traffic; destructive log truncation is incompatible.
 """
 
 from pathlib import Path
+import socket
+import time
+from uuid import uuid4
 import pytest
 
 
@@ -17,6 +20,39 @@ from nvyr.helpers.process import cmd
 from smoketests.assertions import assert_in, assert_log_output
 from smoketests.logging_support import CONNTRACK_LOG, check_connection_events, connection_exchange
 from smoketests.support import wait_for
+
+
+def test_remote_syslog_routes_native_and_file_events(config):
+    """Receive BGP and a real named firewall event at a source-filtered collector."""
+    marker = uuid4().hex
+    name = 'TEST-' + marker[:8]
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as collector:
+        collector.bind(('127.0.0.1', 0))
+        prefix = f'set system logging remote {name}'
+        config.set(f'{prefix} address 127.0.0.1 transport udp port {collector.getsockname()[1]}')
+        config.set(f'{prefix} source bgp')
+        config.set(f'{prefix} source firewall')
+        config.commit()
+
+        cmd(['logger', '-t', 'sshd', '-p', 'auth.notice', marker])
+        cmd(['logger', '-t', 'bgpd', '-p', 'daemon.notice', marker])
+        cmd(['ping', '-c', '1', '-I', '127.0.0.213', '127.0.0.1'])
+        received = []
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            collector.settimeout(max(0.01, deadline - time.monotonic()))
+            try:
+                received.append(collector.recv(65535).decode())
+            except TimeoutError:
+                break
+            bgp = [line for line in received if ' bgpd - bgp - ' in line and marker in line]
+            packets = [line for line in received if 'group-SMOKELOG4:' in line and 'SRC=127.0.0.213 ' in line]
+            if bgp and packets:
+                break
+        assert len([line for line in received if marker in line]) == 1, received
+        assert any(' bgpd - bgp - ' in line and marker in line for line in received), received
+        assert any('group-SMOKELOG4:' in line and 'SRC=127.0.0.213 ' in line for line in received), received
+        assert_log_output('bgp', expected=(marker,))
 
 
 def test_global_rotation_and_service_override(config):

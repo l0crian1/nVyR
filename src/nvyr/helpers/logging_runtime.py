@@ -2,6 +2,7 @@
 
 import argparse
 import errno
+from fnmatch import fnmatchcase
 import json
 import logging
 from logging.handlers import SysLogHandler
@@ -119,6 +120,8 @@ def _write(path, contents):
 def install(files, *, activate=True):
     """Validate collector configuration before replacing active routing files."""
     _directories()
+    if files['file_inputs']:
+        (STATE / 'remote-inputs').mkdir(mode=0o700, parents=True, exist_ok=True)
     candidate = RUNTIME / 'rsyslog.check.conf'
     _write(candidate, files['rsyslog'])
     cmd(['rsyslogd', '-N1', '-f', str(candidate)])
@@ -130,6 +133,41 @@ def install(files, *, activate=True):
 
     if activate:
         cmd(['systemctl', 'restart' if collector_changed else 'start', 'rsyslog.service'])
+        if collector_changed:
+            forget_disabled_inputs(files['file_inputs'])
+        install_account_readers(files['readers'])
+
+
+def forget_disabled_inputs(patterns):
+    """A source explicitly removed by the operator starts fresh when re-enabled."""
+    for path in (STATE / 'remote-inputs').glob('imfile-state:*'):
+        # Active inputs may atomically replace a cursor while rsyslog writes it.
+        try:
+            filename = json.loads(path.read_text()).get('filename')
+        except (FileNotFoundError, ValueError):
+            continue
+        if filename and not any(fnmatchcase(filename, pattern) for pattern in patterns):
+            path.unlink(missing_ok=True)
+
+
+def install_account_readers(readers):
+    """Read private Podman logs with their owner's permissions."""
+    for path in RUNTIME.glob('account-*.conf'):
+        uid = int(path.stem.removeprefix('account-'))
+        if uid not in readers:
+            cmd(['systemctl', 'stop', f'nvyr-log-reader@{uid}.path', f'nvyr-log-reader@{uid}.service'])
+            cmd(['systemctl', 'clean', '--what=state', f'nvyr-log-reader@{uid}.service'])
+            path.unlink()
+
+    for uid, contents in readers.items():
+        from nvyr.helpers.template import write
+        path = RUNTIME / f'account-{uid}.conf'
+        changed = path.exists() and path.read_text() != contents
+        if changed or not path.exists():
+            write(path, contents, mode=0o644)
+        if changed:
+            cmd(['systemctl', 'try-restart', f'nvyr-log-reader@{uid}.service'])
+        cmd(['systemctl', 'start', f'nvyr-log-reader@{uid}.path'])
 
 
 def prepare_groups(configuration, state=STATE, *, namespace=None):

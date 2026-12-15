@@ -9,6 +9,19 @@ Kea includes a family/VRF marker, Python daemons retain their native severity,
 and FRR uses its syslog target through the shared reload manager. The journal
 forwards service output and is limited to 32 MiB of volatile storage.
 
+The main rsyslog rules classify each message once, write its local file, and
+pass it to the selected remote actions. Dedicated imfile inputs follow files
+written directly by ulogd, Podman and the task runner. Their ruleset forwards
+only. Container service files already written by rsyslog are excluded from
+that path. Each omfwd action has a separate 10,000-record memory queue.
+TCP uses newline framing and TLS uses octet counting.
+
+File cursors live under `/var/lib/nvyr/logging/remote-inputs`. Private Podman
+logs are read by `nvyr-log-reader@<uid>.service` under the service account's
+UID and forwarded to the main ruleset through a local datagram socket. Its
+path unit starts the reader when the account's log directory exists. Its own
+state directory holds that account's file positions.
+
 Each NFLOG group has a dedicated ulogd subscription. Firewall application waits
 for the kernel to report the subscription before installing consuming rules.
 Removed collectors are stopped after successful firewall replacement, and

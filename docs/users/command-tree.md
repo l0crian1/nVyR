@@ -19896,6 +19896,16 @@ set
 │   ├── host-name <hostname>
 │   ├── logging
 │   │   ├── level <emerg|alert|crit|err|warn|notice|info|debug>
+│   │   ├── remote <name>
+│   │   │   ├── address <address>
+│   │   │   ├── port <1-65535>
+│   │   │   ├── source <system|kernel|authentication|firewall-lists|configd|netlinkd|bgp|static|
+│   │   │   │           zebra|ospf|rip|ripng|isis|openfabric|dhcp-server|dhcpv6-server|ntp|lldp|
+│   │   │   │           dns-forwarding|ssh|firewall|conntrack|container|task>
+│   │   │   ├── tls
+│   │   │   │   ├── ca-certificate <path>
+│   │   │   │   └── server-name <hostname>
+│   │   │   └── transport <udp|tcp|tls>
 │   │   ├── rotation
 │   │   │   ├── count <1-1000>
 │   │   │   └── size <size>

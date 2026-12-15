@@ -67,12 +67,39 @@ def program_condition(identifiers):
     return ' or '.join('$programname == ' + json.dumps(name) for name in identifiers)
 
 
-def render(options):
-    """Use the same native templates for configured and early-boot collectors."""
-    from nvyr.helpers import template
+def rsyslog_string(value):
+    return json.dumps(value, ensure_ascii=False).replace('$', r'\$')
 
-    variables = {'configuration': options}
+
+def render(options, *, accounts=None, namespaces=()):
+    """Use the same native templates for configured and early-boot collectors."""
+    from nvyr.helpers import service_vrf, template
+
+    remotes = options.get('remote', {})
+    sources = ('firewall', 'conntrack', 'container', 'task')
+    selected = {source for source in sources
+                if any(source in remote.get('source', sources) for remote in remotes.values())}
+    paths = [('firewall', 'firewall/group-*.log'), ('conntrack', 'conntrack.log'),
+             ('container', 'containers/*.log'), ('task', 'tasks/nvyr-task-*.log')]
+    prefixes = []
+    for namespace in sorted(namespaces):
+        prefix = f'svrf-{service_vrf.identifier(namespace)}-'
+        prefixes.append((namespace, prefix))
+        paths.extend([('firewall', f'firewall/{prefix}group-*.log'),
+                      ('conntrack', f'firewall/{prefix}conntrack.log')])
+
+    readers = {}
+    if 'container' in selected:
+        for account, attributes in (accounts or {}).items():
+            uid = int(attributes['uid'])
+            readers[uid] = template.render('logging/account-reader.conf.j2', {'account': account, 'uid': uid})
+
+    file_inputs = [(source, f'{ROOT}/{path}') for source, path in paths if source in selected]
+    variables = {'configuration': options, 'remotes': remotes, 'readers': readers,
+                 'file_inputs': file_inputs, 'namespace_prefixes': prefixes}
     return {
+        'readers': readers,
+        'file_inputs': [path for _, path in file_inputs],
         'rsyslog': template.render('logging/rsyslog.conf.j2', variables),
         'logrotate': template.render('logging/logrotate.conf.j2', variables),
     }

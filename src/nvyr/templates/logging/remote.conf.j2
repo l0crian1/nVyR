@@ -1,0 +1,49 @@
+template(name="nvyr_remote" type="string" string="<%pri%>1 %timereported:::date-rfc3339% %hostname% %programname% - %$.source% - %$.detail%%msg:::drop-last-lf%")
+ruleset(name="nvyr_forward") {
+{% for name, destination in remotes.items() %}
+{% if destination.get('source') %}
+    if $.source == {{ destination['source'] | list | tojson }} then {
+{% endif %}
+    action(type="omfwd" name="forward_{{ name }}" template="nvyr_remote"
+           target="{{ destination.address }}" port="{{ destination.get('port', 6514 if destination.get('transport') == 'tls' else 514) }}"
+           protocol="{{ 'udp' if destination.get('transport') == 'udp' else 'tcp' }}"
+{% if destination.get('transport') == 'tls' %}
+           StreamDriver="gtls" StreamDriverMode="1" StreamDriverAuthMode="x509/name"
+           TCP_Framing="octet-counted" StreamDriver.PrioritizeSAN="on" StreamDriver.PermitExpiredCerts="off"
+           StreamDriverPermittedPeers="{{ destination.get('tls', {}).get('server-name', destination.address) }}"
+           StreamDriver.CAFile={{ rsyslog_string(destination.get('tls', {}).get('ca-certificate', '/etc/ssl/certs/ca-certificates.crt')) }}
+{% endif %}
+           queue.type="LinkedList" queue.size="10000" queue.timeoutEnqueue="0"
+           action.resumeRetryCount="-1")
+{% if destination.get('source') %}
+    }
+{% endif %}
+{% endfor %}
+}
+{% if file_inputs %}
+module(load="imfile" statefile.directory="/var/lib/nvyr/logging/remote-inputs")
+ruleset(name="nvyr_file") {
+    set $.source = $programname;
+    set $.file = re_extract($!metadata!filename, "/([^/]+)\\.log\$", 0, 1, "");
+    if $.source == "container" and re_match($.file, "\\.service\$") then stop
+    set $.detail = $.file & ": ";
+{% for namespace, prefix in namespace_prefixes %}
+    if $.file startswith "{{ prefix }}" then set $.detail = "service-vrf {{ namespace }} " & substring($.file, {{ prefix|length }}, strlen($.file)) & ": ";
+{% endfor %}
+    call nvyr_forward
+    stop
+}
+{% for source, path in file_inputs %}
+input(type="imfile" File="{{ path }}" Tag="{{ source }}:" Facility="local0" Severity="info"
+      Ruleset="nvyr_file" addMetadata="on" freshStartTail="on" PersistStateInterval="100")
+{% endfor %}
+{% endif %}
+{% if readers %}
+ruleset(name="nvyr_account_output") {
+    set $.source = "container";
+    call nvyr_forward
+    stop
+}
+input(type="imuxsock" Socket="/run/nvyr-logging/container.sock" Ruleset="nvyr_account_output"
+      UseSpecialParser="off" RateLimit.Interval="0")
+{% endif %}
