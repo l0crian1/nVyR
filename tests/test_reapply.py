@@ -60,6 +60,7 @@ def test_conntrack_watches_cover_all_interface_vrf_assignments():
     schema = Schema.bundled()
     watched = schema.ownership.before_watches['vrf_conntrack']
     expected = {('vrf', 'name', '*', 'table'), ('container', 'network', '*', 'vrf')}
+    expected.update(('protocols', 'vrrp', 'group', '*', field) for field in ('interface', 'virtual-mac', 'disable'))
     for kind, node in schema.root['children']['interfaces']['children'].items():
         fields = node['children']
         if 'vrf' in fields:

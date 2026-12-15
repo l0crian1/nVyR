@@ -14,7 +14,7 @@ vrrp_instance {{ name }} {
     promote_secondaries
 {% endif -%}
 {% if 'virtual-mac' in group -%}
-    use_vmac
+    use_vmac {{ vrrp.vmac_name(name) }}
 {% if 'unicast' in group -%}
     vmac_xmit_base
 {% endif -%}

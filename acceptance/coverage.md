@@ -28,7 +28,9 @@ IPv4 addresses and virtual-network traffic checks still run without a cable.
   rate-limited ERSPAN session sharing a source with an unrestricted session.
 - Acceptance checks VRRP election and the virtual address after boot. The VRRP
   smoketest exercises reload and removal. The functional test routes client
-  traffic through both gateways during IPv4 and IPv6 failover and recovery.
+  IPv4 and IPv6 client traffic through both gateways during failover and
+  recovery. It checks the virtual MAC interface's VRF conntrack zone and drops
+  invalid replies, so a zone mismatch is visible even on a fresh installation.
 - The image tests check that factory configuration leaves SSH disabled.
   Installed SSH tests cover explicit enablement, login and listener removal.
 

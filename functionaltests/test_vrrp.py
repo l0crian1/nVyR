@@ -6,8 +6,8 @@ import os
 import subprocess
 
 from nvyr.helpers import vrrp
-from nvyr.helpers.process import cmd, run
-from smoketests.assertions import assert_config_names_unused
+from nvyr.helpers.process import cmd, rc_cmd, run
+from smoketests.assertions import assert_config_names_unused, assert_vrf_conntrack_zone
 from smoketests.support import wait_for
 
 
@@ -36,6 +36,11 @@ def test_synchronized_gateway_forwarding_and_recovery(config, tmp_path):
         stack.callback(restore)
         config.set('set vrf name VRRPLAB table 43871')
         config.set('set interfaces dummy dum871 description "Tracked uplink"')
+        for family, server in [('ipv4', '198.18.172.10'), ('ipv6', '2001:db8:172::10')]:
+            rules = original.get('firewall', {}).get(family, {}).get('forward', {}).get('filter', {}).get('rule', {})
+            assert '43871' not in rules, f'IPv{family[-1]} forward rule 43871 is already in use'
+            config.set(f'set firewall {family} forward filter rule 43871 action drop source-address {server} '
+                       'connection state invalid')
         for bridge, _, v4, v6 in SEGMENTS:
             config.set(f'set interfaces bridge {bridge} vrf VRRPLAB address {v4}.1/24 address {v6}::1/64')
         config.commit()
@@ -120,13 +125,15 @@ def test_synchronized_gateway_forwarding_and_recovery(config, tmp_path):
                            and records[name]['effective_priority'] == priority for name in ('GW871', 'GW872', 'GW60', 'GW61'))
             return wait_for(vrrp.snapshot, ready, timeout=20, description=f'All virtual routers in state {state}')
 
-        def traffic():
+        def traffic(phase):
             for destination in ('198.18.172.10', '2001:db8:172::10'):
-                wait_for(lambda: run(['ip', 'netns', 'exec', 'vrrp-client', 'ping', '-n', '-c1', '-W1', destination]),
-                         lambda rc: rc == 0, timeout=10, description=f'Client reaching {destination}')
+                probe = ['ip', 'netns', 'exec', 'vrrp-client', 'ping', '-n', '-c1', '-W1', destination]
+                wait_for(lambda: rc_cmd(probe), lambda result: result[0] == 0, timeout=10,
+                         description=f'Client reaching {destination} during {phase}')
 
         election(2, 150)
-        traffic()
+        assert_vrf_conntrack_zone('VRRPLAB', 'br871', 'br872', vrrp.vmac_name('GW60'))
+        traffic('initial election')
         assert 'VRRPLAB' in cmd(['vrrp.nvyr.op', 'show', '--group', 'GW871'])
         assert 'GW6' in cmd(['vrrp.nvyr.op', 'show', '--sync-group', 'GWS'])
 
@@ -142,7 +149,7 @@ def test_synchronized_gateway_forwarding_and_recovery(config, tmp_path):
         config.set('set interfaces dummy dum871 disable')
         config.commit()
         election(1, 85)
-        traffic()
+        traffic('failover to peer')
         assert '198.18.171.2' in cmd(['vrrp.nvyr.op', 'show', '--group', 'GW871'])
         addresses = json.loads(cmd(['ip', '-n', 'vrrp-peer', '-j', 'addr', 'show', 'dev', 'wan']))[0]['addr_info']
         assert any(addr['local'] == '198.18.172.254' for addr in addresses)
@@ -150,4 +157,4 @@ def test_synchronized_gateway_forwarding_and_recovery(config, tmp_path):
         config.delete('delete interfaces dummy dum871 disable')
         config.commit()
         election(2, 150)
-        traffic()
+        traffic('failback to nVyR')

@@ -36,6 +36,8 @@ set protocols vrrp sync-group OFFICE-PAIR track interface eth2 decrement 60
 
 Configure both peers to prefer the same router for every member of a sync-group. Place weighted tracking on the sync-group so the same decrement applies to every member.
 
+With `virtual-mac`, Keepalived creates a separate Linux interface for the group. In this example it is `vrrp-OFFICE6`. Group names longer than ten characters use a shortened, hash-based interface name. The virtual interface shares its parent’s network VRF and conntrack zone, so stateful firewall rules can track both directions of a connection through the gateway.
+
 ## Unicast peers
 
 Where the LAN cannot carry VRRP multicast, configure the other router as an explicit peer. Reverse the addresses on router B.

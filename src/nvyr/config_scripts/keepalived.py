@@ -15,6 +15,7 @@ def get_config(context):
 def verify(configuration, context):
     groups = configuration.get('group', {})
     links = dict(interfaces.configured(context.effective))
+    device_names = set(links) | set(lookup(context.effective, ('vrf', 'name'), {}))
     elections = set()
     virtual_addresses = set()
     memberships = {}
@@ -42,6 +43,13 @@ def verify(configuration, context):
         # A working election needs a link, an identifier and at least one VIP.
         if not interface or 'vrid' not in settings or not addresses:
             raise ValidationError(f'{where}: interface, vrid and address are required')
+
+        if 'virtual-mac' in settings:
+            device = vrrp.vmac_name(name)
+            # Each virtual MAC needs its own link and conntrack entry in the host namespace.
+            if device in device_names:
+                raise ValidationError(f'{where}: virtual MAC interface name {device} is already in use')
+            device_names.add(device)
 
         sync = memberships.get(name, {})
         tracked = vrrp.tracking(settings)

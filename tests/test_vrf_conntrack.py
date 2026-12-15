@@ -62,6 +62,22 @@ def test_members_and_shared_map(tmp_path):
     assert not prepared.path.exists()
 
 
+def test_vrrp_virtual_macs_follow_the_parent_zone(tmp_path):
+    config = configuration()
+    groups = {
+        'LAN': {'interface': 'eth1', 'vrid': '51', 'virtual-mac': {}},
+        'VLAN': {'interface': 'eth1.10', 'vrid': '51', 'virtual-mac': {}},
+        'GLOBAL': {'interface': 'eth1.20', 'virtual-mac': {}},
+        'DISABLED': {'interface': 'eth1', 'virtual-mac': {}, 'disable': {}},
+        'PHYSICAL': {'interface': 'eth1'},
+    }
+    config['protocols'] = {'vrrp': {'group': groups}}
+    mapped = vrf_conntrack.members(gathered(config, tmp_path))
+    assert {name: zone for name, zone in mapped.items() if name.startswith('vrrp-')} == {
+        'vrrp-LAN': 'BLUE', 'vrrp-VLAN': 'RED',
+    }
+
+
 def test_allocations_survive_restart_add_remove_and_table_changes(tmp_path, boot_id):
     """A different identity cannot inherit old connections, including after apply failure."""
     original = configuration()

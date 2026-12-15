@@ -1,7 +1,7 @@
 """Automatic conntrack isolation for every configured routing domain."""
 
 from nvyr.errors import ValidationError
-from nvyr.helpers import nftables, vrf_conntrack
+from nvyr.helpers import nftables, vrf_conntrack, vrrp
 from nvyr.helpers.template import render
 from nvyr.tree import lookup
 
@@ -14,6 +14,7 @@ def get_config(context):
         'vrfs': lookup(context.effective, ('vrf', 'name'), {}),
         'interfaces': lookup(context.effective, ('interfaces',), {}),
         'networks': lookup(context.effective, ('container', 'network'), {}),
+        'vrrp_groups': lookup(context.effective, ('protocols', 'vrrp', 'group'), {}),
         'path': path, 'boot': boot, 'ledger': ledger,
     }
 
@@ -54,7 +55,12 @@ def verify(configuration, context):
 
 
 def members(configuration):
-    return vrf_conntrack.members(configuration['vrfs'], configuration['interfaces'], configuration['networks'])
+    devices = vrf_conntrack.members(configuration['vrfs'], configuration['interfaces'], configuration['networks'])
+    for name, group in configuration['vrrp_groups'].items():
+        vrf = devices.get(group.get('interface'))
+        if vrf and 'virtual-mac' in group and 'disable' not in group:
+            devices[vrrp.vmac_name(name)] = vrf
+    return devices
 
 
 def generate(configuration, context):

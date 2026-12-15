@@ -6,6 +6,7 @@ import pytest
 
 from nvyr.config_scripts import keepalived
 from nvyr.errors import ValidationError
+from nvyr.helpers import vrrp
 
 
 def group(**options):
@@ -59,5 +60,14 @@ def test_standalone_settings_and_scope():
     context.effective = {}
     keepalived.verify(settings, context)
     rendered = keepalived.generate(settings, context)
-    for directive in ('use_vmac', 'vmac_xmit_base', 'nopreempt', 'unicast_src_ip 192.0.2.1', 'version 2'):
+    for directive in ('use_vmac vrrp-LAN', 'vmac_xmit_base', 'nopreempt', 'unicast_src_ip 192.0.2.1', 'version 2'):
         assert directive in rendered
+
+
+def test_long_virtual_mac_names_and_device_collision():
+    name = 'core-anycast-gateway'
+    device = vrrp.vmac_name(name)
+    assert len(device) <= 15 and device != vrrp.vmac_name(name + '2')
+    context = SimpleNamespace(effective={'vrf': {'name': {device: {'table': '100'}}}})
+    with pytest.raises(ValidationError, match=device):
+        keepalived.verify({'group': {name: group(**{'virtual-mac': {}})}}, context)

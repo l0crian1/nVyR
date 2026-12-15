@@ -24,6 +24,9 @@ vrf:
     - interfaces geneve * vrf
     - interfaces wireguard * vrf
     - container network * vrf
+    - protocols vrrp group * interface
+    - protocols vrrp group * virtual-mac
+    - protocols vrrp group * disable
   children: # vrf
 
     bind-to-all:

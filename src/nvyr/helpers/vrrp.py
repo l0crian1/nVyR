@@ -1,5 +1,6 @@
 """Keepalived configuration formatting, service control and live election state."""
 
+from hashlib import blake2s
 from ipaddress import ip_interface
 import json
 from pathlib import Path
@@ -10,6 +11,12 @@ from nvyr.helpers.process import cmd, run
 
 ROOT = Path('/run/nvyr-keepalived')
 UNIT = 'nvyr-keepalived.service'
+
+
+def vmac_name(group):
+    """Keep one Linux interface name per election, even when two links reuse a VRID."""
+    suffix = group if len(group) <= 10 else blake2s(group.encode(), digest_size=5).hexdigest()
+    return 'vrrp-' + suffix
 
 
 def tracking(settings):
