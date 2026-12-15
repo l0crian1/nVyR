@@ -7,7 +7,6 @@ logging:
     priority: 1
     watch-before:
     - system service-account * uid
-    watch:
     - service-vrf name *
   children:
 

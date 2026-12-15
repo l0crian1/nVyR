@@ -19,8 +19,9 @@ TCP uses newline framing and TLS uses octet counting.
 File cursors live under `/var/lib/nvyr/logging/remote-inputs`. Private Podman
 logs are read by `nvyr-log-reader@<uid>.service` under the service account's
 UID and forwarded to the main ruleset through a local datagram socket. Its
-path unit starts the reader when the account's log directory exists. Its own
-state directory holds that account's file positions.
+path unit starts the reader when the account's user-manager socket appears at
+`/run/user/<uid>/bus`. Workload log directories can survive account removal
+and reboot. The reader's state directory holds that account's file positions.
 
 Each NFLOG group has a dedicated ulogd subscription. Firewall application waits
 for the kernel to report the subscription before installing consuming rules.

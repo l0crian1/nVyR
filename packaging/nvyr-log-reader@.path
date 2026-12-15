@@ -1,5 +1,5 @@
 [Unit]
-Description=Watch for nVyR container log directory for UID %i
+Description=Start the nVyR container log reader when UID %i's user manager is ready
 
 [Path]
-PathExists=/var/lib/nvyr-workloads/%i/logs
+PathExists=/run/user/%i/bus

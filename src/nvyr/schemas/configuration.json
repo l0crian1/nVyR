@@ -284748,9 +284748,7 @@
             "name": "logging",
             "priority": 1,
             "watch-before": [
-              "system service-account * uid"
-            ],
-            "watch": [
+              "system service-account * uid",
               "service-vrf name *"
             ]
           },
