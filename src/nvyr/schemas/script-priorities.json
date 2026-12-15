@@ -425,6 +425,13 @@
     ]
   },
   {
+    "script": "keepalived",
+    "priority": 76,
+    "paths": [
+      "protocols vrrp"
+    ]
+  },
+  {
     "script": "port-mirroring",
     "priority": 80,
     "paths": [

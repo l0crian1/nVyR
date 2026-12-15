@@ -9,6 +9,11 @@ if [ "$1" = configure ]; then
     fi
     grep -q '^zebra_options=".*-f /usr/share/nvyr/frr/zebra.conf' /etc/frr/daemons
 
+    # Package installations on an existing router should use the same VRRP owner as the image.
+    if grep -qx 'vrrpd=yes' /etc/frr/daemons; then
+        sed -i 's/^vrrpd=yes$/vrrpd=no/' /etc/frr/daemons
+    fi
+
     for group in nvyr-access nvyr-users nvyr-dev-admin nvyr-sys-admin nvyr-net-admin nvyr-read-only; do
         if ! getent group "$group" >/dev/null; then
             addgroup --system "$group"
@@ -33,7 +38,7 @@ if [ "$1" = configure ]; then
         systemctl mask --now chrony.service
         # DNS forwarding uses independently configured per-VRF instances.
         systemctl mask --now unbound.service
-        systemctl mask --now lldpd.service
+        systemctl mask --now lldpd.service keepalived.service
         systemctl mask chronyd.service systemd-timesyncd.service
         udevadm control --reload || true
 

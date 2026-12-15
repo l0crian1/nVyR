@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from nvyr.config_scripts import (
+    keepalived,
     container, firewall, interface_ethernet, interface_dummy, interface_virtual_ethernet, interface_wireguard,
     interface_tunnel, interface_ipsec, interface_vti, interface_input, qos, port_mirroring, vpn_ipsec, system_service_account,
     interface_bridge, interface_bridge_ports, interface_geneve, interface_vxlan, interface_bond, interface_loopback, interface_macsec, interface_macvlan, protocols_static, protocols_bgp, policy, policy_pbr, logging,
@@ -65,6 +66,7 @@ def test_bundled_owners_use_scripts_directly_without_lifecycle_recording():
         'isis': protocols_isis,
         'babel': protocols_babel,
         'bfd': protocols_bfd,
+        'keepalived': keepalived,
         'openfabric': protocols_openfabric,
         'mpls': protocols_mpls,
         'ldp': protocols_ldp,

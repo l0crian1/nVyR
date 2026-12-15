@@ -112,6 +112,7 @@ def missing_leaves(schema, hook, explicit, owner, state_directory):
 def registry(schema):
     """Bind every schema owner to its trusted configuration script."""
     from nvyr.config_scripts import (
+        keepalived,
         container, firewall, logging, interface_ethernet, interface_dummy, interface_virtual_ethernet, interface_wireguard,
         interface_tunnel, interface_ipsec, interface_vti, vpn_ipsec, interface_input, qos, port_mirroring,
         interface_bridge, interface_bridge_ports, interface_geneve, interface_vxlan, interface_bond, interface_loopback, interface_macsec, interface_macvlan, protocols_static, protocols_bgp, protocols_ospf, protocols_ospfv3, protocols_rip, protocols_isis, protocols_babel, protocols_bfd, protocols_openfabric, policy, policy_pbr,
@@ -168,6 +169,7 @@ def registry(schema):
         'ripng': protocols_rip,
         'babel': protocols_babel,
         'bfd': protocols_bfd,
+        'keepalived': keepalived,
         'openfabric': protocols_openfabric,
         'policy': policy,
         'pbr': policy_pbr,

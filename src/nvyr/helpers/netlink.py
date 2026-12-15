@@ -864,10 +864,12 @@ def normalize(links, types=None):
 class Kernel:
     def __init__(self):
         from pyroute2 import IPRoute
+        from nvyr.helpers import address_netlink
 
         # Strict dumps let Linux filter by ifindex instead of pyroute2 filtering
         # a host-wide dump in Python. Debian's supported kernels provide this.
         self.ipr = IPRoute(ext_ack=True, strict_check=True)
+        address_netlink.register(self.ipr)
         self._links = self._addresses = self._routes = None
         self._expected = {}
         self._address_dirty = False
@@ -1111,6 +1113,7 @@ class Kernel:
             prefix = str(ipaddress.ip_interface(f"{value}/{addr['prefixlen']}"))
             cache = addr.get_attr('IFA_CACHEINFO') or {}
             result[prefix] = {'scope': addr['scope'], 'flags': addr.get_attr('IFA_FLAGS') or addr['flags'],
+                              'protocol': addr.get_attr('IFA_PROTO'),
                               'preferred_lft': cache.get('ifa_preferred', 0xffffffff),
                               'valid_lft': cache.get('ifa_valid', 0xffffffff)}
 
@@ -1146,6 +1149,10 @@ class Kernel:
             keep_dynamic = (is_ipv6 and dynamic and 'autoconf' in ipv6 and not disabled
                             and prefix not in previous6
                             and (not temporary or ipv6.get('temporary-addresses', 'disable') != 'disable'))
+            # Elections install and withdraw VIPs independently of interface configuration.
+            if state.get('protocol') == 18:  # keepalived in rt_addrprotos.d
+                continue
+
             if prefix not in desired and not keep_local and not keep_dynamic:
                 value = ipaddress.ip_interface(prefix)
 

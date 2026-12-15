@@ -27,7 +27,7 @@ from nvyr.helpers import logging_formatters
 from nvyr.helpers.validators import container_memory_bytes
 from nvyr.helpers import policy_formatters
 from nvyr.helpers import bgp_formatters, bgp_parameters, bgp_peer
-from nvyr.helpers import frr_bfd, frr_pbr, frr_static
+from nvyr.helpers import frr_bfd, frr_pbr, frr_static, vrrp
 from nvyr.helpers import ospf_formatters
 from nvyr.render import json_text
 from nvyr.storage import sync_directory
@@ -76,6 +76,7 @@ class TemplateRenderer:
                            'cgnat_map_name': cgnat.map_name,
                            'cgnat_elements': cgnat.elements,
                            'nft_cgnat_rule': nft.nft_cgnat_rule,
+                           'vrrp': vrrp,
                            'lldp_quote': quote_token,
                            'ipsec_quote': quote_token,
                            'ipsec_secret': ipsec_secret,

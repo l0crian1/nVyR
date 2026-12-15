@@ -27259,6 +27259,86 @@
             }
           }
         },
+        "vrrp": {
+          "kind": "node",
+          "description": "Virtual router state and election priorities",
+          "command": {
+            "argv": [
+              "vrrp.nvyr.op",
+              "show"
+            ]
+          },
+          "children": {
+            "group": {
+              "kind": "leaf_node",
+              "description": "Inspect a VRRP group",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "name": "VRRP group name"
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "protocols vrrp group"
+                  }
+                }
+              ],
+              "command": {
+                "argv": [
+                  "vrrp.nvyr.op",
+                  "show",
+                  "--group",
+                  "@4"
+                ]
+              }
+            },
+            "sync-group": {
+              "kind": "leaf_node",
+              "description": "Inspect a VRRP sync-group",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "name": "VRRP group name"
+              },
+              "suggestors": [
+                {
+                  "name": "config-path",
+                  "args": {
+                    "path": "protocols vrrp sync-group"
+                  }
+                }
+              ],
+              "command": {
+                "argv": [
+                  "vrrp.nvyr.op",
+                  "show",
+                  "--sync-group",
+                  "@4"
+                ]
+              }
+            }
+          }
+        },
         "dhcp-server": {
           "kind": "node",
           "description": "DHCPv4 leases, pools and listeners",

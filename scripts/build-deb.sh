@@ -170,6 +170,8 @@ install -m 0644 "$repository/packaging/nvyr-ssh@.service" "$stage/usr/lib/system
 install -m 0644 "$repository/packaging/nvyr-ntp.service" "$stage/usr/lib/systemd/system/nvyr-ntp.service"
 install -m 0644 "$repository/packaging/nvyr-macsec@.service" "$stage/usr/lib/systemd/system/nvyr-macsec@.service"
 install -m 0644 "$repository/packaging/nvyr-lldp.service" "$stage/usr/lib/systemd/system/nvyr-lldp.service"
+install -m 0644 "$repository/packaging/nvyr-keepalived.service" "$stage/usr/lib/systemd/system/nvyr-keepalived.service"
+install -Dm 0644 "$repository/packaging/keepalived-addrproto.conf" "$stage/usr/share/iproute2/rt_addrprotos.d/keepalived.conf"
 install -m 0644 "$repository/packaging/nvyr-ipsec.service" "$stage/usr/lib/systemd/system/nvyr-ipsec.service"
 install -D -m 0644 "$repository/packaging/nvyr-ipsec.conf" "$stage/etc/strongswan.d/nvyr-ipsec.conf"
 for unit in nvyr-dns@.service nvyr-dns-refresh.service nvyr-dns-refresh.timer; do

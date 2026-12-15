@@ -1,0 +1,7 @@
+{% if tracked -%}
+    track_interface {
+{% for interface, options in tracked.items() %}
+        {{ interface }}{% if 'decrement' in options %} weight -{{ options.decrement }}{% endif %}
+{% endfor %}
+    }
+{% endif -%}

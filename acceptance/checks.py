@@ -923,6 +923,15 @@ def check_dns_forwarding(options):
         assert_equal(answer.answer[0][0].address, expected)
 
 
+def check_vrrp(options):
+    from nvyr.helpers import vrrp
+
+    wait_for(vrrp.snapshot, lambda records: records.get('BOOTGW', {}).get('state') == 2,
+             description='VRRP election after configuration replay', timeout=15)
+    assert_in('198.18.194.254', cmd(['ip', '-4', 'address', 'show', 'dev', 'veth995']))
+    assert_operational_output('show vrrp group BOOTGW', 'Active', 'BOOTLEFT', '198.18.194.254')
+
+
 def check_lldp(options):
     from nvyr.helpers import lldp
 
@@ -1128,6 +1137,7 @@ CHECKS = (
     check_bgp_labeled_unicast,
     check_static_neighbors,
     check_lldp,
+    check_vrrp,
     check_kernel_release, check_operational_inventory,
     check_system_hostname, check_static_host_mapping, check_system_timezone, check_system_tasks, check_rootless_network,
     check_qat, check_cpu_policy, check_vrfs,

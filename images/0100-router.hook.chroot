@@ -54,14 +54,14 @@ PY
 test -x /usr/bin/nvyr-login
 
 # FRR starts watchfrr, zebra and staticd itself. Enable the common router protocols.
-for daemon in babeld bgpd ospfd ospf6d ripd ripngd isisd fabricd ldpd pbrd bfdd vrrpd; do
+for daemon in babeld bgpd ospfd ospf6d ripd ripngd isisd fabricd ldpd pbrd bfdd; do
     test -x "/usr/lib/frr/$daemon"
     grep -q "^$daemon=" /etc/frr/daemons
     sed -i "s/^$daemon=.*/$daemon=yes/" /etc/frr/daemons
 done
 
-# PIM is not supported yet; keep its daemons and register interfaces inactive.
-for daemon in pimd pim6d; do
+# Keepalived owns VRRP. PIM and its register interfaces are inactive.
+for daemon in pimd pim6d vrrpd; do
     grep -q "^$daemon=" /etc/frr/daemons
     sed -i "s/^$daemon=.*/$daemon=no/" /etc/frr/daemons
 done
@@ -79,7 +79,7 @@ systemctl mask ssh.service ssh.socket
 systemctl disable chrony.service
 systemctl mask chrony.service chronyd.service systemd-timesyncd.service
 systemctl mask unbound.service
-systemctl mask lldpd.service strongswan.service
+systemctl mask keepalived.service lldpd.service strongswan.service
 systemctl mask isc-kea-dhcp4-server.service isc-kea-dhcp6-server.service
 
 # Never distribute the stock package's build-time host identities either.

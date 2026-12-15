@@ -11647,125 +11647,151 @@ set
 │   │       ├── garbage-collection <1-65535>
 │   │       ├── timeout <1-65535>
 │   │       └── update <1-65535>
-│   └── static
-│       ├── route <x.x.x.x/x>
-│       │   ├── blackhole
-│       │   │   ├── description <text>
-│       │   │   ├── disable
-│       │   │   ├── distance <1-255>
-│       │   │   ├── metric <0-4294967295>
-│       │   │   └── tag <1-4294967295>
+│   ├── static
+│   │   ├── route <x.x.x.x/x>
+│   │   │   ├── blackhole
+│   │   │   │   ├── description <text>
+│   │   │   │   ├── disable
+│   │   │   │   ├── distance <1-255>
+│   │   │   │   ├── metric <0-4294967295>
+│   │   │   │   └── tag <1-4294967295>
+│   │   │   ├── description <text>
+│   │   │   ├── disable
+│   │   │   ├── interface <name>
+│   │   │   │   ├── description <text>
+│   │   │   │   ├── disable
+│   │   │   │   ├── distance <1-255>
+│   │   │   │   ├── label <label/label>
+│   │   │   │   ├── metric <0-4294967295>
+│   │   │   │   ├── tag <1-4294967295>
+│   │   │   │   ├── vrf <default|name>
+│   │   │   │   └── weight <1-65535>
+│   │   │   ├── next-hop <x.x.x.x|x:x:x:x:x:x>
+│   │   │   │   ├── bfd
+│   │   │   │   │   ├── multihop
+│   │   │   │   │   ├── profile <name>
+│   │   │   │   │   └── source-address <address>
+│   │   │   │   ├── description <text>
+│   │   │   │   ├── disable
+│   │   │   │   ├── distance <1-255>
+│   │   │   │   ├── interface <name>
+│   │   │   │   ├── label <label/label>
+│   │   │   │   ├── metric <0-4294967295>
+│   │   │   │   ├── onlink
+│   │   │   │   ├── tag <1-4294967295>
+│   │   │   │   ├── vrf <default|name>
+│   │   │   │   └── weight <1-65535>
+│   │   │   └── reject
+│   │   │       ├── description <text>
+│   │   │       ├── disable
+│   │   │       ├── distance <1-255>
+│   │   │       ├── metric <0-4294967295>
+│   │   │       └── tag <1-4294967295>
+│   │   └── route6 <x:x:x:x:x:x/x>
+│   │       ├── blackhole
+│   │       │   ├── description <text>
+│   │       │   ├── disable
+│   │       │   ├── distance <1-255>
+│   │       │   ├── metric <0-4294967295>
+│   │       │   └── tag <1-4294967295>
+│   │       ├── description <text>
+│   │       ├── disable
+│   │       ├── interface <name>
+│   │       │   ├── description <text>
+│   │       │   ├── disable
+│   │       │   ├── distance <1-255>
+│   │       │   ├── label <label/label>
+│   │       │   ├── metric <0-4294967295>
+│   │       │   ├── tag <1-4294967295>
+│   │       │   ├── vrf <default|name>
+│   │       │   └── weight <1-65535>
+│   │       ├── next-hop <x:x:x:x:x:x>
+│   │       │   ├── bfd
+│   │       │   │   ├── multihop
+│   │       │   │   ├── profile <name>
+│   │       │   │   └── source-address <address>
+│   │       │   ├── description <text>
+│   │       │   ├── disable
+│   │       │   ├── distance <1-255>
+│   │       │   ├── interface <name>
+│   │       │   ├── label <label/label>
+│   │       │   ├── metric <0-4294967295>
+│   │       │   ├── onlink
+│   │       │   ├── tag <1-4294967295>
+│   │       │   ├── vrf <default|name>
+│   │       │   └── weight <1-65535>
+│   │       ├── reject
+│   │       │   ├── description <text>
+│   │       │   ├── disable
+│   │       │   ├── distance <1-255>
+│   │       │   ├── metric <0-4294967295>
+│   │       │   └── tag <1-4294967295>
+│   │       └── source-specific
+│   │           └── from <x:x:x:x:x:x/x>
+│   │               ├── blackhole
+│   │               │   ├── description <text>
+│   │               │   ├── disable
+│   │               │   ├── distance <1-255>
+│   │               │   ├── metric <0-4294967295>
+│   │               │   └── tag <1-4294967295>
+│   │               ├── description <text>
+│   │               ├── disable
+│   │               ├── interface <name>
+│   │               │   ├── description <text>
+│   │               │   ├── disable
+│   │               │   ├── distance <1-255>
+│   │               │   ├── label <label/label>
+│   │               │   ├── metric <0-4294967295>
+│   │               │   ├── tag <1-4294967295>
+│   │               │   ├── vrf <default|name>
+│   │               │   └── weight <1-65535>
+│   │               ├── next-hop <x:x:x:x:x:x>
+│   │               │   ├── bfd
+│   │               │   │   ├── multihop
+│   │               │   │   ├── profile <name>
+│   │               │   │   └── source-address <address>
+│   │               │   ├── description <text>
+│   │               │   ├── disable
+│   │               │   ├── distance <1-255>
+│   │               │   ├── interface <name>
+│   │               │   ├── label <label/label>
+│   │               │   ├── metric <0-4294967295>
+│   │               │   ├── onlink
+│   │               │   ├── tag <1-4294967295>
+│   │               │   ├── vrf <default|name>
+│   │               │   └── weight <1-65535>
+│   │               └── reject
+│   │                   ├── description <text>
+│   │                   ├── disable
+│   │                   ├── distance <1-255>
+│   │                   ├── metric <0-4294967295>
+│   │                   └── tag <1-4294967295>
+│   └── vrrp
+│       ├── group <name>
+│       │   ├── address <prefix>
+│       │   ├── advertisement-interval <number>
 │       │   ├── description <text>
 │       │   ├── disable
-│       │   ├── interface <name>
-│       │   │   ├── description <text>
-│       │   │   ├── disable
-│       │   │   ├── distance <1-255>
-│       │   │   ├── label <label/label>
-│       │   │   ├── metric <0-4294967295>
-│       │   │   ├── tag <1-4294967295>
-│       │   │   ├── vrf <default|name>
-│       │   │   └── weight <1-65535>
-│       │   ├── next-hop <x.x.x.x|x:x:x:x:x:x>
-│       │   │   ├── bfd
-│       │   │   │   ├── multihop
-│       │   │   │   ├── profile <name>
-│       │   │   │   └── source-address <address>
-│       │   │   ├── description <text>
-│       │   │   ├── disable
-│       │   │   ├── distance <1-255>
-│       │   │   ├── interface <name>
-│       │   │   ├── label <label/label>
-│       │   │   ├── metric <0-4294967295>
-│       │   │   ├── onlink
-│       │   │   ├── tag <1-4294967295>
-│       │   │   ├── vrf <default|name>
-│       │   │   └── weight <1-65535>
-│       │   └── reject
-│       │       ├── description <text>
-│       │       ├── disable
-│       │       ├── distance <1-255>
-│       │       ├── metric <0-4294967295>
-│       │       └── tag <1-4294967295>
-│       └── route6 <x:x:x:x:x:x/x>
-│           ├── blackhole
-│           │   ├── description <text>
-│           │   ├── disable
-│           │   ├── distance <1-255>
-│           │   ├── metric <0-4294967295>
-│           │   └── tag <1-4294967295>
+│       │   ├── interface <interface>
+│       │   ├── preempt
+│       │   │   ├── delay <number>
+│       │   │   └── disable
+│       │   ├── priority <number>
+│       │   ├── track
+│       │   │   └── interface <interface>
+│       │   │       └── decrement <number>
+│       │   ├── unicast
+│       │   │   ├── peer <address>
+│       │   │   └── source-address <address>
+│       │   ├── version <number>
+│       │   ├── virtual-mac
+│       │   └── vrid <number>
+│       └── sync-group <name>
 │           ├── description <text>
-│           ├── disable
-│           ├── interface <name>
-│           │   ├── description <text>
-│           │   ├── disable
-│           │   ├── distance <1-255>
-│           │   ├── label <label/label>
-│           │   ├── metric <0-4294967295>
-│           │   ├── tag <1-4294967295>
-│           │   ├── vrf <default|name>
-│           │   └── weight <1-65535>
-│           ├── next-hop <x:x:x:x:x:x>
-│           │   ├── bfd
-│           │   │   ├── multihop
-│           │   │   ├── profile <name>
-│           │   │   └── source-address <address>
-│           │   ├── description <text>
-│           │   ├── disable
-│           │   ├── distance <1-255>
-│           │   ├── interface <name>
-│           │   ├── label <label/label>
-│           │   ├── metric <0-4294967295>
-│           │   ├── onlink
-│           │   ├── tag <1-4294967295>
-│           │   ├── vrf <default|name>
-│           │   └── weight <1-65535>
-│           ├── reject
-│           │   ├── description <text>
-│           │   ├── disable
-│           │   ├── distance <1-255>
-│           │   ├── metric <0-4294967295>
-│           │   └── tag <1-4294967295>
-│           └── source-specific
-│               └── from <x:x:x:x:x:x/x>
-│                   ├── blackhole
-│                   │   ├── description <text>
-│                   │   ├── disable
-│                   │   ├── distance <1-255>
-│                   │   ├── metric <0-4294967295>
-│                   │   └── tag <1-4294967295>
-│                   ├── description <text>
-│                   ├── disable
-│                   ├── interface <name>
-│                   │   ├── description <text>
-│                   │   ├── disable
-│                   │   ├── distance <1-255>
-│                   │   ├── label <label/label>
-│                   │   ├── metric <0-4294967295>
-│                   │   ├── tag <1-4294967295>
-│                   │   ├── vrf <default|name>
-│                   │   └── weight <1-65535>
-│                   ├── next-hop <x:x:x:x:x:x>
-│                   │   ├── bfd
-│                   │   │   ├── multihop
-│                   │   │   ├── profile <name>
-│                   │   │   └── source-address <address>
-│                   │   ├── description <text>
-│                   │   ├── disable
-│                   │   ├── distance <1-255>
-│                   │   ├── interface <name>
-│                   │   ├── label <label/label>
-│                   │   ├── metric <0-4294967295>
-│                   │   ├── onlink
-│                   │   ├── tag <1-4294967295>
-│                   │   ├── vrf <default|name>
-│                   │   └── weight <1-65535>
-│                   └── reject
-│                       ├── description <text>
-│                       ├── disable
-│                       ├── distance <1-255>
-│                       ├── metric <0-4294967295>
-│                       └── tag <1-4294967295>
+│           ├── member <name>
+│           └── track
+│               └── interface <interface>
+│                   └── decrement <number>
 ├── qos
 │   ├── interface <interface>
 │   │   ├── egress <name>
@@ -25766,6 +25792,9 @@ operational mode
 │   │       └── policies
 │   │           └── interface <name>
 │   ├── vrf [<name>]
+│   ├── vrrp
+│   │   ├── group <name>
+│   │   └── sync-group <name>
 │   └── wireguard
 │       └── <wgN>
 │           ├── detail

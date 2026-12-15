@@ -1,0 +1,60 @@
+global_defs {
+    dynamic_interfaces
+    json_version 2
+    reload_file /run/nvyr-keepalived/reload
+}
+{% for name, group in configuration.get('group', {}).items() if 'disable' not in group -%}
+vrrp_instance {{ name }} {
+    interface {{ group.interface }}
+    virtual_router_id {{ group.vrid }}
+    version {{ group.version }}
+    priority {{ group.priority }}
+    advert_int {{ "%.3f"|format(group['advertisement-interval']|int / 1000) }}
+{% if 'virtual-mac' not in group -%}
+    promote_secondaries
+{% endif -%}
+{% if 'virtual-mac' in group -%}
+    use_vmac
+{% if 'unicast' in group -%}
+    vmac_xmit_base
+{% endif -%}
+{% endif -%}
+{% if 'disable' in group.get('preempt', {}) -%}
+    nopreempt
+{% elif 'delay' in group.get('preempt', {}) -%}
+    preempt_delay {{ group.preempt.delay }}
+{% endif -%}
+{% if 'unicast' in group -%}
+    check_unicast_src
+{% if 'source-address' in group.unicast -%}
+    unicast_src_ip {{ group.unicast['source-address'] }}
+{% endif -%}
+    unicast_peer {
+{% for peer in group.unicast.peer -%}
+        {{ peer }}
+{% endfor -%}
+    }
+{% endif -%}
+    virtual_ipaddress {
+{% for address in vrrp.addresses(group) -%}
+        {{ address }}
+{% endfor -%}
+    }
+{% set tracked = vrrp.instance_tracking(configuration, name) -%}
+{% include 'keepalived/track.conf.j2' -%}
+}
+{% endfor -%}
+{% for name, sync in configuration.get('sync-group', {}).items() -%}
+{% set members = vrrp.active_members(configuration, sync) -%}
+{% if members|length > 1 -%}
+vrrp_sync_group {{ name }} {
+    group {
+{% for member in members -%}
+        {{ member }}
+{% endfor -%}
+    }
+{% set tracked = vrrp.tracking(sync) -%}
+{% include 'keepalived/track.conf.j2' -%}
+}
+{% endif -%}
+{% endfor %}

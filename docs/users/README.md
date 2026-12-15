@@ -63,6 +63,7 @@ Configure and operate nVyR. For implementation and maintenance, use the
 - [System DNS](dns.md)
 - [DNS forwarding](dns-forwarding.md)
 - [LLDP discovery](lldp.md)
+- [VRRP virtual gateways](vrrp.md)
 - [Scheduled tasks](tasks.md)
 - [NTP](ntp.md)
 - [SSH service](ssh.md)

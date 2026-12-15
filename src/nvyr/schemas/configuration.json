@@ -287012,6 +287012,431 @@
             }
           }
         },
+        "vrrp": {
+          "kind": "node",
+          "description": "Virtual Router Redundancy Protocol",
+          "anchor": true,
+          "script": {
+            "name": "keepalived",
+            "priority": 76,
+            "watch": [
+              "interfaces"
+            ]
+          },
+          "children": {
+            "group": {
+              "kind": "tag_node",
+              "description": "Virtual router on one link",
+              "anchor": true,
+              "dependency": "vrrp-group",
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "name": "VRRP group name"
+              },
+              "children": {
+                "track": {
+                  "kind": "node",
+                  "description": "Adjust availability or priority when a link goes down",
+                  "children": {
+                    "interface": {
+                      "kind": "tag_node",
+                      "description": "Link to track",
+                      "depends": "interface",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z][A-Za-z0-9_.-]{0,14}"
+                            }
+                          }
+                        }
+                      },
+                      "suggestors": [
+                        {
+                          "name": "interfaces"
+                        }
+                      ],
+                      "hints": {
+                        "interface": "Interface name"
+                      },
+                      "children": {
+                        "decrement": {
+                          "kind": "leaf_node",
+                          "description": "Subtract from election priority on link loss",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 1,
+                                  "maximum": 253
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "number": "1 through 253"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "description": {
+                  "kind": "leaf_node",
+                  "description": "Operator description",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "text": {
+                        "name": "text"
+                      }
+                    }
+                  },
+                  "hints": {
+                    "text": "Description"
+                  }
+                },
+                "disable": {
+                  "kind": "leaf_node",
+                  "description": "Disable this virtual router",
+                  "valueless": true
+                },
+                "interface": {
+                  "kind": "leaf_node",
+                  "description": "Interface carrying advertisements and virtual addresses",
+                  "depends": "interface",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z][A-Za-z0-9_.-]{0,14}"
+                        }
+                      }
+                    }
+                  },
+                  "suggestors": [
+                    {
+                      "name": "interfaces"
+                    }
+                  ],
+                  "hints": {
+                    "interface": "Interface name"
+                  }
+                },
+                "vrid": {
+                  "kind": "leaf_node",
+                  "description": "Virtual router identifier",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 255
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "number": "1 through 255"
+                  }
+                },
+                "version": {
+                  "kind": "leaf_node",
+                  "description": "VRRP protocol version (default: 3)",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 2,
+                          "maximum": 3
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "number": "2 through 3"
+                  },
+                  "default": {
+                    "mode": "direct",
+                    "value": "3"
+                  }
+                },
+                "address": {
+                  "kind": "leaf_node",
+                  "description": "Virtual gateway address and prefix length",
+                  "multi": true,
+                  "strip_kind": "ip",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "address": {
+                        "name": "address"
+                      }
+                    }
+                  },
+                  "hints": {
+                    "prefix": "IPv4 or IPv6 interface prefix"
+                  }
+                },
+                "priority": {
+                  "kind": "leaf_node",
+                  "description": "Election priority (default: 100)",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 1,
+                          "maximum": 255
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "number": "1 through 255"
+                  },
+                  "default": {
+                    "mode": "direct",
+                    "value": "100"
+                  }
+                },
+                "advertisement-interval": {
+                  "kind": "leaf_node",
+                  "description": "Time between advertisements in milliseconds (default: 1000)",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "integer-range": {
+                        "name": "integer-range",
+                        "args": {
+                          "minimum": 10,
+                          "maximum": 255000
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "number": "10 through 255000"
+                  },
+                  "default": {
+                    "mode": "direct",
+                    "value": "1000"
+                  }
+                },
+                "virtual-mac": {
+                  "kind": "leaf_node",
+                  "description": "Use the VRRP virtual Ethernet address",
+                  "valueless": true
+                },
+                "preempt": {
+                  "kind": "node",
+                  "description": "Preemption of a lower priority router",
+                  "children": {
+                    "disable": {
+                      "kind": "leaf_node",
+                      "description": "Continue as backup while the active router is available",
+                      "valueless": true
+                    },
+                    "delay": {
+                      "kind": "leaf_node",
+                      "description": "Delay preemption in seconds",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "integer-range": {
+                            "name": "integer-range",
+                            "args": {
+                              "minimum": 0,
+                              "maximum": 1000
+                            }
+                          }
+                        }
+                      },
+                      "hints": {
+                        "number": "0 through 1000"
+                      }
+                    }
+                  }
+                },
+                "unicast": {
+                  "kind": "node",
+                  "description": "Send advertisements directly to peers",
+                  "children": {
+                    "source-address": {
+                      "kind": "leaf_node",
+                      "description": "Source of unicast advertisements",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "inet-address": {
+                            "name": "inet-address"
+                          }
+                        }
+                      },
+                      "strip_kind": "ip",
+                      "hints": {
+                        "address": "IPv4 or IPv6 address"
+                      }
+                    },
+                    "peer": {
+                      "kind": "leaf_node",
+                      "description": "Remote VRRP speaker",
+                      "multi": true,
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "inet-address": {
+                            "name": "inet-address"
+                          }
+                        }
+                      },
+                      "strip_kind": "ip",
+                      "hints": {
+                        "address": "IPv4 or IPv6 address"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "sync-group": {
+              "kind": "tag_node",
+              "description": "Move several virtual routers together",
+              "anchor": true,
+              "validators": {
+                "mode": "AND",
+                "checks": {
+                  "regex": {
+                    "name": "regex",
+                    "args": {
+                      "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                    }
+                  }
+                }
+              },
+              "hints": {
+                "name": "VRRP group name"
+              },
+              "children": {
+                "track": {
+                  "kind": "node",
+                  "description": "Adjust availability or priority when a link goes down",
+                  "children": {
+                    "interface": {
+                      "kind": "tag_node",
+                      "description": "Link to track",
+                      "depends": "interface",
+                      "validators": {
+                        "mode": "AND",
+                        "checks": {
+                          "regex": {
+                            "name": "regex",
+                            "args": {
+                              "pattern": "[A-Za-z][A-Za-z0-9_.-]{0,14}"
+                            }
+                          }
+                        }
+                      },
+                      "suggestors": [
+                        {
+                          "name": "interfaces"
+                        }
+                      ],
+                      "hints": {
+                        "interface": "Interface name"
+                      },
+                      "children": {
+                        "decrement": {
+                          "kind": "leaf_node",
+                          "description": "Subtract from election priority on link loss",
+                          "validators": {
+                            "mode": "AND",
+                            "checks": {
+                              "integer-range": {
+                                "name": "integer-range",
+                                "args": {
+                                  "minimum": 1,
+                                  "maximum": 253
+                                }
+                              }
+                            }
+                          },
+                          "hints": {
+                            "number": "1 through 253"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "description": {
+                  "kind": "leaf_node",
+                  "description": "Operator description",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "text": {
+                        "name": "text"
+                      }
+                    }
+                  },
+                  "hints": {
+                    "text": "Description"
+                  }
+                },
+                "member": {
+                  "kind": "leaf_node",
+                  "description": "Virtual router in this synchronization group",
+                  "multi": true,
+                  "depends": "vrrp-group",
+                  "validators": {
+                    "mode": "AND",
+                    "checks": {
+                      "regex": {
+                        "name": "regex",
+                        "args": {
+                          "pattern": "[A-Za-z_][A-Za-z0-9_.-]{0,62}"
+                        }
+                      }
+                    }
+                  },
+                  "hints": {
+                    "name": "VRRP group name"
+                  },
+                  "suggestors": [
+                    {
+                      "name": "config-path",
+                      "args": {
+                        "path": "protocols vrrp group"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
         "static": {
           "kind": "node",
           "description": "Static routes managed by FRR",

@@ -102,6 +102,11 @@ descriptions on the shared default/VRF transit pair. `check_static_neighbors`
 verifies both native tables and operational descriptions before and after reboot;
 the existing routing checks exercise traffic over those bindings.
 
+VRRP in `services.set` elects a gateway on an isolated BOOTLEFT link.
+`check_vrrp` checks the election, kernel address and operational view before
+and after reboot. The two-router functional test exercises peer failover and
+recovery while a client routes IPv4 and IPv6 traffic through the gateways.
+
 LLDP in `services.set` covers native wildcard selection, an excluded port,
 custom system/chassis identity, management address, transmit timing and an exact
 port override. `check_lldp` verifies installed native state and operational output

@@ -1,0 +1,11 @@
+[Unit]
+Description=nVyR Keepalived service
+After=nvyr-netlinkd.service
+Conflicts=keepalived.service
+
+[Service]
+Type=notify
+Environment=TMPDIR=/run/nvyr-keepalived
+ExecStart=/usr/sbin/keepalived --dont-fork --use-file=/run/nvyr-keepalived/keepalived.conf
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure

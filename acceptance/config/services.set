@@ -196,6 +196,9 @@ set container name BOOTAPP memory 64m
 set container name BOOTCACHE image @image
 set container name BOOTCACHE pod BOOTPOD command sleep argument infinity
 set container name BOOTCACHE memory 64m
+# VRRP runs on an isolated VRF link between the two network instances.
+set protocols vrrp group BOOTGW interface veth995 vrid 95 address 198.18.194.254/32
+
 # LLDP native selection and exact-port overrides survive reboot.
 set service lldp interface 'veth99*'
 set service lldp interface veth995 port-id boot-uplink port-description "Acceptance uplink"

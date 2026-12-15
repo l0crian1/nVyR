@@ -7,6 +7,7 @@ protocols:
     - file: protocols/mpls.yaml.i
     - file: protocols/ldp.yaml.i
     - file: protocols/bfd.yaml.i
+    - file: protocols/vrrp.yaml.i
     - file: protocols/static.yaml.i
     - file: protocols/local-route.yaml.i
     - file: protocols/babel.yaml.i

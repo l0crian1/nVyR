@@ -55,6 +55,7 @@ openssh-server
 chrony
 unbound
 lldpd
+keepalived
 dns-root-data
 isc-kea-common
 isc-kea-dhcp4
