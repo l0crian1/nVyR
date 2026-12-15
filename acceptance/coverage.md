@@ -12,6 +12,26 @@ IPv4 addresses and virtual-network traffic checks still run without a cable.
 
 ## Recent configuration additions
 
+### Service VRFs, QoS, syslog, port mirroring and VRRP (0.9.0)
+
+- The default namespace reaches the BOOTSVC loopback through a static route.
+  Its scoped firewall admits SSH and syslog and drops an ICMP probe to the same
+  address. The collector receives fresh BGP and rootless container logs in each
+  boot phase. Functional tests also exercise namespace-to-namespace forwarding,
+  NAT, scoped DNS, scheduled feed updates, and TCP and TLS syslog receivers.
+- Acceptance reads the installed HTB classes, CAKE bandwidth and ingress
+  policer, and verifies connection-mark restoration precedes the IFB redirect.
+  Functional tests send classified and offloaded traffic. A smoketest exercises
+  a rejected move of an active redirect target and its subsequent detachment.
+- Acceptance checks mirroring rules with present and missing destinations.
+  Functional tests capture original and mirrored traffic, including a
+  rate-limited ERSPAN session sharing a source with an unrestricted session.
+- Acceptance checks VRRP election and the virtual address after boot. The VRRP
+  smoketest exercises reload and removal. The functional test routes client
+  traffic through both gateways during IPv4 and IPv6 failover and recovery.
+- The image tests check that factory configuration leaves SSH disabled.
+  Installed SSH tests cover explicit enablement, login and listener removal.
+
 ### Tunnel interfaces, container networking and bridge filtering (0.6.0)
 
 The router sends traffic through a GRE pair with a front-door VRF and an IPIP

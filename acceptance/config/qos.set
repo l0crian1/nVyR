@@ -1,6 +1,7 @@
 set interfaces input ifb975 description "Boot acceptance download queue"
 set qos policy cake BOOTDOWN bandwidth 10mbit
 set qos interface dum992 ingress redirect ifb975
+set qos interface dum992 ingress restore-connection-mark
 set qos interface ifb975 egress BOOTDOWN
 set qos policy shaper BOOTUP bandwidth 20mbit default-class 10
 set qos policy shaper BOOTUP class 10 bandwidth 20mbit

@@ -68,6 +68,8 @@ set system task BOOT-INTERVAL disable
 set system logging level info
 set system logging rotation size 64m count 3
 set system logging service bgp level debug
+set system logging remote BOOTCOLLECTOR address 198.18.223.9 port 51970 transport udp source bgp
+set system logging remote BOOTCOLLECTOR source container
 
 # NTP starts in a VRF without requiring public DNS or an available time source.
 set system ntp vrf BOOTLEFT

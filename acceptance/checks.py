@@ -4,10 +4,11 @@ import ipaddress
 import json
 from pathlib import Path
 import socket
+import time
 import uuid
 
 from nvyr.config_session import ConfigurationSession
-from nvyr.helpers import container_accounts, container_config, cpu_settings, dhcp_hosts, kea, logging_runtime, qat
+from nvyr.helpers import container_accounts, container_config, cpu_settings, dhcp_hosts, kea, logging_runtime, qat, service_vrf
 from nvyr.helpers.process import cmd, rc_cmd
 from nvyr.helpers.interfaces import manager
 from nvyr.tree import lookup
@@ -16,7 +17,7 @@ from smoketests.assertions import (
     assert_vlan, assert_bridge, assert_bridge_port, assert_bridge_vlans, assert_bridge_mac,
     assert_kernel_route, assert_kernel_route_absent, assert_kernel_multipath_weights, assert_local_route,
     assert_frr_routes, assert_bgp_neighbor, assert_bgp_path, assert_frr_policy_commands,
-    assert_firewall_object, assert_firewall_rule, assert_firewall_rule_absent,
+    assert_firewall_object, assert_firewall_rule, assert_firewall_rule_absent, firewall_rule_packets,
     assert_container_running, assert_dhcp_client_options, assert_dhcp_lease,
     assert_dhcp_default_route, assert_log_output, assert_operational_output,
 )
@@ -728,6 +729,43 @@ def check_logging_service(options):
     assert_in('rotate 3', rotation)
 
 
+def check_service_vrf(options):
+    """Reach a namespace-only SSH address through the default namespace's static route."""
+    route, = json.loads(cmd(['ip', '-j', 'route', 'get', '198.18.223.9']))
+    assert_equal((route['gateway'], route['dev']), ('198.18.223.2', 'veth970'))
+    assert_in('ssh-ed25519', cmd(['ssh-keyscan', '-T', '5', '-t', 'ed25519', '198.18.223.9']))
+    with service_vrf.enter('BOOTSVC'):
+        before = firewall_rule_packets('ipv4_input', 30)
+    status, output = rc_cmd(['ping', '-n', '-c', '1', '-W', '1', '198.18.223.9'])
+    assert_equal(status, 1, msg=output)
+    with service_vrf.enter('BOOTSVC'):
+        assert_equal(firewall_rule_packets('ipv4_input', 30), before + 1)
+
+
+def check_remote_syslog(options):
+    """Receive native and rootless-container logs across the routed namespace boundary."""
+    marker = 'nvyr-acceptance-' + uuid.uuid4().hex
+    owner = container_accounts.identify('nvyr-boot-apps')
+    with service_vrf.enter('BOOTSVC'):
+        collector = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    with collector:
+        collector.bind(('198.18.223.9', 51970))
+        cmd(['logger', '-t', 'bgpd', '-p', 'daemon.notice', marker])
+        cmd(owner.command(['podman', 'exec', 'BOOTUSER', 'sh', '-c', 'echo "$1" > /proc/1/fd/1', 'sh', marker]))
+        missing = {b' bgpd - bgp - ', b'nvyr-boot-apps/BOOTUSER:'}
+        deadline = time.monotonic() + 10
+        while missing and time.monotonic() < deadline:
+            collector.settimeout(max(0.001, deadline - time.monotonic()))
+            try:
+                message, sender = collector.recvfrom(65535)
+            except TimeoutError:
+                break
+            if marker.encode() in message:
+                assert_equal(sender[0], '198.18.223.1')
+                missing = {source for source in missing if source not in message}
+        assert not missing, f'Remote collector did not receive {marker} for {missing}'
+
+
 def check_logging_container(options):
     """Container stdout reaches its file-backed operational log after each boot."""
     marker = 'nvyr-container-acceptance-' + str(uuid.uuid4())
@@ -1121,9 +1159,9 @@ def check_qos(options):
     assert_equal([row['rate'] for row in statistics('shaper', 'dum994')], [2500000, 2500000])
 
     filters = json.loads(cmd(['tc', '-j', 'filter', 'show', 'dev', 'dum992', 'ingress']))
-    redirects = [action['to_dev'] for row in filters for action in row.get('options', {}).get('actions', ())
-                 if action.get('mirred_action') == 'redirect']
-    assert_equal(redirects, ['ifb975'])
+    actions = [action for row in filters for action in row.get('options', {}).get('actions', ())]
+    assert_equal([action['kind'] for action in actions], ['ctinfo', 'mirred'])
+    assert_equal((actions[1]['mirred_action'], actions[1]['to_dev']), ('redirect', 'ifb975'))
 
 
 CHECKS = (
@@ -1162,7 +1200,7 @@ CHECKS = (
     check_firewall_ipv4_learning_packets, check_firewall_ipv6_learning_packets,
     check_firewall_imports, check_firewall_ipv4_inclusions, check_firewall_ipv6_inclusions, check_firewall_singleton_inclusions,
     check_firewall_ipv4_prefixes, check_firewall_ipv6_prefixes,
-    check_logging_service, check_logging_container, check_logging_ipv4_packets, check_logging_ipv6_packets,
+    check_service_vrf, check_remote_syslog, check_logging_service, check_logging_container, check_logging_ipv4_packets, check_logging_ipv6_packets,
     check_logging_conntrack,
     check_complete_rule_inventory,
     check_kernel_settings, check_interface_ip_options, check_vrf_conntrack, check_ntp,

@@ -19,7 +19,7 @@ CONFIG = Path(__file__).parent / 'config'
 CONFIG_FILES = ('interfaces.set', 'macsec.set', 'wireguard.set', 'ipsec.set', 'tunnels.set', 'routing.set',
                 'ospf.set', 'rip.set', 'isis.set', 'babel.set', 'bfd.set', 'pbr.set', 'openfabric.set', 'mpls.set', 'vpn.set', 'evpn.set', 'services.set',
                 'container-networks.set', 'firewall.set', 'qos.set')
-LINKS = ('BOOTLEFT', 'BOOTRIGHT', 'BOOTVPN', 'dum992', 'dum995', 'dum996', 'dum997', 'dum998',
+LINKS = ('BOOTLEFT', 'BOOTRIGHT', 'BOOTVPN', 'veth970', 'veth971', 'dum992', 'dum995', 'dum996', 'dum997', 'dum998',
          'dum999', 'veth993', 'veth994', 'veth995', 'veth997', 'br994', 'br995', 'bond995', 'dum994', 'ifb975',
          'br992', 'br992.10', 'br992.4000', 'vxlan992', 'macvlan992', 'macsec973', 'macsec974', 'veth973', 'veth974', 'br993', 'veth981', 'veth982', 'veth983', 'veth984', 'wg995', 'wg996',
          'ipsec972', 'geneve975', 'tun975', 'tun976', 'tun977', 'tun978', 'br975', 'br975.95', 'veth977', 'veth977.96', 'veth978', 'veth978.96',
@@ -111,7 +111,7 @@ def preflight(configuration, options):
     if 'nvyr-boot-apps' in lookup(configuration, ('system', 'service-account'), {}):
         raise ValueError('The acceptance service account is already in use')
 
-    assert_config_names_unused(configuration, *LINKS, 'BOOTDOWN', 'BOOTUP', 'BOOTLIMIT')
+    assert_config_names_unused(configuration, *LINKS, 'BOOTDOWN', 'BOOTUP', 'BOOTLIMIT', 'BOOTSVC', 'BOOTCOLLECTOR')
     port = options['ethernet']
     configured_port = lookup(configuration, ('interfaces', 'ethernet', port), {})
     if set(configured_port) - {'description', 'disable'}:

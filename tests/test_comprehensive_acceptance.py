@@ -1,13 +1,14 @@
 """The combined saved configuration must pass actual schema and lifecycle validation."""
 
+from contextlib import nullcontext
 from copy import deepcopy
 from ipaddress import ip_address
 import json
 
 from acceptance import baseline
-from nvyr.config_scripts import system_service_account
+from nvyr.config_scripts import service_vrf as service_vrf_script, service_vrf_cleanup, system_service_account
 from nvyr.engine import Engine
-from nvyr.helpers import interfaces, kea, nftables, qat
+from nvyr.helpers import interfaces, kea, nftables, qat, service_vrf
 from nvyr.helpers.kernel_settings_map import INTERFACE_SETTINGS
 from nvyr.helpers.nftables_timeouts import STATES
 from nvyr.tree import lookup, MISSING
@@ -21,11 +22,16 @@ def test_comprehensive_configuration_and_restore(controller, engine, session, ke
     """Exercise every literal CLI line and real verify/generate functions in one commit."""
     # The router acceptance run provisions the real account and hardware.
     monkeypatch.setattr(system_service_account, 'reconcile', lambda services, directory: None)
+    # Namespace creation and kernel loopback configuration are exercised on the test router.
+    monkeypatch.setattr(service_vrf_script, 'cmd', lambda argv: '[{"addr_info":[]}]' if '-j' in argv else '')
+    monkeypatch.setattr(service_vrf_cleanup, 'cmd', lambda argv: '')
+    monkeypatch.setattr(service_vrf, 'enter', lambda name: nullcontext())
     monkeypatch.setattr(qat, 'devices', lambda: [])
     monkeypatch.setattr(qat, 'loaded_modules', lambda: [])
-    monkeypatch.setattr(interfaces, 'local_addresses', lambda **kwargs: {
-        ip_address('198.18.196.1'), ip_address('2001:db8:196::1'),
-    } if kwargs.get('vrf') == 'BOOTLEFT' else set())
+    local_addresses = {'BOOTLEFT': {ip_address('198.18.196.1'), ip_address('2001:db8:196::1')},
+                       'BOOTSVC': {ip_address('198.18.223.9')}}
+    monkeypatch.setattr(interfaces, 'local_addresses', lambda **kwargs: local_addresses.get(
+        kwargs.get('service_vrf') or kwargs.get('vrf'), set()))
     monkeypatch.setattr(interfaces, 'exists', lambda name: True)
     devices = {
         'lo': {'vrf': 'default', 'addresses': ['127.0.0.1', '::1'], 'up': True, 'running': True},
@@ -65,7 +71,7 @@ def test_comprehensive_configuration_and_restore(controller, engine, session, ke
     failures = {name: unit for name, unit in result['results'].items() if not unit['success']}
     assert failures == {}
     assert engine.running['protocols']['static']['route']['0.0.0.0/0'] == original['protocols']['static']['route']['0.0.0.0/0']
-    firewall = next(text for text in reversed(rendered) if '\ntable inet nvyr_filter {' in text)
+    firewall = next(text for text in reversed(rendered) if 'flowtable_BOOTFAST' in text)
     (tmp_path / 'firewall.nft').write_text(firewall)
     (tmp_path / 'configuration.json').write_text(json.dumps(engine.running))
 

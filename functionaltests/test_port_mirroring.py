@@ -97,12 +97,15 @@ def test_two_source_rules_select_independent_sessions(config, underlay):
     for number, name in ((10, 'FIRST'), (20, 'SECOND')):
         config.set(f'set {path} erspan {name} remote-address 198.18.252.2 session-id {number} type-ii index 7')
         config.set(f'set {path} interface span-test-u egress rule {number} protocol icmp dup erspan {name}')
+    config.set(f'set {path} interface span-test-u egress rule 10 limit rate packets 1/h burst packets 2')
     config.commit()
     with capture_peer(underlay, 'span-test-peer') as capture:
-        cmd(['ping', '-n', '-c', '1', '-W', '2', '198.18.252.2'])
+        probes = cmd(['ping', '-n', '-c', '4', '-i', '0.1', '-W', '2', '198.18.252.2'])
+        assert '4 received' in probes, probes
         sessions = [int.from_bytes(frame[44:46], 'big') & 1023 for frame in captured_frames(capture)
                     if frame[12:14] == b'\x08\x00' and frame[23] == 47 and frame[36:38] == b'\x88\xbe']
-    assert sorted(sessions) == [10, 20]
+    # Exhausting the first collector's bucket must leave the second copy and original intact.
+    assert sorted(sessions) == [10, 10, 20, 20, 20, 20]
 
 
 @pytest.mark.parametrize('outer,device', [('ipv4', 'vxlan495'), ('ipv6', 'span-test-u')])

@@ -1,6 +1,17 @@
 # A complete dependency graph: physical port/VIF, loopback, VRFs, veths, bridge/VLANs.
 set vrf name BOOTLEFT table 41995
 set vrf name BOOTRIGHT table 41996
+
+# A separate namespace hosts a routed SSH listener and the remote syslog receiver.
+set interfaces virtual-ethernet veth970 peer-name veth971 address 198.18.223.1/30
+set interfaces virtual-ethernet veth971 peer-name veth970 service-vrf BOOTSVC address 198.18.223.2/30
+set service-vrf name BOOTSVC interfaces loopback lo address 198.18.223.9/32
+set protocols static route 198.18.223.9/32 next-hop 198.18.223.2
+set service-vrf name BOOTSVC service ssh listen-address 198.18.223.9
+set service-vrf name BOOTSVC firewall ipv4 input filter default-action drop
+set service-vrf name BOOTSVC firewall ipv4 input filter rule 10 inbound-interface veth971 protocol tcp destination-port 22 action accept
+set service-vrf name BOOTSVC firewall ipv4 input filter rule 20 inbound-interface veth971 protocol udp destination-port 51970 action accept
+set service-vrf name BOOTSVC firewall ipv4 input filter rule 30 inbound-interface veth971 protocol icmp action drop counter
 set interfaces ethernet @ethernet description "Boot acceptance spare port" mtu 1400 link-group 195
 set interfaces ethernet @ethernet vrf BOOTRIGHT address 198.18.205.1/24 address 2001:db8:205::1/64
 set interfaces ethernet @ethernet vif 195 description "Boot acceptance Ethernet VLAN" vrf BOOTRIGHT link-group 196 address 198.18.206.1/24 address 2001:db8:206::1/64
