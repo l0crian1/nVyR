@@ -44,8 +44,15 @@ def test_default_blue_red_static_routing(tmp_path):
                                    'addresses': [address + '/31'], **({'service-vrf': scope} if scope else {})}
         manager.replace('virtual-ethernet', links)
         manager.replace('virtual-ethernet', links)
+        vlan = 'veth101.20'
+        address = '198.18.20.1/24'
+        manager.replace('virtual-ethernet', links | {
+            vlan: {'kind': 'vlan', 'attributes': {'parent': 'veth101', 'vlan': 20},
+                   'addresses': [address], 'service-vrf': 'BLUE'}})
+        invoke('BLUE', 'ip', 'addr', 'del', address, 'dev', vlan)
         manager.reconcile()
         assert not manager.failures
+        assert address in invoke('BLUE', 'ip', '-o', '-4', 'addr', 'show', 'dev', vlan)
         static = {('BLUE', 4, '192.0.2.1/32'): {'198.18.10.0': {}},
                   ('BLUE', 4, '192.0.2.3/32'): {'198.18.10.3': {}},
                   ('RED', 4, '192.0.2.1/32'): {'198.18.10.2': {}},

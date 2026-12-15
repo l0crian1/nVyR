@@ -21,6 +21,7 @@ import uuid
 from nvyr.errors import RecoveryError, RouterError, ValidationError
 from nvyr.storage import atomic_json, sync_directory
 from nvyr.helpers import service_vrf
+from nvyr.helpers.interface_names import AUDIT_INTERVAL
 from nvyr.helpers.netlink import Kernel, TYPES, interface_name, normalize, read_attributes
 from nvyr.helpers.dhcp_options import lease_routes, lease_spec
 from nvyr.helpers import bridge_netlink, interface_ip, ipv6_ra, kernel_settings, macsec, mpls, vxlan
@@ -36,7 +37,7 @@ class Manager:
         self.types = TYPES if types is None else types
         self.path = Path(directory) / 'state.json'
         self.updates = self.path.with_name('records.jsonl')
-        self.naming = naming or (lambda name: None)
+        self.naming = naming or (lambda name, *, timeout=0: None)
         self.boot = boot or Path('/proc/sys/kernel/random/boot_id').read_text().strip()
         self.error = None
         self.resolver = None
@@ -417,6 +418,10 @@ class Manager:
                 self.indices[device['index']] = name
         self.save_record(name)
 
+        # The coordinator renews its handoff when a physical port reappears.
+        if not target and not self.types[record['kind']].virtual:
+            self.naming(name, timeout=AUDIT_INTERVAL + 5)
+
     def validate(self, owner, links, *, recovery=False, require_external=True):
         self._owner(owner)
         links = normalize(links, self.types)
@@ -483,8 +488,10 @@ class Manager:
                 for dependency in (*member_driver.dependencies(named), *optional):
                     if dependency in links:
                         visit(dependency)
-                    elif require_external and dependency not in optional and self.kernel.device(dependency) is None:
-                        raise ValidationError(f'{member}: missing dependency {dependency}')
+                    elif require_external and dependency not in optional:
+                        with self._network(self._location(dependency)):
+                            if self.kernel.device(dependency) is None:
+                                raise ValidationError(f'{member}: missing dependency {dependency}')
 
             visiting.difference_update(members)
             ordered.extend(members)

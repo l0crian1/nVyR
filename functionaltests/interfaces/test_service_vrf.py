@@ -13,6 +13,7 @@ from nvyr.protocol import Client
 from nvyr.helpers.process import cmd
 from nvyr.helpers import service_vrf
 from smoketests.interface_support import interface_test, spare_ethernet
+from smoketests.support import wait_for
 
 
 @pytest.fixture(autouse=True)
@@ -178,6 +179,8 @@ def test_ethernet_and_vlan_placement(config, request):
     port = spare_ethernet(request)
     with interface_test(config, request, {'ethernet': [port]}, ethernet=port, reserve_vrfs=False):
         name = port + '.3971'
+        ready = Path('/run/nvyr-naming/ready') / f'{socket.if_nametoindex(port)}.json'
+        assert ready.is_file()
         config.set('set service-vrf name EDGE description Placement')
         config.set(f'set interfaces ethernet {port} vif 3971 address 198.19.243.1/30')
         config.set(f'set interfaces ethernet {port} vif 3971 service-vrf EDGE')
@@ -189,7 +192,10 @@ def test_ethernet_and_vlan_placement(config, request):
         config.commit()
         assert port in cmd(service_vrf.command('EDGE', ['ip', '-o', 'link', 'show', 'dev', port]))
         assert '198.19.243.1/30' in cmd(service_vrf.command('EDGE', ['ip', '-o', '-4', 'addr', 'show', 'dev', name]))
+        wait_for(ready.exists, lambda exists: not exists, description=f'{port} leaving the default naming inventory',
+                 timeout=70)
         config.delete(f'delete interfaces ethernet {port} service-vrf')
         config.delete('delete service-vrf name EDGE')
         config.commit()
+        assert (Path('/run/nvyr-naming/ready') / f'{socket.if_nametoindex(port)}.json').is_file()
         assert '198.19.243.1/30' in cmd(['ip', '-o', '-4', 'addr', 'show', 'dev', name])

@@ -13,6 +13,7 @@ from nvyr.storage import atomic_json
 
 
 NAME = re.compile(r'eth(?:0|[1-9][0-9]{0,10})\Z')
+AUDIT_INTERVAL = 60
 
 
 def _unique_object(pairs):

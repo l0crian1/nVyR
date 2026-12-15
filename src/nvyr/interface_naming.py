@@ -10,7 +10,7 @@ import socket
 import time
 
 from nvyr.errors import RouterError
-from nvyr.helpers.interface_names import Assignments, Coordinator, Port, location, udev_ready
+from nvyr.helpers.interface_names import AUDIT_INTERVAL, Assignments, Coordinator, Port, location, udev_ready
 
 log = logging.getLogger(__name__)
 RUNTIME = Path('/run/nvyr-naming/ready')
@@ -20,12 +20,27 @@ def physical_paths(root=Path('/sys/class/net')):
     """Read class symlinks without constructing udev devices for virtual links."""
     with os.scandir(root) as entries:
         for entry in entries:
+            # The bonding driver also exposes a regular bonding_masters file here.
+            if not entry.is_symlink():
+                continue
             try:
                 path = Path(os.path.normpath(os.path.join(root, os.readlink(entry.path))))
                 if '/devices/virtual/net/' not in str(path) and (path / 'device').exists():
                     yield path
             except FileNotFoundError:
                 continue  # Hot-unplug during inventory.
+
+
+def attribute(path, name, default=''):
+    try:
+        return (path / name).read_text().strip()
+    except OSError:
+        return default
+
+
+def port_location(path, properties, attached):
+    return location(properties, device_path=attached, port=attribute(path, 'dev_port', '0'),
+                    physical_port=attribute(path, 'phys_port_name'))
 
 
 def inventory(context):
@@ -42,13 +57,7 @@ def inventory(context):
         if not (path / 'device').exists() or (path / 'wireless').exists() or device.properties.get('DEVTYPE') in {'wlan', 'wwan'}:
             continue
 
-        def attribute(name, default=''):
-            try:
-                return (path / name).read_text().strip()
-            except OSError:
-                return default
-
-        if attribute('type') != '1':
+        if attribute(path, 'type') != '1':
             continue
 
         attached = str((path / 'device').resolve())
@@ -59,9 +68,8 @@ def inventory(context):
         # IDs. Never allocate from that intermediate view of physical identity.
         initialized = (device.is_initialized and properties.get('NVYR_ETHERNET') == '1'
                        and properties.get('ID_PROCESSING') != '1')
-        identity = location(properties, device_path=attached, port=attribute('dev_port', '0'),
-                            physical_port=attribute('phys_port_name')) if initialized else ''
-        index = attribute('ifindex')
+        identity = port_location(path, properties, attached) if initialized else ''
+        index = attribute(path, 'ifindex')
         if not index:
             # Hot-unplug may remove sysfs halfway through enumeration. The next
             # scan removes the stale lease; never invent an index for this port.
@@ -179,7 +187,7 @@ def serve(state, runtime, timeout):
 
         # Retry pending handoffs/conflicts promptly; healthy ports need only
         # physical events and an infrequent safety audit, not a one-second scan.
-        wait_for_change(monitor, 60 if complete else 1)
+        wait_for_change(monitor, AUDIT_INTERVAL if complete else 1)
 
 
 def main():
@@ -191,9 +199,15 @@ def main():
     parser.add_argument('--debug', action='store_true', help='Log detailed naming diagnostics')
     args = parser.parse_args()
     if args.udev_properties:
-        ready = udev_ready(args.udev_properties, args.runtime)
+        path = Path(args.udev_properties)
+        ready = udev_ready(path, args.runtime)
         print('NVYR_NAME_READY=' + ('1' if ready else '0'))
         print('ID_NET_MANAGED_BY=' + ('io.nvyr.Netlink' if ready else 'io.nvyr.Naming'))
+
+        if not ready and os.environ.get('ACTION') == 'add':
+            identity = port_location(path, os.environ, str((path / 'device').resolve()))
+            if Assignments(args.state).read().get(identity) == path.name:
+                print('NVYR_NAME_ASSIGNED=1')
 
         return
 

@@ -5,6 +5,7 @@ import ipaddress
 import json
 from pathlib import Path
 import socket
+import time
 
 from nvyr.helpers import service_vrf as service_names
 from nvyr.errors import RecoveryError, RouterError, ValidationError
@@ -75,15 +76,18 @@ def interface_vrfs(devices):
     return result
 
 
-def require_named(name):
+def require_named(name, *, timeout=0):
     """Do not apply an Ethernet profile to a kernel name awaiting assignment."""
     from nvyr.helpers.interface_names import udev_ready
 
     runtime = Path('/run/nvyr-naming/ready')
     path = Path('/sys/class/net') / name
-    if (runtime.parent.exists() and (path / 'device').exists()
-            and not udev_ready(path.resolve(), runtime)):
-        raise ValidationError(f'Interface {name}: persistent Ethernet naming is pending; check nvyr-interface-naming.service')
+    if runtime.parent.exists() and (path / 'device').exists():
+        deadline = time.monotonic() + timeout
+        while not udev_ready(path.resolve(), runtime):
+            if time.monotonic() >= deadline:
+                raise ValidationError(f'Interface {name}: persistent Ethernet naming is pending; check nvyr-interface-naming.service')
+            time.sleep(.05)
 
 
 def local_addresses(vrf=None, *, service_vrf=None):

@@ -1,6 +1,7 @@
 from dataclasses import replace
 import errno
 import json
+import sys
 
 import pytest
 
@@ -230,6 +231,30 @@ def test_ready_handoff_matches_name_device_and_index(tmp_path):
     assert not udev_ready(sys_path, runtime)
 
 
+@pytest.mark.parametrize('assigned', ['eth5', 'eth4', None])
+def test_udev_add_without_handoff_preserves_only_assigned_name(tmp_path, monkeypatch, capsys, assigned):
+    from nvyr import interface_naming
+
+    path = tmp_path / 'eth5'
+    path.mkdir()
+    (path / 'ifindex').write_text('17')
+    (path / 'dev_port').write_text('2')
+    state = tmp_path / 'names.json'
+    ports = {'path:pci-0000:01:00.0|port:2': assigned} if assigned else {}
+    state.write_text(json.dumps({'version': 1, 'ports': ports}))
+    monkeypatch.setenv('ACTION', 'add')
+    monkeypatch.setenv('ID_PATH', 'pci-0000:01:00.0')
+    for key in ('ID_NET_NAME_SLOT', 'ID_NET_NAME_ONBOARD', 'ID_PATH_WITH_USB_REVISION'):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setattr(sys, 'argv', ['nvyr-interface-naming', '--udev-properties', str(path),
+                                     '--state', str(state), '--runtime', str(tmp_path / 'ready')])
+    interface_naming.main()
+    properties = capsys.readouterr().out.splitlines()
+    assert ('NVYR_NAME_ASSIGNED=1' in properties) == (assigned == 'eth5')
+    assert 'NVYR_NAME_READY=0' in properties
+    assert 'ID_NET_MANAGED_BY=io.nvyr.Naming' in properties
+
+
 def test_pending_physical_name_blocks_ethernet_verification_and_apply(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from nvyr.config_scripts import interface_ethernet
@@ -326,6 +351,7 @@ def test_inventory_does_not_construct_udev_devices_for_virtual_interfaces(tmp_pa
 
     root = tmp_path/'sys/class/net'
     root.mkdir(parents=True)
+    (root / 'bonding_masters').touch()
 
     for number in range(4000):
         # Dangling virtual symlinks: no attributes or ancestor walk is needed.

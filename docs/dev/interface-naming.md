@@ -11,13 +11,16 @@ addresses, routes or interface profiles.
 
 1. `70-nvyr-ethernet.rules` marks physical Ethernet links as owned by the naming
    coordinator using `ID_NET_MANAGED_BY`. The Netlink daemon waits for a matching naming-ready record.
-   On device addition, udev moves the kernel name into the temporary `nvn<ifindex>`
-   namespace. `10-nvyr-ethernet.link` disables Debian's competing name/MAC policies.
+   On device addition, udev preserves a name that already matches the port's
+   persistent physical location assignment. Other unready ports receive the
+   temporary name `nvn<ifindex>`. `10-nvyr-ethernet.link` disables Debian's competing name/MAC policies.
 2. The coordinator waits for udev initialization, checks the assignment database and
    occupied names, and moves conflicting ports through temporary names before final
    renaming. Link operations use ifindices. It does not cycle healthy named links.
 3. After the final name is installed, a runtime record in `/run/nvyr-naming/ready/`
    permits a udev change event to release that exact device/name/index to netlinkd.
+   When netlinkd returns a physical port from a service VRF, it waits for the
+   handoff for the port's current index before completing the move.
 4. The service announces readiness after the handoff. Both netlinkd and configd
    require successful startup. Ethernet verification and application also reject
    physical links still awaiting naming.
