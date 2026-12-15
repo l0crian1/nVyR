@@ -503,6 +503,10 @@ class Manager:
                 self.indices[device['index']] = name
         self.save_record(name)
 
+        # Moving a device detaches tc redirects even if Linux reuses its ifindex
+        # on the return trip. Observe each move, including commit rollback.
+        self.reconcile_qos({name})
+
         # The coordinator renews its handoff when a physical port reappears.
         if not target and not self.types[record['kind']].virtual:
             self.naming(name, timeout=AUDIT_INTERVAL + 5)
